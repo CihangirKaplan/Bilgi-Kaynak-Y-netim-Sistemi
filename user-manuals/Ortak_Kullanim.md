@@ -59,7 +59,9 @@ Yarım kalan bir formu kaydetmeden önce oturumunuzun süresine dikkat edin.
   - **Duyurular:** Kurum içi duyurular **herkesin** panelinde görünür. Okumadıklarınız **Yeni** rozetiyle en üstte durur; her duyurunun yanındaki **Okudum** düğmesi duyuruyu
     **yalnızca sizin için** gizler (duyuru silinmez, diğer kullanıcılarda yayında kalır). Birden fazla okunmamış varsa **Hepsini okudum** çıkar. Gizlediklerinize
     **Okunan duyurular** bölümünden ulaşır, **Tekrar göster** ile yeniden öne çıkarabilirsiniz. **Duyuru yönetme** izni olanlar (varsayılan: Danışma Öğrencisi dışında herkes)
-    **＋ Yeni duyuru** ile yayınlar, isteğe bağlı son geçerlilik tarihi verir (tarih geçince kendiliğinden kalkar) ve **Kaldır** ile siler. Duyuruya kişisel bilgi
+    **＋ Yeni duyuru** ile yayınlar; açılan pencerede başlığı ve metni yazar (karakter sayacı ve altta **önizleme** vardır), **Ne kadar süre görünsün?** bölümünden
+    **Süresiz / 1 gün / 1 hafta / 1 ay / Tarih seç** seçeneklerinden birini seçer (süre dolunca duyuru kendiliğinden kalkar); başlık ve metin dolmadan **Yayınla** pasif kalır.
+    **Kaldır** ile duyuruyu siler. Duyuruya kişisel bilgi
     (danışan adı, telefon vb.) yazmayın; duyuruyu kimin yazdığı yalnızca duyuru yönetenlere gösterilir.
 - **Sayfanın sağ üstündeki işlem düğmeleri:** Yetkinize göre görünür; örneğin **＋ Yeni Randevu**.
 - **Görüntüleme sayfası rozeti:** Sayfa başlığının yanında göz simgeli küçük bir **Görüntüleme sayfası** rozeti görürseniz o sayfa yalnızca bakmak içindir (Oda Kullanımı, Cihaz Uygunluğu, Denetim Kayıtları, Yetki Raporu, Sistem Durumu); buradan kayıt eklenmez ya da değiştirilmez. Rozete tıklayın: açılan küçük kutuda işlemi hangi sayfadan yapacağınız yazar. Oda Kullanımı takviminde bir randevu, rezervasyon ya da etkinlik kutusuna tıklayınca da onu hangi sayfadan düzenleyeceğiniz yazar.

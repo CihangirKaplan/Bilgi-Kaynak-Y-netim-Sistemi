@@ -90,6 +90,8 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Panel, bildirimler ve raporlar
 
+- **Yeni Duyuru penceresi yenilendi:** Windows koyu temasında okunmayan alan adları düzeltildi (pencere her zaman açık renkli); karakter sayaçları, hazır süre
+  seçenekleri (Süresiz / 1 gün / 1 hafta / 1 ay / Tarih seç) ve yazdıkça güncellenen önizleme eklendi; başlık ve metin dolmadan "Yayınla" pasif, Enter tuşu yanlışlıkla yayınlamaz.
 - Ana panel: tıklanabilir özet kartları, bugünkü randevular, yaklaşan işlemler, günlük akış. **İptal edilen randevular ana panelde listelenmez** ve
   "Bugün planlanan seans" kartında sayılmaz (Randevu Yönetimi ve raporlar iptalleri eskisi gibi gösterir).
 - Uzun form pencerelerinde (ör. Kullanıcı Oluştur, bakım/kalibrasyon/rezervasyon formları) alanlar kaydırılır, **İptal / Kaydet düğmeleri altta sabit** kalır;
