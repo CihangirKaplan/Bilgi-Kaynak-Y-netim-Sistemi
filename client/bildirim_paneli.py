@@ -34,7 +34,7 @@ def _ikonlu_baslik(ikon, renk, metin, stil):
 class BildirimPaneli(QFrame):
     """TKYS merkezi bildirim acilir paneli."""
 
-    def __init__(self, bildirimler, toplam, hata, sayfa_ac, parent=None, duyuru_okundu=None):
+    def __init__(self, bildirimler, toplam, hata, sayfa_ac, parent=None, duyuru_okundu=None, sunucu_yok=False):
         """bildirimler: (grup, metin, hedef) ya da (grup, metin, hedef, ek) satırları. Duyurular grubunda ek={"duyuru_id": n} varsa satırın yanında
         "Okudum" düğmesi çıkar; düğme duyuru_okundu(duyuru_id) işlevini çağırır (True dönerse satır kalkar). Duyuru silinmez, yalnızca bu kullanıcıdan gizlenir."""
         super().__init__(parent, Qt.Popup | Qt.FramelessWindowHint)
@@ -137,8 +137,8 @@ class BildirimPaneli(QFrame):
 
         ana.addLayout(baslik_satiri)
 
-        aciklama = QLabel(f"{toplam} bildirim işlem bekliyor" if toplam
-                         else "Bekleyen bildirim bulunmuyor")
+        self._hata = bool(hata)
+        aciklama = QLabel(self._aciklama_metni(toplam))
         aciklama.setStyleSheet(
             "color: #6B7FA8; font-size: 12px;"
         )
@@ -215,7 +215,7 @@ class BildirimPaneli(QFrame):
                     liste.addWidget(buton)
                 satir_sayisi += 1
 
-        if not bildirimler:
+        if not bildirimler and not hata:               # yükleme hatası varken "Bekleyen bildirim yok" denmez (yanıltıcı olur)
             bos = _ikonlu_baslik(
                 "circle-check", YESIL, "Bekleyen bildirim yok.",
                 "color: #16803C; font-size: 13px;"
@@ -225,9 +225,14 @@ class BildirimPaneli(QFrame):
 
         if hata:
             uyari = _ikonlu_baslik(
-                "warning", AMBER, "Bazı bildirimler yüklenemedi.",
+                "warning", AMBER,
+                ("Sunucuya ulaşılamıyor; bildirimler yüklenemedi." if sunucu_yok else "Bazı bildirimler yüklenemedi."),
                 "color: #B45309; font-size: 12px;"
             )
+            uyari.setObjectName("sunucuYokUyarisi" if sunucu_yok else "bildirimHataUyarisi")
+            if sunucu_yok:
+                uyari.setToolTip("Sunucu kapalı olabilir ya da ağ bağlantınız kesilmiş olabilir. Bağlantı gelince bildirimler kendiliğinden yenilenir. "
+                                 "Sorun sürerse sistem sorumlusuna bildirin.")
             uyari.layout().setContentsMargins(10, 10, 10, 10)
             liste.addWidget(uyari)
 
@@ -292,7 +297,13 @@ class BildirimPaneli(QFrame):
             satir.deleteLater()
         self._toplam = max(0, self._toplam - 1)
         self._baslik_etiketi.setText(f"Bildirimler ({self._toplam})")
-        self._aciklama_etiketi.setText(f"{self._toplam} bildirim işlem bekliyor" if self._toplam else "Bekleyen bildirim bulunmuyor")
+        self._aciklama_etiketi.setText(self._aciklama_metni(self._toplam))
+
+    def _aciklama_metni(self, toplam):
+        """Başlığın altındaki özet. Yükleme hatası varken ve bildirim yokken "bekleyen bildirim bulunmuyor" denmez (yanıltıcı olur)."""
+        if toplam:
+            return f"{toplam} bildirim işlem bekliyor"
+        return "Bildirimler yüklenemedi" if self._hata else "Bekleyen bildirim bulunmuyor"
 
     def _git(self, hedef):
         self.close()

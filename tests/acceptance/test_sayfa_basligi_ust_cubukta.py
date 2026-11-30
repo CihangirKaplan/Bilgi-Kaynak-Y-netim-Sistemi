@@ -57,8 +57,8 @@ def sahte_token():
 def pencere_ac(qt_app):
     acik = []
 
-    def ac(izinler):
-        durum = {"rol_adi": "MEMUR", "izinler": izinler}
+    def ac(izinler, rol="memur"):
+        durum = {"rol_adi": rol.upper(), "izinler": izinler}
 
         def sahte(self, method=None, url=None, *a, **k):
             return Yanit(durum if str(url).endswith("/api/yetkilerim") else Esnek())
@@ -66,7 +66,7 @@ def pencere_ac(qt_app):
         yama = patch("requests.sessions.Session.request", sahte)
         yama.start()
         acik.append(yama)
-        ana = AnaPencere(aktif_rol="memur", kullanici_adi="m", token=sahte_token(), kullanici_id=2)
+        ana = AnaPencere(aktif_rol=rol, kullanici_adi="m", token=sahte_token(), kullanici_id=2)
         acik.append(ana)
         ana.resize(1366, 700)
         ana.show()

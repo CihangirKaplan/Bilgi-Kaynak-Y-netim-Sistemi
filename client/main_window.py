@@ -1080,6 +1080,7 @@ QLabel {
     # zamanlayıcı birkaç turu atlar. (Menüyü elle açmak ya da başka bir yenileme bu beklemeyi etkilemez.)
     BILDIRIM_ISTEK_ZAMAN_ASIMI = 3
     BILDIRIM_AG_HATASI_SONRASI_ATLANAN_TUR = 2
+    BILDIRIM_AG_HATASI_TEKRAR_DENEME_SANIYE = 10      # zile art arda basışlarda, sunucuya ulaşılamıyorsa en çok bu sıklıkla yeniden denenir
 
     def _bildirimleri_zamanlayicidan_yenile(self):
         atlanan = getattr(self, "_bildirim_atlanan_tur", 0)
@@ -1249,6 +1250,9 @@ QLabel {
 
         sayi = self._bildirim_sayisi
         self._bildirim_atlanan_tur = AnaPencere.BILDIRIM_AG_HATASI_SONRASI_ATLANAN_TUR if ag_yok else 0
+        self._bildirim_sunucu_yok = bool(ag_yok)                    # zil panelinde "Sunucuya ulaşılamıyor" diye açıkça söylenir
+        if ag_yok:
+            self._son_bildirim_ag_hatasi = time.monotonic()
 
         if self._bildirim_hata:
             self.btn_bildirim.setText(
@@ -1421,7 +1425,11 @@ QLabel {
             onceki.close()
             return
 
-        self._bildirimleri_yenile()
+        # Sunucuya ulaşılamadığı yeni anlaşıldıysa zile her basışta yeniden beklenmez (ekran donmasın); önceki sonuç ve uyarı gösterilir.
+        son_hata = getattr(self, "_son_bildirim_ag_hatasi", None)
+        if not (getattr(self, "_bildirim_sunucu_yok", False) and son_hata is not None
+                and time.monotonic() - son_hata < self.BILDIRIM_AG_HATASI_TEKRAR_DENEME_SANIYE):
+            self._bildirimleri_yenile()
 
         if getattr(self, "_oturum_kapatiliyor", False):
             return
@@ -1430,6 +1438,7 @@ QLabel {
             bildirimler=self._bildirimler,
             toplam=self._bildirim_sayisi,
             hata=self._bildirim_hata,
+            sunucu_yok=getattr(self, "_bildirim_sunucu_yok", False),
             sayfa_ac=self._bildirimden_sayfaya_git,
             duyuru_okundu=self._duyuruyu_okundu_isaretle,
             parent=self
@@ -2484,6 +2493,8 @@ QLabel {
             cihaz_ozeti=cihaz_ozeti_gorebilir_mi(rol),
             rezervasyon_paneli=rezervasyon_panelini_gorebilir_mi(rol),
             etkinlik_paneli=True,                                           # salt okunur "bugün" bilgisi: giriş yapmış herkes görür
+            rezervasyon_yapabilir=izin_var(rol, "Cihaz rezervasyonu yapma"),  # "Benim Günüm" boş metni yalnızca kişinin sahip olabileceği türü söyler:
+            randevusu_olabilir=str(rol).strip().lower() == "psikolog",         # randevu yalnızca psikologun, cihaz rezervasyonu rezervasyon yapanların
             duyuru_yonetebilir=izin_var(rol, "Duyuruları yönetme"),         # duyuruyu herkes okur; yayınlama/kaldırma düğmeleri yalnızca izinli rolde
             sayfa_ac=self._bildirimden_sayfaya_git,
             sayfa_izinli_mi=self._sayfa_izinli_mi,
