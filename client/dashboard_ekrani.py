@@ -1,6 +1,7 @@
 import logging
 import datetime
 import time
+import requests
 from client.tablo_tasarimi import cihaz_hucresi_uygula, cihaz_ipucu
 from client.sayfa_tema import KAYDIRMA_CUBUGU_STILI as CUBUK_STILI      # tek ortak kaydırma çubuğu
 from client.ikon_kutusu import renkli_ikon_pixmap, ikon_pixmap
@@ -181,7 +182,7 @@ class DashboardEkrani(QWidget):
 
     def __init__(self, api_url, token, cihaz_ozeti=True, sayfa_ac=None, sayfa_izinli_mi=None,
                  parola_talepleri_goster=False, kart_ac=None, rezervasyon_paneli=False, etkinlik_paneli=False,
-                 duyuru_yonetebilir=False):
+                 duyuru_yonetebilir=False, rezervasyon_yapabilir=True, randevusu_olabilir=True):
         """kart_ac(sayfa_adi, cihaz_durumu): özet kartına tıklanınca o sayfayı (cihaz kartlarında o duruma göre
         süzülmüş) açar; verilmezse kartlar yalnızca bilgi gösterir. Yetkisiz olunan sayfanın kartı tıklanamaz.
         sayfa_ac(sayfa_adi): bildirime tıklanınca o sayfayı açar.
@@ -190,7 +191,9 @@ class DashboardEkrani(QWidget):
         rezervasyon_paneli: cihaz özeti yetkisi olmayan ama cihaz rezervasyonlarını görebilen kullanıcılar (rezervasyon yapanlar, Cihaz Uygunluğu'nu
         görenler) için "Cihaz Rezervasyonları" panelini de gösterir; cihaz_ozeti True ise panel zaten vardır.
         etkinlik_paneli: oda etkinliklerini görebilen kullanıcılar için bugünkü "Oda Etkinlikleri" panelini gösterir.
-        duyuru_yonetebilir: Duyurular panelinde "Yeni duyuru" ve "Kaldır" düğmelerini gösterir (sunucu yine DUYURU_YONET ister)."""
+        duyuru_yonetebilir: Duyurular panelinde "Yeni duyuru" ve "Kaldır" düğmelerini gösterir (sunucu yine DUYURU_YONET ister).
+        rezervasyon_yapabilir / randevusu_olabilir: "Benim Günüm" boş metni yalnızca kişinin gerçekte sahip olabileceği kayıt türünden söz eder: randevu yalnızca
+        psikologun kendi randevusudur (sunucu başkasına randevu döndürmez), cihaz rezervasyonu ise rezervasyon yapabilen herkesindir (Memur, Proje Asistanı, Müdür, Admin)."""
         super().__init__()
         self.api_url = api_url
         self.token = token
@@ -201,6 +204,9 @@ class DashboardEkrani(QWidget):
         self.rezervasyon_paneli = bool(cihaz_ozeti or rezervasyon_paneli)
         self.etkinlik_paneli = bool(etkinlik_paneli)
         self.duyuru_yonetebilir = bool(duyuru_yonetebilir)
+        self.rezervasyon_yapabilir = bool(rezervasyon_yapabilir)
+        self.randevusu_olabilir = bool(randevusu_olabilir)
+        self._ag_yok = False                        # bu yenileme turunda sunucuya ulaşılamadı: kalan istekler beklenmeden atlanır
         self.aralik = "bugun"                       # gün seçici: bugun | yarin | hafta
         self._parola_talepleri_goster = parola_talepleri_goster
         self.parola_talepleri = []
@@ -211,6 +217,23 @@ class DashboardEkrani(QWidget):
         ana = QVBoxLayout(self)
         ana.setContentsMargins(0, 0, 0, 0)
         ana.setSpacing(20)
+
+        # ---- 0. SUNUCUYA ULAŞILAMIYOR UYARISI (yalnızca bağlantı yokken görünür) ----
+        self.sunucu_uyarisi = QFrame()
+        self.sunucu_uyarisi.setObjectName("sunucuUyarisi")
+        self.sunucu_uyarisi.setStyleSheet("QFrame#sunucuUyarisi { background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 12px; }")
+        uyari_lay = QHBoxLayout(self.sunucu_uyarisi)
+        uyari_lay.setContentsMargins(16, 12, 16, 12)
+        uyari_lay.setSpacing(12)
+        uyari_ikon = QLabel()
+        uyari_ikon.setPixmap(ikon_pixmap("warning", "#B45309", 20))
+        uyari_lay.addWidget(uyari_ikon, 0, Qt.AlignTop)
+        self.lbl_sunucu_uyarisi = QLabel(self.SUNUCU_UYARISI_METNI)
+        self.lbl_sunucu_uyarisi.setWordWrap(True)
+        self.lbl_sunucu_uyarisi.setStyleSheet("color: #92400E; font-size: 13px; font-weight: 700; background: transparent; border: none;")
+        uyari_lay.addWidget(self.lbl_sunucu_uyarisi, 1)
+        self.sunucu_uyarisi.setVisible(False)
+        ana.addWidget(self.sunucu_uyarisi)
 
         # ---- 1. BİLDİRİMLER (yalnızca cihaz yetkili roller) ----
         if cihaz_ozeti:
@@ -339,7 +362,8 @@ class DashboardEkrani(QWidget):
         # Ekran açık kalırsa her dakika kendini günceller (gün değişimi dahil)
         self.zamanlayici = QTimer(self)
         self.zamanlayici.timeout.connect(self.yenile)
-        self.zamanlayici.start(60_000)
+        self.zamanlayici.start(self.YENILEME_ARALIGI_MS)
+        self._sunucu_uyarisini_guncelle()
     # ------------------------------------------------------------------
     def _kolon_sayisi(self, genislik):
         """Geniş pencerede kartların hepsi tek sırada; daraldıkça 3, 2 ve 1 sütuna iner (sayfa sağdan taşmaz)."""
@@ -444,8 +468,24 @@ class DashboardEkrani(QWidget):
         panel.ust = ust
         return panel
 
+    # Sunucu kapalıysa ya da cevap vermiyorsa ekran kilitlenmesin: bağlantı kısa sürede (3 sn), cevap en çok 10 sn beklenir ve bir yenileme turunda
+    # ilk ağ hatasından sonra kalan istekler hiç denenmez (eskiden her istek ayrı ayrı 10 sn beklediği için tek yenileme ~70 sn donduruyordu).
+    BAGLANTI_ZAMAN_ASIMI = 3
+    OKUMA_ZAMAN_ASIMI = 10
+    YENILEME_ARALIGI_MS = 60_000
+    AG_HATASI_YENILEME_ARALIGI_MS = 30_000          # bağlantı yokken toparlanmayı daha çabuk fark etmek için
+    SUNUCU_UYARISI_METNI = ("Sunucuya ulaşılamıyor. Sunucu kapalı olabilir ya da ağ bağlantınız kesilmiş olabilir; ekrandaki bilgiler güncellenemedi. "
+                            "Bağlantı gelince bu ekran kendiliğinden yenilenir. Sorun sürerse sistem sorumlusuna bildirin.")
+
     def _getir(self, yol):
-        yanit = oturum_kontrollu_istek("GET", f"{self.api_url}{yol}", headers=self.basliklar, timeout=10)
+        if self._ag_yok:
+            raise requests.ConnectionError("Sunucuya ulaşılamıyor")
+        try:
+            yanit = oturum_kontrollu_istek("GET", f"{self.api_url}{yol}", headers=self.basliklar,
+                                           timeout=(self.BAGLANTI_ZAMAN_ASIMI, self.OKUMA_ZAMAN_ASIMI))
+        except (requests.ConnectionError, requests.Timeout):
+            self._ag_yok = True
+            raise
         if oturum_hatasi_mi(yanit):
             return
         yanit.raise_for_status()
@@ -463,7 +503,16 @@ class DashboardEkrani(QWidget):
         for panel, ikon in self.tarih_panelleri:
             panel.rozet.setText(f"{ikon}  {tarih}".strip())
         self._son_yukleme = time.monotonic()
+        self._ag_yok = False
         self.verileri_yukle()
+        self._sunucu_uyarisini_guncelle()
+
+    def _sunucu_uyarisini_guncelle(self):
+        """Bu turda sunucuya ulaşılamadıysa uyarı gösterilir ve yenileme sıklaşır; ulaşılınca uyarı kalkar."""
+        self.sunucu_uyarisi.setVisible(self._ag_yok)
+        zamanlayici = getattr(self, "zamanlayici", None)
+        if zamanlayici is not None:
+            zamanlayici.setInterval(self.AG_HATASI_YENILEME_ARALIGI_MS if self._ag_yok else self.YENILEME_ARALIGI_MS)
 
     @staticmethod
     def _tarih_metni(gun):
@@ -841,6 +890,13 @@ class DashboardEkrani(QWidget):
         self.benim_gunum = veri
         self._benim_gunumu_ciz()
 
+    def _bos_gunum_metni(self):
+        """Bugün/yarın için kaydı yoksa: yalnızca kişinin sahip olabileceği türler sayılır (psikolog: randevu; rezervasyon yapanlar: cihaz rezervasyonu)."""
+        turler = ([] if not self.randevusu_olabilir else ["randevu"]) + ([] if not self.rezervasyon_yapabilir else ["cihaz rezervasyonu"])
+        if not turler:
+            return "Bugün ve yarın için size ait kayıt yok."
+        return f"Bugün ve yarın için size ait {' ya da '.join(turler)} yok."
+
     def _benim_gunumu_ciz(self):
         self._kutuyu_bosalt(self.benim_gunum_lay)
         randevular = self.benim_gunum.get("randevular") or []
@@ -859,8 +915,7 @@ class DashboardEkrani(QWidget):
         baslik_kap.setLayout(baslik_satiri)
         self.benim_gunum_lay.addWidget(baslik_kap)
         if not (randevular or rezervasyonlar or isler):
-            bos = QLabel("Günlük bilgileriniz yüklenemedi." if self._benim_gunum_hata
-                         else "Bugün ve yarın için size ait randevu ya da cihaz rezervasyonu yok.")
+            bos = QLabel("Günlük bilgileriniz yüklenemedi." if self._benim_gunum_hata else self._bos_gunum_metni())
             bos.setObjectName("benimGunumBos")
             bos.setStyleSheet("font-size: 13px; color: #8A9BC0; padding: 6px;")
             self.benim_gunum_lay.addWidget(bos)
