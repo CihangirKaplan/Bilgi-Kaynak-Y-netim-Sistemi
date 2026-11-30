@@ -4,6 +4,7 @@ import time
 from datetime import datetime
 
 import requests
+from client.arka_plan import ag_durumu
 from client.api_yoneticisi import (
     oturum_kontrollu_istek,
     oturum_hatasi_mi,
@@ -72,7 +73,7 @@ class DanismaMasasiEkrani(QWidget):
 
         # Sunucuyla her 30 saniyede bir senkronizasyon
         self.sunucu_yenileme = QTimer(self)
-        self.sunucu_yenileme.timeout.connect(self.durum_yenile)
+        self.sunucu_yenileme.timeout.connect(self._zamanlayicidan_durum_yenile)
         self.sunucu_yenileme.start(30000)
 
         self.yenile()
@@ -637,6 +638,12 @@ class DanismaMasasiEkrani(QWidget):
     # -------------------------------------
     # AKTİF GÖREV DURUMU
     # -------------------------------------
+
+    def _zamanlayicidan_durum_yenile(self):
+        """30 sn'lik otomatik yenileme: sunucunun kapalı olduğu biliniyorsa atlanır (boşuna bağlantı beklenip ekran kilitlenmez)."""
+        if ag_durumu.yok_mu():
+            return
+        self.durum_yenile()
 
     def durum_yenile(self):
         try:

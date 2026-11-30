@@ -10,7 +10,9 @@ from client.api_yoneticisi import (
     istek_hatasi_metni,
     oturum_kontrollu_istek,
     oturum_hatasi_mi,
+    oturum_yanitini_isle,
 )
+from client.arka_plan import ag_durumu, arka_planda, toplu_getir
 from client.duyuru_diyaloglari import DuyuruDiyalogu, duyuru_kaldir
 from PySide6.QtWidgets import (QDialog, QMessageBox, QPushButton, QScrollArea, QWidget, QVBoxLayout, QHBoxLayout, QBoxLayout, QGridLayout, QLabel,
                                QTableWidget, QTableWidgetItem, QHeaderView, QFrame,
@@ -182,7 +184,7 @@ class DashboardEkrani(QWidget):
 
     def __init__(self, api_url, token, cihaz_ozeti=True, sayfa_ac=None, sayfa_izinli_mi=None,
                  parola_talepleri_goster=False, kart_ac=None, rezervasyon_paneli=False, etkinlik_paneli=False,
-                 duyuru_yonetebilir=False, rezervasyon_yapabilir=True, randevusu_olabilir=True):
+                 duyuru_yonetebilir=False, rezervasyon_yapabilir=True, randevusu_olabilir=True, arka_plan=False):
         """kart_ac(sayfa_adi, cihaz_durumu): özet kartına tıklanınca o sayfayı (cihaz kartlarında o duruma göre
         süzülmüş) açar; verilmezse kartlar yalnızca bilgi gösterir. Yetkisiz olunan sayfanın kartı tıklanamaz.
         sayfa_ac(sayfa_adi): bildirime tıklanınca o sayfayı açar.
@@ -206,6 +208,10 @@ class DashboardEkrani(QWidget):
         self.duyuru_yonetebilir = bool(duyuru_yonetebilir)
         self.rezervasyon_yapabilir = bool(rezervasyon_yapabilir)
         self.randevusu_olabilir = bool(randevusu_olabilir)
+        self.arka_plan = bool(arka_plan)            # True: istekler arka plan iş parçacığında yapılır, ekran hiçbir koşulda ağı beklemez
+        self._onbellek = None                       # arka planda alınan yanıtlar (yol -> yanıt | hata); yalnızca çizim sırasında dolu
+        self._yukleniyor = False
+        self._yeniden_iste = False
         self._ag_yok = False                        # bu yenileme turunda sunucuya ulaşılamadı: kalan istekler beklenmeden atlanır
         self.aralik = "bugun"                       # gün seçici: bugun | yarin | hafta
         self._parola_talepleri_goster = parola_talepleri_goster
@@ -477,7 +483,71 @@ class DashboardEkrani(QWidget):
     SUNUCU_UYARISI_METNI = ("Sunucuya ulaşılamıyor. Sunucu kapalı olabilir ya da ağ bağlantınız kesilmiş olabilir; ekrandaki bilgiler güncellenemedi. "
                             "Bağlantı gelince bu ekran kendiliğinden yenilenir. Sorun sürerse sistem sorumlusuna bildirin.")
 
+    def _istek_yollari(self):
+        """Bir yenilemede `verileri_yukle`nin isteyeceği tüm API yolları (arka plan iş parçacığı bunları önceden alır). Eşleşme bir testle korunur."""
+        yollar = ["/api/duyurular", "/api/dashboard/benim-gunum"]
+        if self.cihaz_ozeti:
+            yollar.append("/api/dashboard/ozet")
+        yollar.append(self._aralik_yolu("/api/dashboard/bugunku-randevular"))
+        if self.aralik != "bugun":
+            yollar.append("/api/dashboard/bugunku-randevular")
+        if self.rezervasyon_paneli:
+            yollar.append(self._aralik_yolu("/api/dashboard/bugunku-rezervasyonlar"))
+            if self.aralik != "bugun":
+                yollar.append("/api/dashboard/bugunku-rezervasyonlar")
+        if self.etkinlik_paneli:
+            yollar.append(self._aralik_yolu("/api/dashboard/bugunku-etkinlikler"))
+        if self.cihaz_ozeti:
+            yollar.append("/api/dashboard/yaklasan-islemler")
+            if self._parola_talepleri_goster:
+                yollar.append("/api/parola-sifirlama-talepleri")
+        return yollar
+
+    def _arka_planda_yukle(self):
+        """İstekleri arka plan iş parçacığında yapar; sonuç gelince (arayüz iş parçacığında) mevcut çizim kodu ağa dokunmadan çalışır."""
+        if self._yukleniyor:
+            self._yeniden_iste = True                # biri sürerken yenileme istendi: bitince bir kez daha yüklenir
+            return
+        self._yukleniyor = True
+        aralik = self.aralik
+        api_url, basliklar, yollar = self.api_url, self.basliklar, self._istek_yollari()
+        zaman_asimi = (self.BAGLANTI_ZAMAN_ASIMI, self.OKUMA_ZAMAN_ASIMI)
+        arka_planda(lambda: toplu_getir(api_url, basliklar, yollar, zaman_asimi), lambda sonuc: self._yukleme_bitti(sonuc, aralik, yollar), sahip=self)
+
+    def _yukleme_bitti(self, sonuc, aralik, yollar):
+        self._yukleniyor = False
+        if aralik != self.aralik:                    # yüklenirken gün seçici değişti: bu sonuç artık geçersiz, yeniden yüklenir
+            self._arka_planda_yukle()
+            return
+        if isinstance(sonuc, BaseException):         # beklenmeyen: hepsi yüklenemedi say
+            sonuc = {yol: sonuc for yol in yollar}
+        self._onbellek = sonuc
+        self._ag_yok = False
+        try:
+            self.verileri_yukle()
+        finally:
+            self._onbellek = None
+        self._sunucu_uyarisini_guncelle()
+        if self._ag_yok:
+            ag_durumu.yok_bildir()
+        else:
+            ag_durumu.var_bildir()
+        if self._yeniden_iste:
+            self._yeniden_iste = False
+            self._arka_planda_yukle()
+
     def _getir(self, yol):
+        if self._onbellek is not None and yol in self._onbellek:
+            sonuc = self._onbellek[yol]                 # arka planda alındı: burada ağ beklenmez
+            if isinstance(sonuc, BaseException):
+                if isinstance(sonuc, (requests.ConnectionError, requests.Timeout)):
+                    self._ag_yok = True
+                raise sonuc
+            yanit = oturum_yanitini_isle(sonuc, self.basliklar)
+            if oturum_hatasi_mi(yanit):
+                return
+            yanit.raise_for_status()
+            return yanit.json()
         if self._ag_yok:
             raise requests.ConnectionError("Sunucuya ulaşılamıyor")
         try:
@@ -503,6 +573,9 @@ class DashboardEkrani(QWidget):
         for panel, ikon in self.tarih_panelleri:
             panel.rozet.setText(f"{ikon}  {tarih}".strip())
         self._son_yukleme = time.monotonic()
+        if self.arka_plan:
+            self._arka_planda_yukle()
+            return
         self._ag_yok = False
         self.verileri_yukle()
         self._sunucu_uyarisini_guncelle()
