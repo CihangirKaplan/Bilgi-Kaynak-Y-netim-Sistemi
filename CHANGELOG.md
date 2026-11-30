@@ -123,6 +123,9 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Performans ve ölçeklenme
 
+- **Ana panel ve zil 30 saniyede bir yenilenir** (eskiden 60 sn): başka kullanıcının yaptığı değişiklik (duyuru, görev, arıza) en geç yarım dakikada görünür; bağlantı yokken 15 sn'de bir
+  yeniden denenir. Üst çubuğa her sayfada çalışan **Yenile** düğmesi eklendi (F5 ile aynı; açık sayfayı ve zili hemen yeniler); eskiden Ana Panel, Faaliyet Kayıtları, Danışma Masası ve
+  Rol & İzin gibi sayfalarda yenile düğmesi yoktu.
 - **Ağ istekleri arka planda:** ana panel, zil ve yetki denetiminin dakikada bir yaptığı sunucu istekleri artık ayrı bir iş parçacığında yapılır; sunucu kapalı, ağ kopuk ya da yavaş olsa da
   **ekran donmaz** ve fare "dönüp durmaz" (eskiden cevap vermeyen sunucuda tek yenileme arayüzü ~70 sn kilitliyordu). Sunucuya ulaşılamıyorsa ana panelin üstünde "Sunucuya ulaşılamıyor"
   uyarısı çıkar, zil de bunu söyler; bağlantı gelince kendiliğinden toparlanır. Bağlantı için en çok 3 sn beklenir (tüm isteklerde). Danışma Masası ekranlarının otomatik yenilemesi,

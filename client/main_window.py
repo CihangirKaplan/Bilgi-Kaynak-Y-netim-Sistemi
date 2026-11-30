@@ -751,6 +751,12 @@ class AnaPencere(QMainWindow):
 
         self.gezinme_cubugu.addWidget(bosluk)
 
+        self.btn_yenile = QPushButton("")                    # her sayfada: açık sayfayı ve zili hemen yeniler (F5 ile aynı)
+        self.btn_yenile.setObjectName("ustYenile")
+        self.btn_yenile.setToolTip("Sayfayı yenile (F5)")
+        self.btn_yenile.setCursor(Qt.PointingHandCursor)
+        self.btn_yenile.clicked.connect(lambda *_: self.kisayol_yenile())
+        self.act_yenile = self.gezinme_cubugu.addWidget(self.btn_yenile)      # araç çubuğundaki bileşenin görünürlüğü eylemiyle yönetilir
 
         self.btn_bildirim = QPushButton("")
         self.btn_bildirim.setToolTip("Tüm Bildirimler")
@@ -843,6 +849,8 @@ QPushButton:pressed {
         self.btn_menu.setFixedSize(46, 40)
         self.btn_menu.setText("☰")
         self.btn_bildirim.setStyleSheet(ust_buton_stili)
+        self.btn_yenile.setStyleSheet(ust_buton_stili)
+        self.btn_yenile.setFixedSize(52, 40)
         self.btn_yardim.setStyleSheet(ust_buton_stili)
         self.btn_yardim.setFixedHeight(40)
         # TKYS_UST_UCLU_KUTU_DOLU_ZIL_V1
@@ -865,6 +873,8 @@ QPushButton:pressed {
 
         self.btn_bildirim.setIcon(ust_ikonu("bell_outline"))
         self.btn_bildirim.setIconSize(QSize(20, 20))
+        self.btn_yenile.setIcon(ust_ikonu("refresh"))
+        self.btn_yenile.setIconSize(QSize(20, 20))
 
         self.btn_ana_sayfa.setIcon(ust_ikonu("home"))
         self.btn_ana_sayfa.setIconSize(QSize(20, 20))
@@ -1065,7 +1075,7 @@ QLabel {
         self.rol_uygula(self.aktif_rol)
 
         self._bildirim_timer = QTimer(self)
-        self._bildirim_timer.setInterval(60000)
+        self._bildirim_timer.setInterval(self.BILDIRIM_YENILEME_ARALIGI_MS)
         self._bildirim_timer.timeout.connect(self._bildirimleri_zamanlayicidan_yenile)
         self._bildirim_timer.start()
 
@@ -1920,6 +1930,7 @@ QLabel {
     # ------------------------------------------------------------------ açık oturumda yetki yenileme
     # Yönetici bir rolün izinlerini değiştirdiğinde ya da kullanıcının rolünü değiştirdiğinde, o kullanıcı
     # uygulamayı kapatıp açmak zorunda kalmasın: menü kısa aralıklarla sunucudaki yetkilerle karşılaştırılır.
+    BILDIRIM_YENILEME_ARALIGI_MS = 30_000            # zil: başkasının yaptığı değişiklik en geç bu kadar sürede görünür
     YETKI_YENILEME_ARALIGI_MS = 20_000
     YETKI_HATA_SONRASI_ATLANAN_TUR = 3        # sunucuya ulaşılamazsa art arda denemeyip bir süre beklenir
 
@@ -2311,13 +2322,24 @@ QLabel {
         "Öğrenci Raporu": ("ogrenci_raporu_ekrani", "yenile"),
         "Faaliyet Raporu": ("faaliyet_raporu_ekrani", "yenile"),
     }
+    # Yalnızca ELLE yenilemede (Yenile düğmesi / F5) kullanılan ek sayfalar: sayfa açılışında kendiliğinden yeniden yüklenmezler (kendi
+    # yükleme düzenleri var), ama kullanıcı isterse hemen yenilenebilmeli. Sayfa adı -> (ekran özniteliği, yenileme metodu).
+    SAYFA_ELLE_YENILEME = {
+        "Ana Kontrol Paneli": ("istatistik_paneli", "yenile"),
+        "Faaliyet Kayıtları": (None, "faaliyet_tablosunu_guncelle"),
+        "Danışma Masası": ("danisma_ekrani", "yenile"),
+        "Danışma Masası Yönetimi": ("danisma_yonetim_ekrani", "yenile"),
+        "Danışma Masası Raporları": ("danisma_rapor_ekrani", "yenile"),
+        "Audit Kayıtları": ("audit_ekrani", "kayitlari_getir"),
+        "Rol & İzin Yönetimi": ("rol_izin_sayfasi", "verileri_yukle"),
+    }
     # Sağ panelin sayfa çevresindeki boşlukları (sol, üst, sağ, alt). Tablo/takvim gibi dikey alan isteyen sayfalar daha dar boşlukla açılır.
     SAYFA_KENAR_BOSLUKLARI = (28, 24, 28, 18)
     KOMPAKT_SAYFALAR = {"Oda Kullanımı": (28, 6, 28, 6)}
     SAYFA_YENILEME_ARALIGI = 2.0     # saniye; art arda tıklamada gereksiz istek atılmaz
 
     def _sayfayi_yenile(self, ad, zorla=False):
-        hedef = self.SAYFA_YENILEME.get(ad)
+        hedef = self.SAYFA_YENILEME.get(ad) or (self.SAYFA_ELLE_YENILEME.get(ad) if zorla else None)
         if not hedef:
             return
         ekran = self if hedef[0] is None else getattr(self, hedef[0], None)
@@ -2377,11 +2399,15 @@ QLabel {
         return False
 
     def kisayol_yenile(self):
-        """Açık sayfayı hemen yeniler (art arda basma sınırı yok sayılır)."""
+        """Açık sayfayı ve zili hemen yeniler (art arda basma sınırı yok sayılır). Üst çubuktaki Yenile düğmesi ve F5 bunu çağırır."""
         ad, _ = self._aktif_sayfa()
         if ad is None:
             return False
         self._sayfayi_yenile(ad, zorla=True)
+        try:
+            self._bildirimleri_yenile()                 # zil (duyuru, görev, uyarı sayıları) da güncellenir
+        except Exception as e:
+            logger.warning("Bildirimler yenilenemedi: %s", e)
         return True
 
     def yardim_ac(self):
@@ -2418,7 +2444,25 @@ QLabel {
         self.master_stack.setCurrentIndex(0)
         self.sag_yerlesim.setContentsMargins(*self.KOMPAKT_SAYFALAR.get(ad, self.SAYFA_KENAR_BOSLUKLARI))
         self.stack.setCurrentIndex(idx)
+        self._ust_yenile_dugmesini_guncelle()
         self._sayfayi_yenile(ad)
+
+    def _ust_yenile_dugmesini_guncelle(self):
+        """Üst çubuktaki Yenile düğmesi, sayfanın kendi görünür "Yenile" düğmesi varsa gizlenir (aynı sayfada iki Yenile düğmesi olmasın).
+        F5 her durumda çalışır."""
+        _, sayfa = self._aktif_sayfa()
+        kendileri = [] if sayfa is None else [
+            d for d in sayfa.findChildren(QPushButton) if self._yenile_etiketi_mi(d.text()) and d.isVisibleTo(sayfa)
+        ]
+        for d in kendileri:
+            if not d.toolTip():
+                d.setToolTip("Sayfayı yenile (F5)")                    # kısayolu her sayfada görünür kılar; var olan ipuçlarına dokunulmaz
+        self.act_yenile.setVisible(not kendileri)
+
+    @staticmethod
+    def _yenile_etiketi_mi(metin):
+        """"Yenile", "⟳  Yenile", "YENİLE" gibi etiketler (Türkçe büyük/küçük i ayrımı gözetilmez)."""
+        return "yenile" in str(metin).replace("İ", "i").replace("I", "i").replace("ı", "i").lower()
 
     def ogrenciler_sayfasina_git(self, yeni_ekle=False):
         if "Öğrenciler" not in self.nav_btnler:
