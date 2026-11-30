@@ -5,6 +5,7 @@ from client.api_yoneticisi import istek_hatasi_metni, oturum_kontrollu_istek, ot
 from PySide6.QtCore import Qt, QDate, QRectF
 from PySide6.QtGui import QColor, QPainter, QFontMetrics
 from PySide6.QtWidgets import (
+    QScrollArea,
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QPushButton, QLineEdit, QComboBox,
     QCheckBox, QDateEdit, QTableWidget, QTableWidgetItem,
@@ -326,7 +327,24 @@ class AuditKayitlariEkrani(QWidget):
         self.setStyleSheet(liste_sayfasi_stili())
 
         # Sayfa tek parça: yalnızca tablo kendi içinde kayar (önceden sayfa da ayrıca kayıyordu, iki kaydırma iç içe geçiyordu).
-        ana = QVBoxLayout(self)
+        # Ekran kısaysa (ör. 768 piksellik sunucu monitörü) bölümler üst üste binmesin: içerik, sığmadığında kayan bir alana konur.
+        # Ekran yeterliyse kaydırma çubuğu çıkmaz ve sayfa eskisi gibi tam boy durur.
+        dis = QVBoxLayout(self)
+        dis.setContentsMargins(0, 0, 0, 0)
+        self._kaydirma = QScrollArea()
+        self._kaydirma.setWidgetResizable(True)
+        self._kaydirma.setFrameShape(QFrame.NoFrame)
+        self._kaydirma.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._kaydirma.setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }")
+        icerik = QWidget()
+        icerik.setObjectName("auditIcerik")
+        self._kaydirma.setWidget(icerik)
+        dis.addWidget(self._kaydirma)
+        self._icerik = icerik
+        self._kompakt = None
+
+        ana = QVBoxLayout(icerik)
+        self._ana_duzen = ana
         ana.setContentsMargins(24, 20, 24, 18)
         ana.setSpacing(16)
 
@@ -347,6 +365,7 @@ class AuditKayitlariEkrani(QWidget):
         baslik_satiri.addStretch()
         basliklar.addLayout(baslik_satiri)
         basliklar.addWidget(sayfa_alt)
+        self._sayfa_alt = sayfa_alt
         ust.addLayout(basliklar, 1)
 
         self.excel_btn = QPushButton("⬇  Dışa Aktar")
@@ -362,6 +381,7 @@ class AuditKayitlariEkrani(QWidget):
         filtre_duzen = QVBoxLayout(filtre_karti)
         filtre_duzen.setContentsMargins(16, 12, 16, 12)
         filtre_duzen.setSpacing(10)
+        self._filtre_duzen = filtre_duzen
         arama_satiri = QHBoxLayout()
         arama_satiri.setSpacing(10)
         filtre_duzen.addLayout(arama_satiri)
@@ -448,7 +468,15 @@ class AuditKayitlariEkrani(QWidget):
             kartlar.addWidget(kart, 0, sutun)
             kartlar.setColumnStretch(sutun, 1)
             self.ozet_degerleri[anahtar] = deger
+        self._ozet_kartlari = [kartlar.itemAt(i).widget() for i in range(kartlar.count())]
         ana.addLayout(kartlar)
+
+        # Kısa ekranda dört kart yerine tek satırlık özet (kartlar ~110 piksel yer tutar, bu satır ~24)
+        self.ozet_satiri = QLabel("")
+        self.ozet_satiri.setObjectName("altBilgi")
+        self.ozet_satiri.setTextFormat(Qt.PlainText)
+        self.ozet_satiri.hide()
+        ana.addWidget(self.ozet_satiri)
 
         # Salt okunur kayıt tablosu
         # Sunucu sayfalıdır ve kayıtları zamana göre (en yeni önce) verir; başlıktan sıralama yalnızca ekrandaki sayfayı sıralayıp
@@ -720,6 +748,44 @@ class AuditKayitlariEkrani(QWidget):
             self.offset += self.limit
             self.kayitlari_getir()
 
+    # Bu yüksekliğin (piksel) altında sayfa kompakt düzene geçer: önceki 768 piksellik ekranlarda tablo yalnızca 3-4 satır gösteriyordu.
+    KOMPAKT_ESIK = 700
+
+    def _ozet_satirini_guncelle(self):
+        d = self.ozet_degerleri
+        self.ozet_satiri.setText(
+            f"Toplam {d['toplam_kayit'].text()}  ·  Başarısız giriş {d['basarisiz_giris'].text()}  ·  "
+            f"Değişiklik işlemleri {d['kullanici_islemleri'].text()}  ·  Bugünkü {d['bugunku_islemler'].text()}"
+        )
+
+    def _kompakt_uygula(self, kompakt):
+        """Kısa ekranda üst bölümleri küçültüp tabloya yer açar; uzun ekranda eski görünüme döner."""
+        if kompakt == self._kompakt:
+            return
+        self._kompakt = kompakt
+        ana = self._ana_duzen
+        ana.setContentsMargins(*((16, 10, 16, 8) if kompakt else (24, 20, 24, 18)))
+        ana.setSpacing(8 if kompakt else 16)
+        self._filtre_duzen.setContentsMargins(*((12, 6, 12, 6) if kompakt else (16, 12, 16, 12)))
+        self._filtre_duzen.setSpacing(6 if kompakt else 10)
+        self._sayfa_alt.setVisible(not kompakt)
+        for kart in self._ozet_kartlari:
+            kart.setVisible(not kompakt)
+        self.ozet_satiri.setVisible(kompakt)
+        self._ozet_satirini_guncelle()
+        self.tablo.verticalHeader().setDefaultSectionSize(40 if kompakt else 52)
+        self.tablo.setMinimumHeight(150 if kompakt else 260)
+        for satir in range(self.tablo.rowCount()):
+            self.tablo.setRowHeight(satir, 40 if kompakt else 52)
+
+    def resizeEvent(self, olay):
+        super().resizeEvent(olay)
+        self._kompakt_uygula(self.height() < self.KOMPAKT_ESIK)
+
+    def showEvent(self, olay):
+        super().showEvent(olay)
+        self._kompakt_uygula(self.height() < self.KOMPAKT_ESIK)
+
     def sayfalama_guncelle(self):
         self.onceki_btn.setEnabled(self.offset > 0)
         self.sonraki_btn.setEnabled(
@@ -851,6 +917,7 @@ class AuditKayitlariEkrani(QWidget):
             for anahtar, etiket in self.ozet_degerleri.items():
                 etiket.setText(str(ozet.get(anahtar, 0)))
             self.toplam = int(ozet.get("toplam_kayit", 0))
+            self._ozet_satirini_guncelle()
 
         kayitlar = veri.get("kayitlar", [])
 
