@@ -96,6 +96,25 @@ def ortami_hazirla(ortam=None, klasor=None):
     return ortam
 
 
+def konsolsuz_ortami_hazirla(klasor=None):
+    """Konsolsuz (windowed) exe'de sys.stdout ve sys.stderr None'dır. client/login_ekrani.py içe aktarılırken
+    `faulthandler.enable()` bu yüzden "RuntimeError: sys.stderr is None" ile çöker ve print() çağrıları sessizce kaybolur.
+    Bu akışlar None ise %LOCALAPPDATA%\\TKYS\\istemci_konsol.log dosyasına bağlanır (yazılamazsa os.devnull'a):
+    çökme dökümü (faulthandler) ve print çıktıları böylece kaybolmaz."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        klasor = Path(klasor) if klasor else Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "TKYS"
+        klasor.mkdir(parents=True, exist_ok=True)
+        hedef = open(klasor / "istemci_konsol.log", "a", encoding="utf-8", buffering=1)
+    except OSError:
+        hedef = open(os.devnull, "w", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = hedef
+    if sys.stderr is None:
+        sys.stderr = hedef
+
+
 def hata_goster(mesaj):
     """Pencere açılmadan önce de görünür (uygulama konsolsuz olduğundan sessizce kapanmasın)."""
     try:
@@ -108,6 +127,7 @@ def hata_goster(mesaj):
 
 
 def main():
+    konsolsuz_ortami_hazirla()
     try:
         ortami_hazirla()
     except AyarHatasi as hata:

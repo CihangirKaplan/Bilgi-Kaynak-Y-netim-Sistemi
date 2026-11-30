@@ -5,7 +5,7 @@
    .\paketleme\istemci_paketi_olustur.ps1 -Sertifika "$HOME\Desktop\sertifika.pem" -SunucuAdresi "https://172.24.4.66:8443"
 
  Gerekenler: proje sanal ortami (pip install -r requirements.txt), PyInstaller (pip install pyinstaller),
- Inno Setup 6.3+ (ISCC.exe). Cikti: paketleme\cikti\TKYS_Kurulum_<surum>.exe
+ Inno Setup 6.3+ veya 7 (ISCC.exe). Cikti: paketleme\cikti\TKYS_Kurulum_<surum>.exe
  Not: Dosya bilerek ASCII (Turkce karakter yok): Windows PowerShell 5.1 BOM'suz UTF-8 dosyayi bozar.
 #>
 param(
@@ -36,11 +36,15 @@ if ($sertMetin -match 'PRIVATE KEY') { Hata "Dosyada ozel anahtar var! Yalnizca 
 & $Python -m PyInstaller --version | Out-Null
 if ($LASTEXITCODE -ne 0) { Hata "PyInstaller kurulu degil: $Python -m pip install pyinstaller" }
 $iscc = @(
+    "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+    "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+    "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe",
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
     "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
     "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { Hata "Inno Setup 6 bulunamadi (ISCC.exe). https://jrsoftware.org/isdl.php adresinden kurun." }
+if (-not $iscc) { Hata "Inno Setup (6.3+ veya 7) bulunamadi (ISCC.exe). https://jrsoftware.org/isdl.php adresinden kurun." }
+Write-Host "Inno Setup: $iscc"
 
 Adim "Eski cikti temizleniyor"
 foreach ($k in "build", "dist", "hazir", "cikti") {

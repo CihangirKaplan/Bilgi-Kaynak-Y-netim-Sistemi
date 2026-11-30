@@ -12,14 +12,18 @@ Derleme **Windows'ta** yapılır (Linux/macOS'ta Windows `.exe`'si üretilmez).
 
 - Projenin sanal ortamı hazır: `python -m pip install -r requirements.txt`
 - PyInstaller: `python -m pip install pyinstaller`
-- **Inno Setup 6.3 veya daha yeni** (https://jrsoftware.org/isdl.php); Türkçe dil dosyası kurulumla gelir.
+- **Inno Setup 6.3 veya daha yeni (6 ya da 7)** (https://jrsoftware.org/isdl.php); "Tüm kullanıcılar için" kurulması önerilir. Türkçe dil dosyası (`Languages\Turkish.isl`) kurulumla gelmelidir; yoksa derleme "Turkish.isl bulunamadı" hatası verir (bu durumda Inno Setup 6 kurun).
 - Sunucunun **herkese açık sertifikası** (`sertifika.pem`). Özel anahtar (`*.key`) **verilmez**; betik içinde `PRIVATE KEY` geçen dosyayı reddeder.
 
 ## 2. Paketi oluşturma
 
 Proje klasöründe, sanal ortam açıkken. **Deneme paketi** (GO/NO-GO madde 13 kanıtı) güncel `develop`'tan; **dağıtılacak paket** yayın sırasında `v1.0.0` etiketli `main`'den yeniden üretilir (aynı komut):
 
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
     .\paketleme\istemci_paketi_olustur.ps1 -Sertifika "$HOME\Desktop\sertifika.pem"
+
+İlk satır yalnızca **o PowerShell penceresi için** betik çalıştırmaya izin verir (pencere kapanınca geçerliliği biter, sistem ayarı değişmez).
+Atlanırsa Windows "...is not digitally signed. You cannot run this script on the current system" hatası verebilir.
 
 Sunucu adresi varsayılan `https://172.24.4.66:8443`; farklıysa: `-SunucuAdresi "https://adres:8443"`.
 Betik sırasıyla: sürümü `client/surum.py`'den okur → eski çıktıyı temizler → PyInstaller ile derler → paket içinde `client\assets`'in varlığını doğrular →

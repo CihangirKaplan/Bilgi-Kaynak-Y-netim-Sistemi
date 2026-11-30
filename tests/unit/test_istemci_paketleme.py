@@ -124,6 +124,61 @@ class TestOrtamKurulumu:
         assert ortam == {}
 
 
+class TestKonsolsuzCalisma:
+    """Konsolsuz exe'de sys.stdout/sys.stderr None'dır (ilk Windows denemesinde açılışta çökme: 'sys.stderr is None')."""
+
+    def test_none_akislar_log_dosyasina_baglanir(self, baslat, tmp_path, monkeypatch):
+        monkeypatch.setattr("sys.stdout", None)
+        monkeypatch.setattr("sys.stderr", None)
+        baslat.konsolsuz_ortami_hazirla(tmp_path)
+        import sys
+        assert sys.stdout is not None and sys.stderr is not None and sys.stderr.fileno() >= 0
+        print("deneme-cikti")
+        sys.stdout.flush()
+        assert "deneme-cikti" in (tmp_path / "istemci_konsol.log").read_text(encoding="utf-8")
+
+    def test_var_olan_akislara_dokunulmaz(self, baslat, tmp_path, monkeypatch):
+        import io, sys
+        cikti, hata = io.StringIO(), io.StringIO()
+        monkeypatch.setattr("sys.stdout", cikti)
+        monkeypatch.setattr("sys.stderr", hata)
+        baslat.konsolsuz_ortami_hazirla(tmp_path)
+        assert sys.stdout is cikti and sys.stderr is hata and not (tmp_path / "istemci_konsol.log").exists()
+
+    def test_log_klasoru_yazilamazsa_devnull_kullanilir(self, baslat, tmp_path, monkeypatch):
+        dosya = tmp_path / "dosya"
+        dosya.write_text("x")                                  # klasör yerine dosya: mkdir başarısız olur
+        monkeypatch.setattr("sys.stdout", None)
+        monkeypatch.setattr("sys.stderr", None)
+        baslat.konsolsuz_ortami_hazirla(dosya / "alt")
+        import sys
+        assert sys.stderr is not None and sys.stderr.fileno() >= 0
+
+    def test_istemci_modulu_akissiz_ortamda_ice_aktarilabilir(self, tmp_path):
+        """Gerçek hata: akışlar None iken client.login_ekrani içe aktarılırken faulthandler.enable() çöküyordu."""
+        import subprocess, sys, os
+        kod = ("import sys, importlib.util as u\n"
+               "sys.stdout = sys.stderr = None\n"
+               f"s = u.spec_from_file_location('b', r'{PAKET / 'istemci_baslat.py'}'); m = u.module_from_spec(s); s.loader.exec_module(m)\n"
+               f"m.konsolsuz_ortami_hazirla(r'{tmp_path}')\n"
+               "import client.login_ekrani\n")
+        ortam = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": str(KOK)}
+        sonuc = subprocess.run([sys.executable, "-c", kod], env=ortam, capture_output=True, text=True, timeout=120)
+        assert sonuc.returncode == 0, sonuc.stderr[-800:]
+
+    def test_akissiz_ortamda_duzeltme_olmadan_ice_aktarma_calismaz(self):
+        """Düzeltmenin gerekliliğinin kanıtı: akışlar None iken (düzeltme uygulanmadan) içe aktarma çöker."""
+        import subprocess, sys, os
+        kod = "import sys\nsys.stdout = sys.stderr = None\nimport client.login_ekrani\n"
+        ortam = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": str(KOK)}
+        sonuc = subprocess.run([sys.executable, "-c", kod], env=ortam, capture_output=True, text=True, timeout=120)
+        assert sonuc.returncode != 0
+
+    def test_main_ilk_is_olarak_akislari_hazirlar(self):
+        govde = (PAKET / "istemci_baslat.py").read_text(encoding="utf-8").split("def main():", 1)[1]
+        assert govde.index("konsolsuz_ortami_hazirla()") < govde.index("ortami_hazirla()")
+
+
 class TestTariflerinTutarliligi:
     def test_baslatici_ana_pencereyi_login_ekraniyla_ayni_sirada_kurar(self):
         """Başlatıcı client/login_ekrani.py'deki `__main__` bloğunun kopyasıdır; bloğa yapılan eklemeler
