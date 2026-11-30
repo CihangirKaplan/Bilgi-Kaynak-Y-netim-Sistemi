@@ -1,0 +1,47 @@
+Canlı doğrulama — Sunucunun açılışta kendiliğinden başlaması ve otomatik yedekleme (GO/NO-GO madde 9, SMOKE H2)
+Tarih: 30.11.2026   Sunucu: Windows, C:\TKYS   Not: Çıktılar terminalden olduğu gibi alınmıştır (Windows konsolunun bozduğu Türkçe karakterler düzeltilmiştir). Parola yoktur.
+
+================================================================================
+1) Bilgisayar kapalıydı (hafta sonu); 30.11.2026 sabahı açıldı. Sunucu kendiliğinden başladı.
+================================================================================
+PS C:\WINDOWS\system32> (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+30 Kasım 2026 Pazartesi 09:42:32
+
+PS C:\WINDOWS\system32> Select-String -Path C:\TKYS\logs\sunucu.log -Pattern "Sunucu başlatılıyor" | Select-Object -Last 3
+[2026-11-27 14:40:05] Sunucu başlatılıyor: https://172.24.4.66:8443
+[2026-11-27 14:59:25] Sunucu başlatılıyor: https://172.24.4.66:8443
+[2026-11-30 09:43:08] Sunucu başlatılıyor: https://172.24.4.66:8443
+
+Sonuç: Açılıştan 36 saniye sonra, kimse bir şey çalıştırmadan sunucu başladı (TKYS_Sunucu görevi, SYSTEM hesabı, açılışta). Bu açılışta istemciden (Mac) giriş
+yapılabildi; sunucu günlüğünde istemci istekleri 200 OK. (SMOKE H2: yeniden başlatmada kendiliğinden açılış — PASS.)
+
+================================================================================
+2) Otomatik yedekleme: kaçırılan 05:00 görevi açılışta telafi edildi (yedek elle başlatılmadı)
+================================================================================
+Kaçırılan geceler: 28, 29 ve 30 Kasım 05:00 (bilgisayar kapalıydı).
+PS C:\WINDOWS\system32> Select-String -Path C:\TKYS\logs\yedekleme.log -Pattern "Yedekleme başlatıldı" | Select-Object -Last 3
+[2026-11-27 14:08:48] Yedekleme başlatıldı.
+[2026-11-27 14:26:38] Yedekleme başlatıldı.
+[2026-11-30 09:49:38] Yedekleme başlatıldı.            <- açılıştan 7 dakika sonra; yedek elle başlatılmadı (sistem sorumlusu teyidi)
+
+PS C:\WINDOWS\system32> Get-ChildItem C:\TKYS\backups | Sort-Object LastWriteTime -Descending | Select-Object -First 4 Name, LastWriteTime
+tkys_20261130_094939_536033.dump     30.11.2026 09:49:40
+tkys_20261127_145731_349625.dump     27.11.2026 14:57:32
+tkys_20261127_142638_983067.dump     27.11.2026 14:26:39
+tkys_klasor_acl_yedek_20261127.txt   27.11.2026 14:23:58
+
+Sonuç: "Kaçırılan görev bilgisayar açılınca çalışsın" ayarı (StartWhenAvailable = True) bu açılışta çalıştı: yedek açılıştan sonra kendiliğinden alındı.
+
+Önceki gözlem (dürüst kayıt): 25, 26 ve 27 Kasım sabahlarında (05:00) yedek alınmamıştı ve 27.11 11:53'teki açılışta telafi gözlenmedi; görev zamanlayıcı geçmişi kapalı
+olduğu için nedeni belirlenemedi. Bu yüzden iki önlem alındı (aşağıda).
+
+================================================================================
+3) Ek önlemler (30.11.2026, yönetici PowerShell)
+================================================================================
+a) Görev "bilgisayar açıldıktan 3 dakika sonra" tetikleyicisiyle de çalışacak şekilde genişletildi:
+   (Get-ScheduledTask -TaskName TKYS_Otomatik_Yedekleme).Triggers
+   MSFT_TaskDailyTrigger | 2026-11-24T05:00:00 | gecikme:
+   MSFT_TaskBootTrigger  |                     | gecikme: PT3M
+b) Görev Zamanlayıcı geçmişi açıldı:  wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true
+c) Sunucu bilgisayarı uyumasın: powercfg /change standby-timeout-ac 0; powercfg /change hibernate-timeout-ac 0; powercfg /hibernate off
+Sonraki kontrol: 01.12.2026 sabahı yedekleme.log içinde 05:00 kaydı (ya da bilgisayar kapalıysa açılış kaydı) görünmeli.
