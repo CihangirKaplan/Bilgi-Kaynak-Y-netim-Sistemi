@@ -56,15 +56,26 @@ def test_ozeti_yalniz_cihaz_envanteri_izni_olan_rol_gorur():
     assert not mw.cihaz_ozeti_gorebilir_mi("psikolog")
 
 
-def test_rezervasyon_paneli_rezervasyon_yapan_ve_uygunluk_goren_rollere_de_acilir():
+def test_rezervasyon_paneli_yalniz_cihaz_yoneten_ve_rezervasyon_yapan_rollere_acilir():
     mw.yetkileri_ayarla("memur", ["CIHAZ_ENVANTER_YONET", "TAKVIM_GORUNTULE"])
     mw.yetkileri_ayarla("asistan", ["CIHAZ_REZERVASYON", "CIHAZ_UYGUNLUK_GORUNTULE"])
     mw.yetkileri_ayarla("psikolog", ["TAKVIM_GORUNTULE", "CIHAZ_UYGUNLUK_GORUNTULE"])
     mw.yetkileri_ayarla("ogrenci", ["TAKVIM_GORUNTULE"])                  # cihazla ilgili hiçbir izni yok
     assert mw.rezervasyon_panelini_gorebilir_mi("memur")
     assert mw.rezervasyon_panelini_gorebilir_mi("asistan") and not mw.cihaz_ozeti_gorebilir_mi("asistan")       # panel var, özet kartları ve bildirimler yok
-    assert mw.rezervasyon_panelini_gorebilir_mi("psikolog") and not mw.cihaz_ozeti_gorebilir_mi("psikolog")
+    assert not mw.rezervasyon_panelini_gorebilir_mi("psikolog")           # yalnızca uygunluğu görür: ana panelde rezervasyon listesi yok
     assert not mw.rezervasyon_panelini_gorebilir_mi("ogrenci")
+
+
+def test_psikologa_rezervasyon_izni_verilirse_panel_kodda_degisiklik_gerekmeden_acilir():
+    mw.yetkileri_ayarla("psikolog", ["TAKVIM_GORUNTULE", "CIHAZ_UYGUNLUK_GORUNTULE"])
+    assert not mw.rezervasyon_panelini_gorebilir_mi("psikolog")
+    mw.yetkileri_ayarla("psikolog", ["TAKVIM_GORUNTULE", "CIHAZ_UYGUNLUK_GORUNTULE", "CIHAZ_REZERVASYON"])
+    assert mw.rezervasyon_panelini_gorebilir_mi("psikolog")
+
+
+def test_varsayilan_tabloda_panel_memur_mudur_asistan_ve_adminde_psikologda_yok():
+    assert {rol for rol in mw.ROLLER if mw.rezervasyon_panelini_gorebilir_mi(rol)} == {"memur", "mudur", "asistan", "admin"}
 
 
 def test_ana_panel_rezervasyon_panelini_izin_fonksiyonuyla_acar():

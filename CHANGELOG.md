@@ -57,8 +57,10 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
   Arıza Kayıtları'nda **◷** ile arızanın cihazının geçmişine geçiş.
 - Bakım, Kalibrasyon, Arıza ve Rezervasyon listeleri en yeni 300 kayıtla açılır; **＋ 300 kayıt daha yükle** ile en çok 5000 kayda kadar uzatılır
   (5000 kayıtlı denemede ekran açılışı 12–99 saniyeden 1 saniyenin altına indi). Arama yüklü kayıtlarda çalışır.
-- Ana panelde **bugünkü cihaz rezervasyonları** artık Cihaz Uygunluğu'nu görenlere ve rezervasyon yapanlara da gösterilir (rezerve eden adı yalnızca
-  cihazı yönetenlere ve rezervasyon yapanlara; yalnızca görüntüleyenlere kişi adı verilmez).
+- Ana panelde **bugünkü cihaz rezervasyonları** cihazı yönetenlere ve rezervasyon yapanlara gösterilir (memur, müdür, proje asistanı). Yalnızca Cihaz
+  Uygunluğu'nu görebilen roller (örn. psikolog) için bu bölüm gösterilmez; randevu listesi tam genişlikte görünür.
+- Cihaz listelerinde (rezervasyon, bakım, kalibrasyon, arıza, rapor ve ana panel) **seçili satırda cihaz adı okunuyordu**: açık mavi zeminde beyaz yazı çiziliyordu;
+  artık koyu yazı kullanılır.
 - Ana panelde **bugünkü oda etkinlikleri** (saat, ad, oda, katılımcı sayısı) giriş yapmış herkese gösterilir (salt okunur); iptal edilenler listelenmez,
   organize eden adı verilmez.
 - Ana panel: **Bugün | Yarın | Bu hafta** seçici (randevu, rezervasyon, etkinlik); **Benim Günüm** (kişinin kendi bugünkü/yarınki randevu ve cihaz

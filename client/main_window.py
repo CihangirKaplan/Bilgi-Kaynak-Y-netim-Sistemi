@@ -226,10 +226,11 @@ def yetkileri_temizle(rol):
 
 
 def rezervasyon_panelini_gorebilir_mi(rol):
-    """Ana paneldeki "Cihaz Rezervasyonları" paneli: cihazı yönetenler, rezervasyon yapanlar ve Cihaz Uygunluğu'nu görenler (örn. psikolog,
-    proje asistanı). Sunucudaki /api/dashboard/bugunku-rezervasyonlar ucu bu üç izinden birini ister; kişi adını yalnızca ilk ikisine verir."""
-    return (izin_var(rol, "Cihaz envanterini yönetme") or izin_var(rol, "Cihaz rezervasyonu yapma")
-            or izin_var(rol, "Cihaz uygunluğunu görüntüleme"))
+    """Ana paneldeki "Cihaz Rezervasyonları" paneli: yalnızca cihazı yönetenler ve rezervasyon yapanlar (memur, müdür, proje asistanı).
+    Yalnızca Cihaz Uygunluğu'nu görebilen roller (örn. psikolog) için panel gösterilmez: onların ana paneli kendi randevularına odaklanır,
+    cihazın dolu/boş durumuna Cihaz Uygunluğu sayfasından bakarlar. Sunucudaki /api/dashboard/bugunku-rezervasyonlar ucu uygunluk iznini de
+    kabul eder; bu bilerek daha geniştir (arayüz gizler, uç kısıtlanmaz)."""
+    return izin_var(rol, "Cihaz envanterini yönetme") or izin_var(rol, "Cihaz rezervasyonu yapma")
 
 
 def cihaz_ozeti_gorebilir_mi(rol):

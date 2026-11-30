@@ -35,6 +35,16 @@ class CihazHucresiDelegate(QStyledItemDelegate):
     """
     AYIRICI = re.compile(r"\s+[·\-]\s+")
     KOD_RENGI = QColor("#64748B")
+    # Tablonun stil sayfasındaki `::item:selected { ... color: #XXXXXX; }` kuralı (background-color / selection-color ile karışmaz).
+    SECILI_YAZI = re.compile(r"::item:selected\s*\{[^}]*?(?<![-\w])color:\s*(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})(?![0-9A-Fa-f])")
+
+    @classmethod
+    def secili_yazi_rengi(cls, widget, palet):
+        """Seçili satırdaki yazı rengi. Seçili satırın zeminini tablonun stil sayfası belirler (çoğu tabloda açık mavi #EEF4FF): yazı rengi de
+        oradan alınır. Stil sayfasında böyle bir kural yoksa seçim zemini paletin koyu vurgu rengidir, yazı da paletin "vurgu yazısı"dır.
+        (Eskiden her zaman palet rengi, yani beyaz kullanılıyordu: açık mavi zeminde yazı okunmuyordu.)"""
+        eslesme = cls.SECILI_YAZI.search(widget.styleSheet() if widget is not None else "")
+        return QColor(eslesme.group(1)) if eslesme else palet.highlightedText().color()
 
     @classmethod
     def parcala(cls, metin):
@@ -81,9 +91,11 @@ class CihazHucresiDelegate(QStyledItemDelegate):
         hiza = Qt.AlignCenter if hiza is not None and int(hiza) & int(Qt.AlignHCenter) else Qt.AlignLeft | Qt.AlignVCenter
 
         fircalar = index.data(Qt.ForegroundRole)
-        ad_rengi = option.palette.highlightedText().color() if secili else (
+        secili_renk = self.secili_yazi_rengi(secenek.widget, option.palette) if secili else None
+        ad_rengi = secili_renk if secili else (
             fircalar.color() if fircalar is not None and hasattr(fircalar, "color") else QColor("#0F2552"))
-        kod_rengi = option.palette.highlightedText().color() if secili else self.KOD_RENGI
+        # Kod, seçili satırda da gri kalır; yalnızca koyu zeminde (açık yazı rengi) okunması için yazıyla aynı renk olur.
+        kod_rengi = secili_renk if secili and secili_renk.lightness() > 160 else self.KOD_RENGI
 
         painter.save()
         painter.setFont(f_ad)
