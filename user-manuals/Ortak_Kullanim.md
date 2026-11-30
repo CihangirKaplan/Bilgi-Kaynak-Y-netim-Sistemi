@@ -48,9 +48,9 @@ Yarım kalan bir formu kaydetmeden önce oturumunuzun süresine dikkat edin.
   Menüde bir sayfayı göremiyorsanız o sayfa için yetkiniz yoktur.
 - **Üst çubuk:** Açık sayfanın adı, bildirimler (🔔), **?** (Hakkında / Yardım) ve **🏠 Ana Sayfa** düğmesi.
 - **Ana Kontrol Paneli:** Günün özeti ve sayfanın altında **Hızlı Erişim** kutuları (sık kullanılan sayfalara kısayol). Bir kutuya tıklayınca ilgili sayfa açılır.
-  Panelde **bugünkü danışan randevuları** (**iptal edilenler listelenmez** ve "Bugün planlanan seans" sayısına girmez) ve, cihaz rezervasyonlarını görme yetkisi olanlarda (Cihaz Uygunluğu'nu görenler ve rezervasyon yapanlar dahil)
-  **bugünkü cihaz rezervasyonları** listelenir; böylece merkezde o gün neyin ne zaman kullanıldığını herkes bilir. **Rezerve eden** adı yalnızca cihazı
-  yönetenlere ve rezervasyon yapanlara gösterilir; yalnızca Cihaz Uygunluğu'nu görenlerde bu sütun yoktur (kişi adı verilmez).
+  Panelde **bugünkü danışan randevuları** (**iptal edilenler listelenmez** ve "Bugün planlanan seans" sayısına girmez) ve, cihazı yönetenlerde ya da rezervasyon yapanlarda
+  **bugünkü cihaz rezervasyonları** listelenir; böylece merkezde o gün neyin ne zaman kullanıldığını bilirler. Yalnızca Cihaz Uygunluğu'nu görebilen roller (örn. **psikolog**)
+  için bu bölüm gösterilmez, randevu listesi tam genişlikte görünür; cihazın dolu/boş durumuna **Cihaz Uygunluğu** sayfasından bakılır.
   Ayrıca **herkesin** panelinde **bugünkü oda etkinlikleri** (saat, etkinlik adı, oda, katılımcı sayısı; iptal edilenler listelenmez, organize eden adı
   gösterilmez) listelenir. Bu bölümler yalnızca bilgi verir; etkinlik eklemek ya da cihaz rezervasyonu yapmak için ilgili sayfanın izni gerekir.
   - **Bugün | Yarın | Bu hafta (7 gün):** Randevu, cihaz rezervasyonu ve oda etkinliği panelleri seçtiğiniz güne göre değişir. Üstteki özet kartları her zaman **bugünü** sayar.
