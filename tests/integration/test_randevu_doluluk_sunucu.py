@@ -99,12 +99,13 @@ def test_bos_gun_bos_liste_doner():
     assert yanit.json()["dolu_araliklar"] == []
 
 
-def test_sorgu_yalnizca_planlanan_randevulari_ve_secilen_gunu_kapsar():
+def test_sorgu_iptal_disindaki_randevulari_ve_secilen_gunu_kapsar():
     conn, cursor = baglanti()
     istek_at(conn, tarih="2026-12-01", oda_id=2, psikolog_id=3)
 
     sorgu, parametreler = doluluk_sorgusu(cursor)
-    assert "durum = 'PLANLANDI'" in sorgu
+    assert "durum IN ('PLANLANDI', 'TAMAMLANDI', 'GELMEDI')" in sorgu       # iptal dışındaki her randevu saati doldurur (oda çakışma denetimiyle aynı)
+    assert "IPTAL_EDILDI" not in sorgu
     assert "randevu_id <>" not in sorgu
     gun_basi = datetime(2026, 12, 1)
     assert parametreler == [2, 3, 2, 3, gun_basi + timedelta(days=1), gun_basi]

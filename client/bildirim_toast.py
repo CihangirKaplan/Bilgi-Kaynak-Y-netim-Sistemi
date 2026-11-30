@@ -3,7 +3,7 @@
 Sık yapılan işlemlerden sonra çıkan "Kaydedildi → Tamam'a bas" pencerelerinin yerine kullanılır; kullanıcının akışını
 bölmez, tıklama gerektirmez. Hata ve uyarılar (QMessageBox.warning/critical) olduğu gibi pencere olarak kalır: onlar okunmalı.
 """
-from PySide6.QtCore import QPropertyAnimation, Qt, QTimer
+from PySide6.QtCore import QPoint, QPropertyAnimation, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QDialog, QGraphicsOpacityEffect, QLabel, QWidget
 
 STIL = (
@@ -30,8 +30,20 @@ def _ana_pencere(pencere):
     return aday.window()
 
 
+def _ortalama_alani(ust):
+    """(sol, genişlik): bildirimin ortalanacağı yatay alan. Ana pencerede sol menü hariç sağdaki beyaz içerik alanı (sayfa yığını);
+    başka pencerede pencerenin tamamı."""
+    icerik = getattr(ust, "stack", None)
+    if isinstance(icerik, QWidget) and icerik.isVisible() and icerik.width() > 0:
+        try:
+            return icerik.mapTo(ust, QPoint(0, 0)).x(), icerik.width()
+        except RuntimeError:                  # sayfa yığını silinmişse tüm pencere kullanılır
+            pass
+    return 0, ust.width()
+
+
 def basari_bildirimi(pencere, mesaj, sure_ms=SURE_MS):
-    """Ana pencerenin altında ortalanmış kısa bildirim gösterir; yeni bildirim eskisinin yerini alır. Etiketi döndürür (test için)."""
+    """Ana pencerenin altında, sağdaki içerik alanının ortasında kısa bildirim gösterir; yeni bildirim eskisinin yerini alır. Etiketi döndürür (test için)."""
     ust = _ana_pencere(pencere) if isinstance(pencere, QWidget) else None
     if ust is None:
         return None
@@ -50,9 +62,10 @@ def basari_bildirimi(pencere, mesaj, sure_ms=SURE_MS):
     etiket.setAlignment(Qt.AlignCenter)
     etiket.setWordWrap(True)
     etiket.setAttribute(Qt.WA_TransparentForMouseEvents)
-    etiket.setMaximumWidth(max(320, int(ust.width() * 0.7)))
+    sol, genislik = _ortalama_alani(ust)
+    etiket.setMaximumWidth(max(320, int(genislik * 0.7)))
     etiket.adjustSize()
-    etiket.move(max((ust.width() - etiket.width()) // 2, 0), max(ust.height() - etiket.height() - ALT_BOSLUK, 0))
+    etiket.move(max(sol + (genislik - etiket.width()) // 2, 0), max(ust.height() - etiket.height() - ALT_BOSLUK, 0))
     efekt = QGraphicsOpacityEffect(etiket)
     etiket.setGraphicsEffect(efekt)
     etiket.show()

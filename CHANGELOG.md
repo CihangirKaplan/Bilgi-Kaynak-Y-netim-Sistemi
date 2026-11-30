@@ -34,6 +34,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 - Randevu oluşturma, düzenleme, iptal (nedeniyle); Tamamlandı / Gelmedi durumları.
 - Psikolog ve oda çakışması veritabanı düzeyinde engellenir; formda dolu saatler soluk ve seçilemez.
+- **İptal dışındaki her randevu saati doldurur:** Planlandı, Tamamlandı ve Gelmedi randevunun saati saat seçicide "Dolu" görünür ve aynı saate yeni randevu verilemez; yalnızca iptal saati boşaltır (oda çakışma denetimiyle aynı kural).
 - Saat kuralı (saat başı 09:00–15:00, her randevu 1 saat; ekranla sunucu aynı kuralı uygular), hafta sonu ve geçmiş tarih kuralları; psikolog yalnızca kendi randevularını yönetir.
 - Danışan kodları (yıl bazlı), danışan yaş grubu, terapi türü ve görüşme tipi; Danışanlar sayfası.
 - Randevu Raporları sayfası ve dört sayfalı Excel çıktısı.
@@ -97,6 +98,8 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 - Uzun form pencerelerinde (ör. Kullanıcı Oluştur, bakım/kalibrasyon/rezervasyon formları) alanlar kaydırılır, **İptal / Kaydet düğmeleri altta sabit** kalır;
   küçük ekranda ve yüksek Windows ekran ölçeğinde düğmeler ekranın dışında kalmaz. İçerik sığıyorsa kaydırma çubuğu çıkmaz.
 - Bildirim merkezi (bakım/kalibrasyon, parola talepleri, onay bekleyen görevler).
+- Kısa başarı bildirimleri (ör. "Randevu iptal edildi.") pencerenin altında, sol menü hariç sağdaki içerik alanının ortasında görünür.
+- Sol menüde raporlar grupların sonunda toplanır (Öğrenci & Faaliyet Yönetimi'nde dört rapor, Yönetim & Denetim'de Yönetim Raporları en altta; Oda Yönetimi grubun başında).
 - Yönetim Raporları: dönem karşılaştırması (önceki dönem kuralıyla), grafikler (sütun/çizgi/pasta), PDF/Excel;
   Bugün Merkezde, öğrenci, faaliyet, oda ve cihaz kullanım raporları.
 - Liste sayfalarında Excel aktarımı ve sütun sıralama.

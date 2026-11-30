@@ -18,6 +18,11 @@ from server.vt_ayarlari import VT_AYARLARI
 from server.vt_baglanti import vt_baglan
 from server.yetki_baglama import yetkiyle_bagla
 
+# Psikolog ve odayı meşgul eden randevu durumları: iptal dışındaki hepsi (planlı, seansı yapılmış, gelmedi). Yalnızca iptal saati boşa çıkarır.
+# Oda etkinliği/cihaz çakışma denetimi (oda_cakismasi_bul) zaten böyle çalışır; doluluk sorgusu, oluşturma ve güncelleme de aynı kuralı kullanır
+# (saat seçicide "boş" görünen saat sunucuda "dolu" çıkmasın).
+MESGUL_DURUMLAR_SQL = "('PLANLANDI', 'TAMAMLANDI', 'GELMEDI')"
+
 
 def psikolog_odasina_atanmis_mi(cursor, psikolog_id: int, oda_id: int) -> bool:
     """Oda, seçilen psikoloğa (personel_id) atanmış mı? Yetki kuralı sunucuda da uygulanır."""
@@ -132,7 +137,7 @@ def randevu_olustur(randevu: RandevuOlusturModeli, kullanici_id: int | None = No
             )
 
         # 4. Çakışma kontrolü
-        cursor.execute("SELECT 1 FROM randevular WHERE durum = 'PLANLANDI' AND (psikolog_id = %s OR oda_id = %s) AND baslangic_zamani < %s AND bitis_zamani > %s LIMIT 1;", (randevu.psikolog_id, randevu.oda_id, randevu.bitis_zamani, randevu.baslangic_zamani))
+        cursor.execute(f"SELECT 1 FROM randevular WHERE durum IN {MESGUL_DURUMLAR_SQL} AND (psikolog_id = %s OR oda_id = %s) AND baslangic_zamani < %s AND bitis_zamani > %s LIMIT 1;", (randevu.psikolog_id, randevu.oda_id, randevu.bitis_zamani, randevu.baslangic_zamani))
         if cursor.fetchone() is not None:
             raise HTTPException(status_code=409, detail="Seçilen psikolog veya oda bu saatlerde dolu.")
 
@@ -398,7 +403,7 @@ def randevu_doluluk(
     sorgu = (
         "SELECT baslangic_zamani, bitis_zamani, oda_id = %s, psikolog_id = %s "
         "FROM randevular "
-        "WHERE durum = 'PLANLANDI' AND (oda_id = %s OR psikolog_id = %s) "
+        f"WHERE durum IN {MESGUL_DURUMLAR_SQL} AND (oda_id = %s OR psikolog_id = %s) "
         "AND baslangic_zamani < %s AND bitis_zamani > %s"
     )
     parametreler = [oda_id, psikolog_id, oda_id, psikolog_id, gun_sonu, gun_basi]
@@ -554,7 +559,7 @@ def randevu_guncelle(randevu_id: int, guncelleme: RandevuGuncelleModeli, kullani
                 detail=f"Oda bu saatlerde dolu (çakışan kayıt: {cakisma}).",
             )
 
-        cursor.execute("SELECT 1 FROM randevular WHERE randevu_id != %s AND durum = 'PLANLANDI' AND (psikolog_id = %s OR oda_id = %s) AND baslangic_zamani < %s AND bitis_zamani > %s LIMIT 1;", (randevu_id, psikolog_id, oda_id, bitis, baslangic))
+        cursor.execute(f"SELECT 1 FROM randevular WHERE randevu_id != %s AND durum IN {MESGUL_DURUMLAR_SQL} AND (psikolog_id = %s OR oda_id = %s) AND baslangic_zamani < %s AND bitis_zamani > %s LIMIT 1;", (randevu_id, psikolog_id, oda_id, bitis, baslangic))
         if cursor.fetchone() is not None:
             raise HTTPException(status_code=409, detail="Seçilen psikolog veya oda bu saatlerde dolu.")
 
