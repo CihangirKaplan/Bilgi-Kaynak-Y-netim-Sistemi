@@ -68,10 +68,14 @@ def _yenilemeyi_bekle(pano, saniye=8):
 
 
 # ------------------------------------------------------------------ altyapı
-def test_arka_plan_varsayilan_acik_ve_ortam_degiskeniyle_kapanir(monkeypatch):
+def test_arka_plan_varsayilan_kapali_ve_ortam_degiskeniyle_acilir(monkeypatch):
+    """Windows'ta (Python 3.14) tam doğrulanana dek varsayılan KAPALI; TKYS_ARKA_PLAN=1 ile açılır."""
     monkeypatch.delenv("TKYS_ARKA_PLAN", raising=False)
-    assert arka_plan_acik_mi() is True
-    for kapali in ("0", "hayir", "kapali", "false", " 0 "):
+    assert arka_plan_acik_mi() is False
+    for acik in ("1", "evet", "açık", "acik", "true", " 1 ", "ON"):
+        monkeypatch.setenv("TKYS_ARKA_PLAN", acik)
+        assert arka_plan_acik_mi() is True
+    for kapali in ("0", "hayir", "kapali", "false", "", " 0 ", "bilinmeyen"):
         monkeypatch.setenv("TKYS_ARKA_PLAN", kapali)
         assert arka_plan_acik_mi() is False
 
@@ -130,6 +134,61 @@ def test_isler_sirayla_ve_ayri_kimliklerle_kaydedilir_ayni_sonuc_iki_kez_teslim_
     kopru._teslim(1, "tekrar")                       # eski/bilinmeyen kimlik: sessizce yok sayılır
     QApplication.processEvents()
     assert sorted(gelen) == ["a", "b"]
+
+
+def test_isciler_python_is_parcacigi_daemon_ve_kalici_qt_havuzu_kullanilmaz(qt_app):
+    """İşçiler Qt havuz iş parçacığı değil, kalıcı Python (daemon) iş parçacıklarıdır; sayıları sabit kalır."""
+    sonuc = []
+    arka_planda(lambda: threading.current_thread(), sonuc.append)
+    assert bekle(lambda: bool(sonuc))
+    isci = sonuc[0]
+    assert isinstance(isci, threading.Thread) and isci.daemon and isci.name.startswith("tkys-ag-")
+    sayi = len(arka._ISCILER)
+    for _ in range(30):
+        arka_planda(lambda: 1, lambda s: None)
+    assert bekle(lambda: not arka._KOPRU._isler)
+    assert len(arka._ISCILER) == sayi == arka.ARKA_PLAN_ISCI_SAYISI
+    assert not hasattr(arka, "_HAVUZ")
+
+
+def test_dongusel_cop_yalnizca_arayuz_is_parcaciginda_toplanir_isciler_gc_calistirmaz(qt_app):
+    """Windows çökmesinin kök nedeni: Python'un döngüsel çöp toplayıcısı işçi iş parçacığında tetiklenip Qt nesnelerini yanlış iş parçacığında siliyordu.
+    İşçide çok sayıda döngüsel çöp üretilir; sonlandırıcılar (__del__) yalnızca arayüz iş parçacığında çalışmalıdır."""
+    import gc
+    gc.enable()                                         # testlerde GC varsayılan kapalıdır (conftest); gerçek uygulamadaki gibi açık başla
+    sonlandiran = []
+
+    class Cop:
+        def __init__(self):
+            self.kendisi = self                        # döngü: yalnızca GC toplayabilir
+
+        def __del__(self):
+            sonlandiran.append(threading.current_thread())
+
+    def cop_uret():
+        for _ in range(30000):                          # varsayılan GC eşiğini (700 nesne) defalarca aşar
+            Cop()
+        return "bitti"
+
+    sonuc = []
+    arka_planda(cop_uret, sonuc.append)
+    assert bekle(lambda: bool(sonuc), saniye=20)
+    assert gc.isenabled() is False                      # otomatik GC kapalı
+    assert not [t for t in sonlandiran if t is not threading.main_thread()]    # işçide hiçbir nesne sonlandırılmadı
+    arka._KOPRU._gc_calistir()                          # arayüzdeki zamanlayıcının yaptığı iş
+    gc.collect()
+    assert sonlandiran and all(t is threading.main_thread() for t in sonlandiran)
+
+
+def test_gc_zamanlayicisi_arayuz_is_parcacaginda_calisir_ve_aralik_ayarlidir(qt_app):
+    import gc
+    gc.enable()
+    arka_planda(lambda: 1, lambda s: None)
+    assert gc.isenabled() is False                      # otomatik GC kapatıldı; döngüsel çöpü yalnızca bu zamanlayıcı toplar
+    zamanlayici = arka._KOPRU._gc_zamanlayici
+    assert zamanlayici.isActive() and zamanlayici.interval() == arka.GC_ARALIGI_MS
+    assert zamanlayici.thread() is QApplication.instance().thread()
+    assert arka._KOPRU.thread() is QApplication.instance().thread()
 
 
 def test_sahibi_kapanmissa_sonuc_atilir_hata_vermez(qt_app):
