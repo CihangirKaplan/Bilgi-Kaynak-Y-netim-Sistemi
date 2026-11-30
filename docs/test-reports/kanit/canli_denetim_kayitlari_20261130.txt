@@ -1,0 +1,26 @@
+Canlı doğrulama günü — 2.6 Denetim kayıtları (GO/NO-GO madde 11; SEC-T12 / SMOKE-001 S9)
+Tarih: 30.11.2026   Sunucu: https://172.24.4.66:8443   Tarafından: Öğrenci C (Ayşe Berra), admin hesabıyla
+Kanıt dosyası: canli_denetim_kayitlari_20261130.pdf (uygulamadaki "Denetim Kayıtları" sayfasından PDF dışa aktarım, 30.11.2026 10:12, 11 sayfa)
+
+Rapor özeti (PDF sayfa 1)
+  Dönem / Kullanıcı / İşlem türü : Tümü
+  Toplam kayıt 159; başarısız giriş 17; kullanıcı işlemleri 55; bugünkü işlemler 19; silme işlemi 3
+  Rapor üst bilgisi: parola ve kişisel veri içermez; silinen öğrenci kayıtlarında yalnızca kimliksiz alanlar yer alır.
+
+Doğrulanan noktalar
+  1. Bugünkü (30.11) girişler: sec_mudur (10:00), sec_memur (10:03), sec_psikolog_a (10:04–10:06), sec_asistan (10:06)
+     için "Giriş Başarılı", "Çıkış" ve "Başarısız Giriş" kayıtları var; admin girişi ve "Denetim Kayıtları görüntülendi" kaydı var.
+  2. Her kayıtta işlemi yapan, tarih/saat, işlem türü, hedef, hedef kayıt ID ve istemci adresi görünüyor.
+  3. 27.11 işlemleri: kullanıcı ve oda oluşturma (kayıt 10–18), parola sıfırlama (19–22), parola değiştirme (154, sec.ogrenci),
+     Excel/PDF dışa aktarımları (160, 161, 166, 167) ayrı kayıt olarak izlenmiş.
+  4. Silmeler: 3 "Psikolog Oda Yetkisi" silmesi (kayıt 111, 114, 117); silinen verinin içeriği "Ayrıntı" sütununda.
+  5. Güncelleme/oluşturma ayrıntı pencerelerinde ALAN / ÖNCEKİ / YENİ değerleri görünüyor (ekran görüntüleri).
+  6. Dışa aktarımın kendisi de denetlenir ("Dışa Aktarım (Excel/PDF)" kayıtları).
+  7. Türkçe karakterler ve sayfa numaraları (Sayfa x / 11) doğru.
+
+Notlar
+  - Raporda yalnızca sec_* test hesapları ve admin var; gerçek kişi verisi yok.
+  - Hesap adlarından biri noktalı (sec.ogrenci), diğerleri alt çizgili; yalnızca adlandırma tutarsızlığı.
+  - Denetim kaydının değiştirilemezliği ayrıca SEC-T12 canlı kanıtında (UPDATE/DELETE/TRUNCATE engellendi) belgeli.
+
+Sonuç: 2.6 PASS
