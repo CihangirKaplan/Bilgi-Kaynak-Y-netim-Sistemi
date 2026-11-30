@@ -27,3 +27,9 @@ sertifika/
 *.pem
 *.key
 *.sifreli
+
+# Istemci kurulum paketi ciktilari (paketleme/istemci_paketi_olustur.ps1)
+paketleme/build/
+paketleme/dist/
+paketleme/hazir/
+paketleme/cikti/
