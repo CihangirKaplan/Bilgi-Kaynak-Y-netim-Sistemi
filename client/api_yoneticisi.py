@@ -25,6 +25,23 @@ PASIF_HESAP_MESAJLARI = frozenset({
 # Ekranın ayrıca süre vermediği istekler için (saniye).
 VARSAYILAN_ZAMAN_ASIMI = 15
 
+# Sunucuya hiç ulaşılamıyorsa (kapalı, ağ kopuk) bağlantı için en çok bu kadar beklenir; cevabı bekleme süresi ekranın verdiği süre olarak kalır.
+BAGLANTI_ZAMAN_ASIMI = 3
+
+
+def zaman_asimini_hazirla(zaman_asimi):
+    """Tek sayı verilen zaman aşımını (bağlantı, okuma) çiftine çevirir: bağlantı en çok BAGLANTI_ZAMAN_ASIMI sn beklenir. Çift verilmişse olduğu gibi kalır."""
+    if isinstance(zaman_asimi, (int, float)) and not isinstance(zaman_asimi, bool):
+        return (min(BAGLANTI_ZAMAN_ASIMI, zaman_asimi), zaman_asimi)
+    return zaman_asimi
+
+
+def ham_istek(method, url, **kwargs):
+    """Yalnızca HTTP isteğini gönderir (arayüze dokunmaz, bu yüzden arka plan iş parçacığında da güvenle çağrılır). Yanıtın oturum yönetimi
+    `oturum_yanitini_isle` ile arayüz iş parçacığında yapılır."""
+    kwargs["timeout"] = zaman_asimini_hazirla(kwargs.get("timeout", VARSAYILAN_ZAMAN_ASIMI))
+    return requests.request(method, url, **kwargs)
+
 
 def sema_uyumsuz_detayi(yanit):
     """Sunucu "veritabanı şeması eski" (503 + kod=SEMA_UYUMSUZ) dediyse anlaşılır mesajı, değilse None döndürür."""
@@ -43,9 +60,14 @@ def oturum_kontrollu_istek(method, url, **kwargs):
     """HTTP istegi gonderir ve token hatalarini bildirir."""
 
     # Süre verilmeyen isteklerde sunucu takılırsa ekran donmasın.
-    kwargs.setdefault("timeout", VARSAYILAN_ZAMAN_ASIMI)
-    yanit = requests.request(method, url, **kwargs)
+    yanit = ham_istek(method, url, **kwargs)
+    return oturum_yanitini_isle(yanit, kwargs.get("headers"))
 
+
+def oturum_yanitini_isle(yanit, headers=None):
+    """Gelen yanıtı denetler: şema uyumsuzluğunu anlaşılır metne çevirir, token/oturum hatalarında oturum olayını bildirir.
+
+    Arayüzü etkileyebilen bir sinyal gönderdiği için arka plan iş parçacığından DEĞİL, arayüz iş parçacığından çağrılmalıdır."""
     detay = sema_uyumsuz_detayi(yanit)
     if detay:
         # raise_for_status() hatası "503 Server Error: <bu metin> for url: ..." olur; ekranlar bunu olduğu gibi gösterir.
@@ -55,7 +77,7 @@ def oturum_kontrollu_istek(method, url, **kwargs):
     if yanit.status_code not in (401, 403):
         return yanit
 
-    headers = kwargs.get("headers") or {}
+    headers = headers or {}
 
     yetki = next(
         (

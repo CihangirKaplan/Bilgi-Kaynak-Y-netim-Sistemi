@@ -29,7 +29,7 @@ def _kaynak(dosya, baslangic, bitis):
 
 def test_uretici_kodlarda_bildirim_metinlerine_emoji_konmaz():
     parcalar = [
-        _kaynak("client/main_window.py", "    def _bildirimleri_yenile(self):", "    def _parola_talepleri_gorebilir_mi"),
+        _kaynak("client/main_window.py", "    def _bildirimleri_yenile(self", "    def _parola_talepleri_gorebilir_mi"),
         _kaynak("client/dashboard_ekrani.py", "    def _bildirim_satirlari(self):", "    def _bildirim_tiklandi"),
         _kaynak("client/dashboard_ekrani.py", "    def _bildirimleri_olustur(self):", "        satir_kutusu = QWidget()"),
         (KOK / "client/bildirim_paneli.py").read_text(encoding="utf-8"),

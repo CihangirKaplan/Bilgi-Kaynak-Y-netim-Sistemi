@@ -5,9 +5,12 @@ import time
 from PySide6.QtCore import QTimer
 from client.api_yoneticisi import hata_detayi_metni, istek_hatasi_metni, oturum_olaylari
 from client.api_yoneticisi import (
+    ham_istek,
     oturum_kontrollu_istek,
     oturum_hatasi_mi,
+    oturum_yanitini_isle,
 )
+from client.arka_plan import ag_durumu, arka_plan_acik_mi, arka_planda, toplu_getir
 
 import os
 import sys
@@ -1089,9 +1092,51 @@ QLabel {
             return
         self._bildirimleri_yenile()
 
-    def _bildirimleri_yenile(self):
-        """Yalnizca erisilebilir bildirimleri yukler."""
+    def _bildirim_yollari(self):
+        """Zil yenilemesinin isteyeceği API yolları. Gerçek hesaplama koduyla aynı koşullar kullanılır (kuru çalışma: ağ yok, ekran değişmez)."""
+        onceki = (getattr(self, "_bildirimler", []), getattr(self, "_bildirim_sayisi", 0), getattr(self, "_bildirim_hata", False))
+        yollar = []
+        try:
+            self._bildirimleri_yenile(_yol_toplayici=yollar)
+        finally:
+            self._bildirimler, self._bildirim_sayisi, self._bildirim_hata = onceki
+        return yollar
+
+    def _bildirimleri_arka_planda_yenile(self):
+        """Zil isteklerini arka plan iş parçacığında yapar: sunucu kapalı olsa da arayüz donmaz. Sonuç gelince hesaplama arayüzde, ağsız çalışır."""
+        if getattr(self, "_bildirim_yukleniyor", False):
+            self._bildirim_yeniden_iste = True
+            return
+        yollar = self._bildirim_yollari()
+        if not yollar:
+            self._bildirimleri_yenile(sonuclar={})
+            return
+        self._bildirim_yukleniyor = True
+        api_url, basliklar = self.api_url, {"Authorization": f"Bearer {self.token}"}
+        zaman_asimi = (AnaPencere.BILDIRIM_ISTEK_ZAMAN_ASIMI, AnaPencere.BILDIRIM_ISTEK_ZAMAN_ASIMI)
+        arka_planda(lambda: toplu_getir(api_url, basliklar, yollar, zaman_asimi), self._bildirim_sonucu_geldi, sahip=self)
+
+    def _bildirim_sonucu_geldi(self, sonuc):
+        self._bildirim_yukleniyor = False
+        if isinstance(sonuc, BaseException):
+            sonuc = {}
+        self._bildirimleri_yenile(sonuclar=sonuc)
+        if getattr(self, "_bildirim_sunucu_yok", False):
+            ag_durumu.yok_bildir()
+        elif sonuc:
+            ag_durumu.var_bildir()
+        if getattr(self, "_bildirim_yeniden_iste", False):
+            self._bildirim_yeniden_iste = False
+            self._bildirimleri_arka_planda_yenile()
+
+    def _bildirimleri_yenile(self, *, sonuclar=None, _yol_toplayici=None):
+        """Yalnizca erisilebilir bildirimleri yukler. `sonuclar` (arka planda alınmış yanıtlar) verilirse ağa dokunulmaz; `_yol_toplayici` verilirse
+        yalnızca istenecek yollar toplanır (ekran değişmez)."""
         if getattr(self, "_oturum_kapatiliyor", False):
+            return
+
+        if sonuclar is None and _yol_toplayici is None and arka_plan_acik_mi():
+            self._bildirimleri_arka_planda_yenile()
             return
 
         self._bildirimler = []
@@ -1101,6 +1146,31 @@ QLabel {
         ag_yok = []                     # sunucuya hiç ulaşılamadıysa kalan istekler denenmez (arayüz uzun süre donmasın)
 
         def getir(yol):
+            if _yol_toplayici is not None:
+                _yol_toplayici.append(yol)
+                return None
+            if sonuclar is not None:
+                sonuc = sonuclar.get(yol)
+                if sonuc is None:
+                    self._bildirim_hata = True
+                    return None
+                if isinstance(sonuc, BaseException):
+                    self._bildirim_hata = True
+                    if isinstance(sonuc, (requests.ConnectionError, requests.Timeout)):
+                        ag_yok.append(True)
+                    return None
+                try:
+                    yanit = oturum_yanitini_isle(sonuc, {"Authorization": f"Bearer {self.token}"})
+                    if oturum_hatasi_mi(yanit):
+                        self._bildirim_hata = True
+                        return None
+                    if yanit.status_code == 403:
+                        return None
+                    yanit.raise_for_status()
+                    return yanit.json()
+                except (requests.RequestException, ValueError):
+                    self._bildirim_hata = True
+                    return None
             if ag_yok:
                 self._bildirim_hata = True
                 return None
@@ -1247,6 +1317,9 @@ QLabel {
                         f"{toplam} görev onay bekliyor",
                         "Danışma Masası Yönetimi"
                     ))
+
+        if _yol_toplayici is not None:
+            return                                   # kuru çalışma: yalnızca yollar toplandı, ekrana dokunulmaz
 
         sayi = self._bildirim_sayisi
         self._bildirim_atlanan_tur = AnaPencere.BILDIRIM_AG_HATASI_SONRASI_ATLANAN_TUR if ag_yok else 0
@@ -1425,9 +1498,10 @@ QLabel {
             onceki.close()
             return
 
-        # Sunucuya ulaşılamadığı yeni anlaşıldıysa zile her basışta yeniden beklenmez (ekran donmasın); önceki sonuç ve uyarı gösterilir.
+        # Arka plan açıkken yenileme ekranı bekletmez: panel hemen son bilinen bildirimlerle açılır, yenileme arkada sürer.
+        # Eşzamanlı çalışmada ise sunucuya ulaşılamadığı yeni anlaşıldıysa zile her basışta yeniden beklenmez (ekran donmasın).
         son_hata = getattr(self, "_son_bildirim_ag_hatasi", None)
-        if not (getattr(self, "_bildirim_sunucu_yok", False) and son_hata is not None
+        if not (not arka_plan_acik_mi() and getattr(self, "_bildirim_sunucu_yok", False) and son_hata is not None
                 and time.monotonic() - son_hata < self.BILDIRIM_AG_HATASI_TEKRAR_DENEME_SANIYE):
             self._bildirimleri_yenile()
 
@@ -1435,9 +1509,9 @@ QLabel {
             return
 
         panel = BildirimPaneli(
-            bildirimler=self._bildirimler,
-            toplam=self._bildirim_sayisi,
-            hata=self._bildirim_hata,
+            bildirimler=getattr(self, "_bildirimler", []),
+            toplam=getattr(self, "_bildirim_sayisi", 0),
+            hata=getattr(self, "_bildirim_hata", False),
             sunucu_yok=getattr(self, "_bildirim_sunucu_yok", False),
             sayfa_ac=self._bildirimden_sayfaya_git,
             duyuru_okundu=self._duyuruyu_okundu_isaretle,
@@ -1867,6 +1941,12 @@ QLabel {
         if QApplication.activeModalWidget() is not None:
             return                                   # kullanıcı bir pencerede çalışıyor; bir sonraki turda bakılır
 
+        if arka_plan_acik_mi():
+            self._yetki_istegi_suruyor = True
+            url, basliklar = f"{self.api_url}/api/yetkilerim", {"Authorization": f"Bearer {self.token}"}
+            arka_planda(lambda: ham_istek("GET", url, headers=basliklar, timeout=2), self._yetki_sonucu_geldi, sahip=self)
+            return
+
         self._yetki_istegi_suruyor = True
         try:
             cevap = oturum_kontrollu_istek(
@@ -1882,6 +1962,26 @@ QLabel {
         finally:
             self._yetki_istegi_suruyor = False
 
+        self._yeni_yetkileri_uygula(veri)
+
+    def _yetki_sonucu_geldi(self, sonuc):
+        """Arka planda alınan yetki yanıtı (arayüz iş parçacığında): eşzamanlı yolla aynı kararlar."""
+        self._yetki_istegi_suruyor = False
+        if self._oturum_kapatiliyor:
+            return
+        try:
+            if isinstance(sonuc, BaseException):
+                raise sonuc
+            cevap = oturum_yanitini_isle(sonuc, {"Authorization": f"Bearer {self.token}"})
+            ag_durumu.var_bildir()
+            if oturum_hatasi_mi(cevap) or cevap.status_code != 200:
+                return
+            veri = cevap.json()
+        except Exception as hata:
+            if isinstance(hata, (requests.ConnectionError, requests.Timeout)):
+                ag_durumu.yok_bildir()
+            self._yetki_atlanan_tur = self.YETKI_HATA_SONRASI_ATLANAN_TUR      # ağ sorunu: sessizce bekle
+            return
         self._yeni_yetkileri_uygula(veri)
 
     def _yeni_yetkileri_uygula(self, veri):
@@ -2492,6 +2592,7 @@ QLabel {
             self.token,
             cihaz_ozeti=cihaz_ozeti_gorebilir_mi(rol),
             rezervasyon_paneli=rezervasyon_panelini_gorebilir_mi(rol),
+            arka_plan=arka_plan_acik_mi(),                                  # istekler arka planda: sunucu kapalıyken ekran donmaz
             etkinlik_paneli=True,                                           # salt okunur "bugün" bilgisi: giriş yapmış herkes görür
             rezervasyon_yapabilir=izin_var(rol, "Cihaz rezervasyonu yapma"),  # "Benim Günüm" boş metni yalnızca kişinin sahip olabileceği türü söyler:
             randevusu_olabilir=str(rol).strip().lower() == "psikolog",         # randevu yalnızca psikologun, cihaz rezervasyonu rezervasyon yapanların

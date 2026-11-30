@@ -121,6 +121,10 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Performans ve ölçeklenme
 
+- **Ağ istekleri arka planda:** ana panel, zil ve yetki denetiminin dakikada bir yaptığı sunucu istekleri artık ayrı bir iş parçacığında yapılır; sunucu kapalı, ağ kopuk ya da yavaş olsa da
+  **ekran donmaz** ve fare "dönüp durmaz" (eskiden cevap vermeyen sunucuda tek yenileme arayüzü ~70 sn kilitliyordu). Sunucuya ulaşılamıyorsa ana panelin üstünde "Sunucuya ulaşılamıyor"
+  uyarısı çıkar, zil de bunu söyler; bağlantı gelince kendiliğinden toparlanır. Bağlantı için en çok 3 sn beklenir (tüm isteklerde). Danışma Masası ekranlarının otomatik yenilemesi,
+  sunucunun kapalı olduğu bilinirken bağlantı denemez. Beklenmedik bir sorunda `TKYS_ARKA_PLAN=0` ile eski çalışma biçimine dönülür.
 - **Veritabanı bağlantı havuzu** (`TKYS_DB_HAVUZ_BOYUTU`, varsayılan 10): Windows'ta her istek için yeni veritabanı bağlantısı açmanın maliyeti kalktı; kapatılan bağlantılar
   yeniden kullanılır, program ve sayfalar daha hızlı açılır. `0` havuzu kapatır (eski davranış). Eşzamanlı bağlantı sayısını sınırlamaz.
 - Yetki Raporu'nun "son giriş" sorgusu için denetim tablosunda kısmi indeks (`ix_denetim_login_kullanici_tarih`); 1 milyon denetim kaydında rapor 3,5 sn → 50 ms. Yeni migration: `d4a8b6c2e913` (`alembic upgrade head`).

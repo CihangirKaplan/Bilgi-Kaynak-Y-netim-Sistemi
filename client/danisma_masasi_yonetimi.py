@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from client.tablo_siralama import siralama_durumunu_al, siralamayi_geri_yukle, siralanabilir_yap
 from client.tablo_tasarimi import bos_mesaj_olustur
 from client.bildirim_toast import basari_bildirimi
+from client.arka_plan import ag_durumu
 
 # Sunucudaki sınırla aynı: bir görev en fazla mesai süresi (08:00-18:00) kadar olabilir.
 GOREV_EN_UZUN_SAAT = 10
@@ -389,6 +390,9 @@ class DanismaMasasiYonetimi(QWidget):
 
         if QApplication.activeModalWidget() is not None:
             return
+
+        if ag_durumu.yok_mu():
+            return                                   # sunucunun kapalı olduğu biliniyor: boşuna bağlantı beklenip ekran kilitlenmez
 
         self.yenile(sessiz=True)
 

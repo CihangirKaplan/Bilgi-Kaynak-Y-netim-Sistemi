@@ -10,6 +10,10 @@ import psycopg2
 import pytest
 
 
+# İstemci ağ istekleri üretimde arka plan iş parçacığında yapılır (client/arka_plan.py). Mevcut testler ekranı eşzamanlı (olay döngüsü beklemeden) okuduğu
+# için varsayılan KAPALIDIR; arka plan yolunu sınayan testler ortam değişkenini kendileri açar (tests/acceptance/test_arka_plan_*.py).
+os.environ.setdefault("TKYS_ARKA_PLAN", "0")
+
 TEST_DB = "crkys_alembic_test"
 
 IZINLI_HOSTLAR = {
