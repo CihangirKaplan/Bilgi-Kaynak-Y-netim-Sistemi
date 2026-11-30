@@ -90,6 +90,48 @@ def test_arka_plan_hatasi_nesne_olarak_teslim_edilir_olay_dongusu_bozulmaz(qt_ap
     assert bekle(lambda: bool(sonuc)) and isinstance(sonuc[0], ValueError)
 
 
+def test_yuzlerce_is_ust_uste_hepsi_arayuz_parcacaginda_teslim_edilir_nesne_bellekte_kalmaz(qt_app):
+    """Windows çökmesinin (0xc0000374: Qt nesnesi arka plan iş parçacığında/çöp toplayıcıda silinmesi) tekrarını önler: istek başına Qt nesnesi yok,
+    köprü tek; iş bitince kayıtlar boşalır. Sürekli çöp toplama ve kısa/uzun işler karışık."""
+    import gc
+    from PySide6.QtCore import QObject
+    kopru = arka._kopruyu_al()
+    onceki_nesne_sayisi = len([o for o in gc.get_objects() if isinstance(o, QObject)])
+    gelen, teslim_parcaciklari = [], set()
+
+    def teslim(sonuc):
+        teslim_parcaciklari.add(threading.current_thread())
+        gelen.append(sonuc)
+
+    TOPLAM = 400
+    for i in range(TOPLAM):
+        arka_planda((lambda n=i: (time.sleep(0.001 * (n % 3)), n)[1]), teslim)
+        if i % 25 == 0:
+            gc.collect()
+            QApplication.processEvents()
+    assert bekle(lambda: len(gelen) == TOPLAM, saniye=30)
+    gc.collect()
+    QApplication.processEvents()
+    assert sorted(gelen) == list(range(TOPLAM))
+    assert teslim_parcaciklari == {threading.main_thread()}
+    assert kopru._isler == {}                       # teslim edilen her iş köprüden çıkarıldı
+    assert arka._KOPRU is kopru                     # köprü tek ve kalıcı
+    sonraki_nesne_sayisi = len([o for o in gc.get_objects() if isinstance(o, QObject)])
+    assert sonraki_nesne_sayisi <= onceki_nesne_sayisi + 5    # istek başına Qt nesnesi sızmaz
+
+
+def test_isler_sirayla_ve_ayri_kimliklerle_kaydedilir_ayni_sonuc_iki_kez_teslim_edilmez(qt_app):
+    kopru = arka._kopruyu_al()
+    gelen = []
+    arka_planda(lambda: "a", gelen.append)
+    arka_planda(lambda: "b", gelen.append)
+    assert bekle(lambda: len(gelen) == 2)
+    assert sorted(gelen) == ["a", "b"]
+    kopru._teslim(1, "tekrar")                       # eski/bilinmeyen kimlik: sessizce yok sayılır
+    QApplication.processEvents()
+    assert sorted(gelen) == ["a", "b"]
+
+
 def test_sahibi_kapanmissa_sonuc_atilir_hata_vermez(qt_app):
     etiket = QLabel("x")
     gelen, serbest = [], threading.Event()
