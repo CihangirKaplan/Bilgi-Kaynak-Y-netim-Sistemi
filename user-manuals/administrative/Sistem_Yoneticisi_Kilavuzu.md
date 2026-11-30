@@ -153,7 +153,7 @@ Sunucu bilgisayarındaki `.env` dosyası **gizlidir; GitHub'a yüklenmez, kimsey
 | `TKYS_SSL_CERTFILE`, `TKYS_SSL_KEYFILE` | Sunucu için HTTPS: sertifika ve gizli anahtar dosyalarının yolu (ikisi birlikte verilir). Ayarlanmazsa sunucu düz HTTP ile çalışır; ağa açıksa günlüğe uyarı yazılır. Kurulum: [TLS Kurulum Rehberi](../../docs/deployment/TLS_Kurulum_Rehberi.md) |
 | `TKYS_GUVENILIR_VEKIL` | `1` yalnızca TLS'i başka bir sunucu (ters vekil) sonlandırıyorsa verilir; denetim kaydındaki istemci adresi ve HTTPS başlığı vekilin gönderdiği bilgiden alınır. Vekil yoksa **vermeyin** |
 | `TKYS_API_URL`, `TKYS_CA_BUNDLE` | **İstemci bilgisayarlarda:** sunucu adresi (HTTPS için `https://...`) ve kendi imzalı sertifikayı güvenilir saymak için sertifika dosyasının yolu |
-| `TKYS_ARKA_PLAN` | **İstemci bilgisayarlarda (isteğe bağlı):** `0` yazılırsa uygulama sunucuya eski, eşzamanlı biçimde bağlanır. Varsayılan **açık**dır: ana panel, zil ve yetki denetimi sunucu istekleri arka planda yapılır; sunucu kapalıyken ekran donmaz. Yalnızca beklenmedik bir sorunda kapatın |
+| `TKYS_ARKA_PLAN` | **İstemci bilgisayarlarda (isteğe bağlı, deneysel):** `1` yazılırsa ana panel, zil ve yetki denetimi sunucu istekleri arka planda yapılır; sunucu kapalıyken ekran donmaz. Varsayılan **kapalıdır** (istekler eşzamanlı yapılır); Windows'ta tam doğrulanana dek açmayın |
 
 **Dikkat:** `.env` dosyasına satır eklerken önceki satırın **sonunda yeni satır** olduğundan emin olun; aksi halde iki ayar **aynı satırda** birleşir ve ikisi de bozulur.
 `.env` içeriğini (özellikle `JWT_SECRET` ve parolayı) sohbetlere, e-postalara ya da ekran görüntülerine **yapıştırmayın.**

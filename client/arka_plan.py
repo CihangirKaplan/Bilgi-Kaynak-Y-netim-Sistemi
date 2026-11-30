@@ -4,27 +4,39 @@ Neden: ana panel, zil ve yetki denetimi sürekli (dakikada bir) sunucuya sorar. 
 pencere donuyor, fare "dönüyor" ve nedeni belli olmuyordu. Burada istekler ayrı bir iş parçacığında yapılır, sonuç arayüz iş parçacığında teslim edilir;
 ekran hiçbir koşulda ağı beklemez.
 
-Güvenlik düzeni (acil kapatma): ortam değişkeni TKYS_ARKA_PLAN=0 verilirse eski (arayüzde, eşzamanlı) çalışma biçimi kullanılır.
+Qt/PySide güvenliği (Windows'ta görülen 0xc0000374 bellek bozulması çökmesinin dersi):
+- İşçiler Qt'nin değil Python'un kendi iş parçacıklarıdır (kalıcı, "daemon"); Qt havuz iş parçacığı her işte Python durumu oluşturup yok etmez.
+- Python'un döngüsel çöp toplayıcısı (GC) herhangi bir iş parçacığında tetiklenebilir; işçiler ağ kodu çalıştırıp çok nesne ürettiğinden GC işçide çalışıp
+  başka iş parçacığında yaşayan Qt nesnelerini (zamanlayıcılı pencereler) yanlış iş parçacığında silebilirdi. Bu yüzden otomatik GC kapatılır ve döngüsel
+  çöp toplama yalnızca arayüz iş parçacığında, zamanlayıcıyla yapılır.
+- İşçiler hiçbir Qt/pencere nesnesine dokunmaz, oluşturmaz ya da bırakmaz; tek ortak nesne, arayüzde yaşayan kalıcı köprünün sinyalidir.
+
+Varsayılan KAPALI: ortam değişkeni TKYS_ARKA_PLAN=1 (evet/açık) verilirse arka plan çalışma biçimi açılır; aksi hâlde istekler eskisi gibi arayüzde (eşzamanlı)
+yapılır. Windows'ta (Python 3.14) tam doğrulandıktan sonra varsayılan açılacaktır.
 """
+import gc
 import logging
 import os
+import queue
+import threading
 import time
 
 import requests
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Qt, Signal, Slot
+from PySide6.QtCore import QObject, QTimer, Qt, Signal, Slot
 
 from client.api_yoneticisi import ham_istek
 
 logger = logging.getLogger(__name__)
 
 ARKA_PLAN_ISCI_SAYISI = 4
-_HAVUZ = QThreadPool()
-_HAVUZ.setMaxThreadCount(ARKA_PLAN_ISCI_SAYISI)
+GC_ARALIGI_MS = 2000            # arayüz iş parçacığında döngüsel çöp toplama sıklığı
+TAM_GC_HER = 15                 # her bu kadar turda bir tam toplama (öbürlerinde yalnızca genç nesiller)
+_ACIK_DEGERLER = ("1", "evet", "açık", "acik", "true", "on")
 
 
 def arka_plan_acik_mi():
-    """Varsayılan açık; TKYS_ARKA_PLAN=0 (ya da hayir/kapali) ile eski eşzamanlı davranışa dönülür."""
-    return os.getenv("TKYS_ARKA_PLAN", "1").strip().lower() not in ("0", "hayir", "hayır", "kapali", "kapalı", "false")
+    """Varsayılan KAPALI; TKYS_ARKA_PLAN=1 (evet/açık/true) ile arka plan çalışma biçimi açılır."""
+    return os.getenv("TKYS_ARKA_PLAN", "0").strip().lower() in _ACIK_DEGERLER
 
 
 class AgDurumu:
@@ -50,26 +62,33 @@ ag_durumu = AgDurumu()
 
 class _Kopru(QObject):
     """Arka plan iş parçacıkları ile arayüz arasındaki TEK, kalıcı köprü. Arayüz iş parçacığında oluşturulur ve uygulama boyunca yaşar.
-
-    Neden tek nesne: istek başına geçici Qt nesneleri (sinyal/alıcı) üretince bunlar bazen arka plan iş parçacığında ya da çöp toplayıcıda silinip
-    Windows'ta bellek bozulmasına ("QBasicTimer::stop ... different thread", çıkış kodu 0xc0000374) yol açıyordu. Şimdi iş parçacıkları yalnızca
-    bu nesnenin sinyalini yayar; hiçbir Qt nesnesi arka plan iş parçacığında oluşturulmaz, silinmez ya da bırakılmaz."""
+    İşçiler yalnızca bu nesnenin sinyalini yayar; hiçbir Qt nesnesi arka plan iş parçacığında oluşturulmaz, silinmez ya da bırakılmaz."""
     bitti = Signal(int, object)
 
     def __init__(self):
         super().__init__()
-        self._isler = {}                          # kimlik -> (tamamlandi, sahip, is nesnesi); yalnızca arayüz iş parçacığında okunur/yazılır
+        self._isler = {}                          # kimlik -> (tamamlandi, sahip, islev); yalnızca arayüz iş parçacığında okunur/yazılır
         self._sayac = 0
+        self._gc_turu = 0
         self.bitti.connect(self._teslim, Qt.QueuedConnection)
+        self._gc_zamanlayici = QTimer(self)       # döngüsel çöp toplama YALNIZCA arayüz iş parçacığında çalışır
+        self._gc_zamanlayici.setInterval(GC_ARALIGI_MS)
+        self._gc_zamanlayici.timeout.connect(self._gc_calistir)
+        self._gc_zamanlayici.start()
 
-    def kaydet(self, tamamlandi, sahip, is_nesnesi):
+    def kaydet(self, tamamlandi, sahip, islev):
         self._sayac += 1
-        self._isler[self._sayac] = (tamamlandi, sahip, is_nesnesi)
+        self._isler[self._sayac] = (tamamlandi, sahip, islev)
         return self._sayac
+
+    @Slot()
+    def _gc_calistir(self):
+        self._gc_turu += 1
+        gc.collect() if self._gc_turu % TAM_GC_HER == 0 else gc.collect(1)
 
     @Slot(int, object)
     def _teslim(self, kimlik, sonuc):
-        tamamlandi, sahip, _is_nesnesi = self._isler.pop(kimlik, (None, None, None))
+        tamamlandi, sahip, _islev = self._isler.pop(kimlik, (None, None, None))
         if tamamlandi is None:
             return
         try:
@@ -83,50 +102,51 @@ class _Kopru(QObject):
 
 
 _KOPRU = None
+_KUYRUK = queue.SimpleQueue()
+_ISCILER = []
 
 
 def _kopruyu_al():
-    """Köprüyü (ilk çağrıda, arayüz iş parçacığında) oluşturur; uygulama kapanırken sürmekte olan istekler kısa süre beklenir."""
+    """Köprüyü (ilk çağrıda, arayüz iş parçacığında) oluşturur, otomatik GC'yi kapatır ve işçileri başlatır."""
     global _KOPRU
     if _KOPRU is None:
         from PySide6.QtWidgets import QApplication
         uygulama = QApplication.instance()
         _KOPRU = _Kopru()
-        if uygulama is not None:
-            if _KOPRU.thread() is not uygulama.thread():
-                _KOPRU.moveToThread(uygulama.thread())
-            uygulama.aboutToQuit.connect(lambda: _HAVUZ.waitForDone(3000))
+        if uygulama is not None and _KOPRU.thread() is not uygulama.thread():
+            _KOPRU.moveToThread(uygulama.thread())
+    gc.disable()                                  # otomatik GC her iş parçacığında tetiklenebilir; yerine arayüzdeki zamanlayıcı toplar
+    while len(_ISCILER) < ARKA_PLAN_ISCI_SAYISI:
+        isci = threading.Thread(target=_isci_dongusu, name=f"tkys-ag-{len(_ISCILER) + 1}", daemon=True)
+        isci.start()
+        _ISCILER.append(isci)
     return _KOPRU
 
 
-class _Is(QRunnable):
-    """Havuzda çalışır. Otomatik silinmez: nesne, sonuç arayüzde teslim edilene dek köprüde tutulur ve orada (arayüz iş parçacığında) bırakılır."""
+def _isci_dongusu():
+    while True:
+        kopru, kimlik, islev = _KUYRUK.get()
+        _calistir(kopru, kimlik, islev)
+        del kopru, kimlik, islev                  # bir sonraki işi beklerken eski işe tutunmaz
 
-    def __init__(self, islev, kopru, kimlik):
-        super().__init__()
-        self.setAutoDelete(False)
-        self._islev = islev
-        self._kopru = kopru
-        self._kimlik = kimlik
 
-    def run(self):
-        try:
-            sonuc = self._islev()
-        except BaseException as hata:             # hata da nesne olarak teslim edilir; arayüz kendi karar verir
-            sonuc = hata
-        try:
-            self._kopru.bitti.emit(self._kimlik, sonuc)
-        except RuntimeError:                      # uygulama kapanırken nesne silinmiş olabilir
-            pass
+def _calistir(kopru, kimlik, islev):
+    try:
+        sonuc = islev()
+    except BaseException as hata:                 # hata da nesne olarak teslim edilir; arayüz kendi karar verir
+        sonuc = hata
+    try:
+        kopru.bitti.emit(kimlik, sonuc)
+    except RuntimeError:                          # uygulama kapanırken nesne silinmiş olabilir
+        pass
 
 
 def arka_planda(islev, tamamlandi, sahip=None):
     """`islev()` arka plan iş parçacığında çalışır (arayüze DOKUNMAMALI); dönüş değeri (hata olursa hata nesnesi) `tamamlandi(sonuc)` ile
     arayüz iş parçacığında teslim edilir. `sahip` (bir Qt nesnesi) kapanmışsa sonuç atılır. Yalnızca arayüz iş parçacığından çağrılır."""
     kopru = _kopruyu_al()
-    is_nesnesi = _Is(islev, kopru, 0)
-    is_nesnesi._kimlik = kopru.kaydet(tamamlandi, sahip, is_nesnesi)
-    _HAVUZ.start(is_nesnesi)
+    kimlik = kopru.kaydet(tamamlandi, sahip, islev)
+    _KUYRUK.put((kopru, kimlik, islev))
 
 
 def toplu_getir(api_url, basliklar, yollar, zaman_asimi=(3, 10)):
