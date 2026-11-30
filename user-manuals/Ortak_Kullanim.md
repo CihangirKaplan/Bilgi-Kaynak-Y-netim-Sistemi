@@ -46,7 +46,8 @@ Yarım kalan bir formu kaydetmeden önce oturumunuzun süresine dikkat edin.
 
 - **Sol menü:** Yetkinize göre sayfalar bölümlere ayrılmış olarak listelenir. Program her açılışta menü **daraltılmış** (yalnızca bölüm simgeleri) gelir; sol üstteki **☰** düğmesi menüyü genişletir/daraltır.
   Menüde bir sayfayı göremiyorsanız o sayfa için yetkiniz yoktur.
-- **Üst çubuk:** Açık sayfanın adı, bildirimler (🔔), **?** (Hakkında / Yardım) ve **🏠 Ana Sayfa** düğmesi.
+- **Üst çubuk:** Açık sayfanın adı, **Yenile** düğmesi (açık sayfayı ve zili hemen günceller; **F5** ile aynı, her sayfada vardır), bildirimler (🔔), **?** (Hakkında / Yardım) ve **🏠 Ana Sayfa** düğmesi.
+  Ana panel ve zil kendiliğinden **30 saniyede bir** güncellenir: başka birinin yayınladığı duyuru ya da onay bekleyen görev en geç yarım dakikada görünür; beklemek istemezseniz **Yenile**ye basın.
 - **Ana Kontrol Paneli:** Günün özeti ve sayfanın altında **Hızlı Erişim** kutuları (sık kullanılan sayfalara kısayol). Bir kutuya tıklayınca ilgili sayfa açılır.
   Panelde **bugünkü danışan randevuları** (**iptal edilenler listelenmez** ve "Bugün planlanan seans" sayısına girmez) ve, cihazı yönetenlerde ya da rezervasyon yapanlarda
   **bugünkü cihaz rezervasyonları** listelenir; böylece merkezde o gün neyin ne zaman kullanıldığını bilirler. Yalnızca Cihaz Uygunluğu'nu görebilen roller (örn. **psikolog**)

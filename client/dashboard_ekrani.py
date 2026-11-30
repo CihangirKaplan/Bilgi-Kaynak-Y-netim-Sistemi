@@ -365,7 +365,7 @@ class DashboardEkrani(QWidget):
         self._son_yukleme = 0
         self.yenile()
 
-        # Ekran açık kalırsa her dakika kendini günceller (gün değişimi dahil)
+        # Ekran açık kalırsa 30 saniyede bir kendini günceller (gün değişimi dahil)
         self.zamanlayici = QTimer(self)
         self.zamanlayici.timeout.connect(self.yenile)
         self.zamanlayici.start(self.YENILEME_ARALIGI_MS)
@@ -478,8 +478,8 @@ class DashboardEkrani(QWidget):
     # ilk ağ hatasından sonra kalan istekler hiç denenmez (eskiden her istek ayrı ayrı 10 sn beklediği için tek yenileme ~70 sn donduruyordu).
     BAGLANTI_ZAMAN_ASIMI = 3
     OKUMA_ZAMAN_ASIMI = 10
-    YENILEME_ARALIGI_MS = 60_000
-    AG_HATASI_YENILEME_ARALIGI_MS = 30_000          # bağlantı yokken toparlanmayı daha çabuk fark etmek için
+    YENILEME_ARALIGI_MS = 30_000                    # başkasının yaptığı değişiklik (duyuru, görev, randevu) en geç bu kadar sürede görünür
+    AG_HATASI_YENILEME_ARALIGI_MS = 15_000          # bağlantı yokken toparlanmayı daha çabuk fark etmek için
     SUNUCU_UYARISI_METNI = ("Sunucuya ulaşılamıyor. Sunucu kapalı olabilir ya da ağ bağlantınız kesilmiş olabilir; ekrandaki bilgiler güncellenemedi. "
                             "Bağlantı gelince bu ekran kendiliğinden yenilenir. Sorun sürerse sistem sorumlusuna bildirin.")
 
