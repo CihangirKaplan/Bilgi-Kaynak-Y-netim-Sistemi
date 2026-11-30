@@ -6,7 +6,7 @@ from PySide6.QtCore import Qt, QDate, QRectF
 from PySide6.QtGui import QColor, QPainter, QFontMetrics
 from PySide6.QtWidgets import (
     QScrollArea,
-    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QBoxLayout,
     QLabel, QPushButton, QLineEdit, QComboBox,
     QCheckBox, QDateEdit, QTableWidget, QTableWidgetItem,
     QHeaderView, QAbstractItemView, QFrame, QDialog,
@@ -469,14 +469,8 @@ class AuditKayitlariEkrani(QWidget):
             kartlar.setColumnStretch(sutun, 1)
             self.ozet_degerleri[anahtar] = deger
         self._ozet_kartlari = [kartlar.itemAt(i).widget() for i in range(kartlar.count())]
+        self._ozet_renkleri = {anahtar: renk for anahtar, _baslik, renk in ozetler}
         ana.addLayout(kartlar)
-
-        # Kısa ekranda dört kart yerine tek satırlık özet (kartlar ~110 piksel yer tutar, bu satır ~24)
-        self.ozet_satiri = QLabel("")
-        self.ozet_satiri.setObjectName("altBilgi")
-        self.ozet_satiri.setTextFormat(Qt.PlainText)
-        self.ozet_satiri.hide()
-        ana.addWidget(self.ozet_satiri)
 
         # Salt okunur kayıt tablosu
         # Sunucu sayfalıdır ve kayıtları zamana göre (en yeni önce) verir; başlıktan sıralama yalnızca ekrandaki sayfayı sıralayıp
@@ -751,12 +745,19 @@ class AuditKayitlariEkrani(QWidget):
     # Bu yüksekliğin (piksel) altında sayfa kompakt düzene geçer: önceki 768 piksellik ekranlarda tablo yalnızca 3-4 satır gösteriyordu.
     KOMPAKT_ESIK = 700
 
-    def _ozet_satirini_guncelle(self):
-        d = self.ozet_degerleri
-        self.ozet_satiri.setText(
-            f"Toplam {d['toplam_kayit'].text()}  ·  Başarısız giriş {d['basarisiz_giris'].text()}  ·  "
-            f"Değişiklik işlemleri {d['kullanici_islemleri'].text()}  ·  Bugünkü {d['bugunku_islemler'].text()}"
-        )
+    def _ozet_kartlarini_kompakt(self, kompakt):
+        """Kısa ekranda özet kartları kaybolmaz, ince tek satıra iner (etiket solda, değer yanında, küçük yazı)."""
+        for kart, (anahtar, renk) in zip(self._ozet_kartlari, self._ozet_renkleri.items()):
+            yatay = kart.layout()                                  # [renkli şerit] [etiket + değer]
+            yatay.setContentsMargins(*((12, 6, 14, 6) if kompakt else (16, 14, 18, 14)))
+            yatay.setSpacing(10 if kompakt else 14)
+            dikey = yatay.itemAt(1).layout()
+            dikey.setDirection(QBoxLayout.LeftToRight if kompakt else QBoxLayout.TopToBottom)
+            dikey.setSpacing(10 if kompakt else 2)
+            self.ozet_degerleri[anahtar].setStyleSheet(
+                f"QLabel#ozetDeger {{ color: {renk}; font-size: {20 if kompakt else 30}px; }}" if kompakt
+                else f"QLabel#ozetDeger {{ color: {renk}; }}"
+            )
 
     def _kompakt_uygula(self, kompakt):
         """Kısa ekranda üst bölümleri küçültüp tabloya yer açar; uzun ekranda eski görünüme döner."""
@@ -769,10 +770,7 @@ class AuditKayitlariEkrani(QWidget):
         self._filtre_duzen.setContentsMargins(*((12, 6, 12, 6) if kompakt else (16, 12, 16, 12)))
         self._filtre_duzen.setSpacing(6 if kompakt else 10)
         self._sayfa_alt.setVisible(not kompakt)
-        for kart in self._ozet_kartlari:
-            kart.setVisible(not kompakt)
-        self.ozet_satiri.setVisible(kompakt)
-        self._ozet_satirini_guncelle()
+        self._ozet_kartlarini_kompakt(kompakt)
         self.tablo.verticalHeader().setDefaultSectionSize(40 if kompakt else 52)
         self.tablo.setMinimumHeight(150 if kompakt else 260)
         for satir in range(self.tablo.rowCount()):
@@ -917,7 +915,6 @@ class AuditKayitlariEkrani(QWidget):
             for anahtar, etiket in self.ozet_degerleri.items():
                 etiket.setText(str(ozet.get(anahtar, 0)))
             self.toplam = int(ozet.get("toplam_kayit", 0))
-            self._ozet_satirini_guncelle()
 
         kayitlar = veri.get("kayitlar", [])
 

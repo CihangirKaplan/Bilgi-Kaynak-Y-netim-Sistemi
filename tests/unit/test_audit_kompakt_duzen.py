@@ -40,8 +40,10 @@ def test_kisa_ekranda_kompakt_duzen_tabloya_yer_acar(tkys_qapplication):
     ekran = _ekran()
     _boyutla(ekran, 1366, 650, tkys_qapplication)
     assert ekran._kompakt is True
-    assert ekran.ozet_satiri.isVisible() and not any(k.isVisible() for k in ekran._ozet_kartlari)
-    assert "Toplam 268" in ekran.ozet_satiri.text() and "Başarısız giriş 23" in ekran.ozet_satiri.text()
+    # Kartlar kaybolmaz, ince tek satıra iner
+    assert all(k.isVisible() for k in ekran._ozet_kartlari)
+    assert max(k.height() for k in ekran._ozet_kartlari) < 60
+    assert ekran.ozet_degerleri["toplam_kayit"].text() == "268" and ekran.ozet_degerleri["basarisiz_giris"].text() == "23"
     # Önceki düzende bu yükseklikte tablo yalnızca ~216 piksel (4 satır) gösteriyordu.
     assert ekran.tablo.viewport().height() >= 300
     ekran.close()
@@ -51,7 +53,12 @@ def test_uzun_ekranda_eski_gorunum_korunur(tkys_qapplication):
     ekran = _ekran()
     _boyutla(ekran, 1450, 800, tkys_qapplication)
     assert ekran._kompakt is False
-    assert all(k.isVisible() for k in ekran._ozet_kartlari) and not ekran.ozet_satiri.isVisible()
+    assert all(k.isVisible() for k in ekran._ozet_kartlari)
+    uzun_yukseklik = min(k.height() for k in ekran._ozet_kartlari)
+    _boyutla(ekran, 1450, 600, tkys_qapplication)
+    kompakt_yukseklik = max(k.height() for k in ekran._ozet_kartlari)
+    assert uzun_yukseklik > kompakt_yukseklik + 15       # yazı ölçüleri ortama göre değişir; karşılaştırma ortamdan bağımsızdır
+    _boyutla(ekran, 1450, 800, tkys_qapplication)
     assert ekran.tablo.verticalHeader().defaultSectionSize() == 52
     ekran.close()
 
