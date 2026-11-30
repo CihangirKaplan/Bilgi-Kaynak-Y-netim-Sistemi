@@ -1,0 +1,58 @@
+SEC-001 — Yayın adayı sürümde kısa tekrar (Canlı Doğrulama Günü, bölüm 4)
+Tarih: 30.11.2026   Sunucu: Windows, C:\TKYS, https://172.24.4.66:8443   Çalıştıran: Öğrenci C (Ayşe Berra), yönetici PowerShell
+Not: Çıktılar terminalden olduğu gibi alınmıştır; parola yoktur (betik parolayı ekranda göstermeden ister, uygulama kullanıcısının parolası .env'den yalnızca oturum değişkenine konup iş bitince silinmiştir).
+
+================================================================================
+1) Kısa tekrar betiği (veri değiştirmeyen): T01, T02, T08
+================================================================================
+PS C:\TKYS> .\.venv\Scripts\python.exe scripts/canli_guvenlik_denemesi.py --adres https://172.24.4.66:8443 --ca C:\TKYS\sertifika\sertifika.pem --adimlar T01,T02,T08 --yetkisiz sec_psikolog_a
+SEC-001 canlı ortam denemeleri — 30.11.2026 10:38
+Onay (veri değiştiren adımlar): HAYIR
+
+SEC-T01 — Authentication Bypass
+  [PASS] T01.1 /api/saglik tokensiz açık            beklenen: 200 | gerçek: HTTP 200
+  [PASS] T01.2 GET /api/cihazlar tokensiz            beklenen: 401 | gerçek: HTTP 401
+  [PASS] T01.2 GET /api/randevular tokensiz          beklenen: 401 | gerçek: HTTP 401
+  [PASS] T01.2 GET /api/yetkilerim tokensiz          beklenen: 401 | gerçek: HTTP 401
+  [PASS] T01.2 GET /api/audit-kayitlari tokensiz     beklenen: 401 | gerçek: HTTP 401
+  [PASS] T01.3 GET /api/cihazlar bozuk token ile     beklenen: 401 | gerçek: HTTP 401 "Geçersiz token."
+SEC-T02 — Function-Level Authorization
+  [PASS] T02.1 GET /api/yonetim-raporlari/randevu-ozet (sec_psikolog_a)  beklenen: 403 | gerçek: HTTP 403
+  [PASS] T02.1 GET /api/audit-kayitlari (sec_psikolog_a)                  beklenen: 403 | gerçek: HTTP 403
+  [PASS] T02.1 POST /api/kullanicilar (sec_psikolog_a)                    beklenen: 403 | gerçek: HTTP 403
+  [PASS] T02.1 PATCH /api/kullanicilar/1/rol (sec_psikolog_a)             beklenen: 403 | gerçek: HTTP 403
+SEC-T08 — Token
+  [PASS] T08.0 geçerli token ile kontrol isteği      beklenen: 200 | gerçek: HTTP 200
+  [PASS] T08.1 imzası bozulmuş token                 beklenen: 401 | gerçek: HTTP 401 "Geçersiz token."
+  [PASS] T08.2 imzasız ('alg: none') token           beklenen: 401 | gerçek: HTTP 401 "Geçersiz token."
+  [ATLANDI] T08.3 pasifleştirilen kullanıcının token'ı  (hesap pasifleştirmeyi gerektirir; kısa tekrarda veri değiştirilmedi, 27.11.2026'da canlı PASS)
+ÖZET: 13 PASS, 0 FAIL, 1 ATLANDI
+(Betiğin kendi kanıt dosyası: sec001_canli_kanit_20261130_1038.txt, sunucuda C:\TKYS altında)
+
+================================================================================
+2) SEC-T12 — denetim kaydı, UYGULAMA kullanıcısıyla (tkys_uygulama), BEGIN ... ROLLBACK içinde
+================================================================================
+SELECT count(*) FROM denetim_kayitlari;                       -> 164
+BEGIN; UPDATE denetim_kayitlari SET hedef_tablo = 'deneme' ... ; ROLLBACK;   -> HATA: denetim_kayitlari tablosuna erişim engellendi
+BEGIN; DELETE FROM denetim_kayitlari WHERE ... ; ROLLBACK;                   -> HATA: denetim_kayitlari tablosuna erişim engellendi
+BEGIN; TRUNCATE denetim_kayitlari; ROLLBACK;                                 -> HATA: denetim_kayitlari tablosuna erişim engellendi
+SELECT count(*) FROM denetim_kayitlari;                       -> 164 (değişmedi)
+Sonuç: PASS.
+
+================================================================================
+3) Sunucu izinleri (güncelleme sonrası; Bulgu #3, #4, #5)
+================================================================================
+PS C:\TKYS> icacls <yol>        (her çıktıda yalnızca SYSTEM ve BUILTIN\Administrators var; Users / Everyone / Authenticated Users yok)
+  C:\TKYS                        NT AUTHORITY\SYSTEM:(OI)(CI)(F)   BUILTIN\Administrators:(OI)(CI)(F)
+  C:\TKYS\.env                   NT AUTHORITY\SYSTEM:(F)           BUILTIN\Administrators:(F)
+  C:\TKYS\sertifika\anahtar.pem  NT AUTHORITY\SYSTEM:(F)           BUILTIN\Administrators:(F)
+  C:\TKYS\sertifika              NT AUTHORITY\SYSTEM:(I)(OI)(CI)(F)  BUILTIN\Administrators:(I)(OI)(CI)(F)
+  C:\TKYS\server\sunucu.py       NT AUTHORITY\SYSTEM:(I)(F)        BUILTIN\Administrators:(I)(F)      (yeni gelen dosya; Authenticated Users mirası almamış)
+  C:\TKYS\backups                NT AUTHORITY\SYSTEM:(OI)(CI)(F)   BUILTIN\Administrators:(OI)(CI)(F)
+Sonuç: PASS — izinler `git pull` sonrasında da korunuyor.
+
+================================================================================
+Sonuç
+================================================================================
+Yayın adayı sürümde kısa tekrar: PASS (13 PASS, 0 FAIL; T12 uygulama kullanıcısıyla PASS; izinler korunuyor).
+Rapordaki Bulgu #1–#5 kapalı, bu tekrarda yeni bulgu çıkmadı.
