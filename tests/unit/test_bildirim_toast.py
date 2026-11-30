@@ -32,6 +32,30 @@ def test_toast_ana_pencerenin_altinda_ortada_gorunur():
     p.close()
 
 
+def test_toast_sol_menu_olan_pencerede_sagdaki_icerik_alaninin_ortasinda_gorunur():
+    """Ana pencerede ortalama, sol menü hariç beyaz içerik alanına (sayfa yığını) göre yapılır; altta kalır."""
+    from PySide6.QtWidgets import QHBoxLayout, QStackedWidget
+    p = QWidget()
+    p.resize(1000, 600)
+    yatay = QHBoxLayout(p)
+    yatay.setSpacing(0)
+    yatay.setContentsMargins(0, 0, 0, 0)
+    menu = QWidget()
+    menu.setFixedWidth(200)
+    yatay.addWidget(menu)
+    p.stack = QStackedWidget()
+    yatay.addWidget(p.stack, 1)
+    p.show()
+    QApplication.processEvents()
+    t = basari_bildirimi(p, "Randevu iptal edildi.")
+    sol = p.stack.mapTo(p, p.stack.rect().topLeft()).x()
+    assert sol == 200
+    assert abs((t.x() + t.width() // 2) - (sol + p.stack.width() // 2)) <= 2          # içerik alanının ortası (pencerenin ortası değil)
+    assert abs((t.x() + t.width() // 2) - p.width() // 2) > 50
+    assert t.y() > p.height() // 2 and t.y() + t.height() < p.height()                  # aşağıda kalır
+    p.close()
+
+
 def test_toast_formdan_cagrilinca_formun_sahibi_pencereye_baglanir():
     ana = _pencere()
     form = QDialog(ana)                                               # form kapanınca bildirim kaybolmamalı

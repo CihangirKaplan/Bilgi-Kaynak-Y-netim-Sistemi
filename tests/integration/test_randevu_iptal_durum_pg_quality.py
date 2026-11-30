@@ -142,3 +142,46 @@ def test_iptal_ve_isaretleme_uclari_gercek_veritabaninda(gercek_kayitlar):
     kayitlar = {k["randevu_id"]: k for k in istemci.get("/api/randevular").json()}
     assert kayitlar[r_gelecek]["iptal_nedeni"] == "DIGER" and kayitlar[r_gelecek]["iptal_notu"] == "kurum içi görev"
     assert kayitlar[r_gecmis]["iptal_nedeni"] is None
+
+
+def _ileri_is_gunu(saat):
+    gun = datetime.now().replace(hour=saat, minute=0, second=0, microsecond=0) + timedelta(days=21)
+    while gun.weekday() >= 5:
+        gun += timedelta(days=1)
+    return gun
+
+
+def test_tamamlanan_ve_gelmeyen_randevu_saati_doldurur_yalnizca_iptal_bosaltir(gercek_kayitlar):
+    """Tamamlandı ve Gelmedi randevunun saati oda ve psikolog için DOLU sayılır: doluluk listesinde görünür, aynı saate yeni randevu 409 alır
+    (saat seçicide "boş" görünen saat sunucuda "dolu" çıkmaz). Yalnızca iptal edilen randevunun saati boştur."""
+    c, admin_id, pid, oda, kod = gercek_kayitlar
+    istemci = TestClient(app)
+    saat = _ileri_is_gunu(9)
+    c.execute("SELECT kullanici_id FROM personel WHERE personel_id = %s", (pid,))
+    psikolog_kullanici = c.fetchone()[0]
+    c.execute("INSERT INTO psikolog_odalar (kullanici_id, oda_id) VALUES (%s, %s)", (psikolog_kullanici, oda))      # oda bu psikoloğa atanmış olmalı
+    try:
+        _doluluk_ve_cakisma_dogrula(c, istemci, kod, pid, oda, saat)
+    finally:
+        c.execute("DELETE FROM psikolog_odalar WHERE kullanici_id = %s", (psikolog_kullanici,))
+
+
+def _doluluk_ve_cakisma_dogrula(c, istemci, kod, pid, oda, saat):
+    _randevu_ekle(c, kod, pid, oda, saat, durum="TAMAMLANDI")
+    _randevu_ekle(c, kod, pid, oda, saat + timedelta(hours=1), durum="GELMEDI")
+    _randevu_ekle(c, kod, pid, oda, saat + timedelta(hours=2), durum="IPTAL_EDILDI", neden="HATALI_KAYIT")
+
+    yanit = istemci.get("/api/randevular/doluluk", params={"tarih": saat.date().isoformat(), "oda_id": oda, "psikolog_id": pid})
+    assert yanit.status_code == 200
+    baslangiclar = [a["baslangic"][11:16] for a in yanit.json()["dolu_araliklar"]]
+    assert baslangiclar == ["09:00", "10:00"]                     # Tamamlandı ve Gelmedi dolu; iptal (11:00) boş
+
+    def yeni(bas):
+        return istemci.post("/api/randevular", json={
+            "danisan_kod_id": kod, "psikolog_id": pid, "oda_id": oda,
+            "baslangic_zamani": bas.isoformat(), "bitis_zamani": (bas + timedelta(hours=1)).isoformat(), "gorusme_tipi": "YUZ_YUZE"})
+
+    ilk = yeni(saat)
+    assert ilk.status_code == 409, ilk.text                         # tamamlanan seansın saati
+    assert yeni(saat + timedelta(hours=1)).status_code == 409      # Gelmedi: dolu
+    assert yeni(saat + timedelta(hours=2)).status_code == 201      # iptal: boş (başarılı oluşturma 201)
