@@ -53,7 +53,12 @@ def test_uzun_ekranda_eski_gorunum_korunur(tkys_qapplication):
     ekran = _ekran()
     _boyutla(ekran, 1450, 800, tkys_qapplication)
     assert ekran._kompakt is False
-    assert all(k.isVisible() for k in ekran._ozet_kartlari) and min(k.height() for k in ekran._ozet_kartlari) > 80
+    assert all(k.isVisible() for k in ekran._ozet_kartlari)
+    uzun_yukseklik = min(k.height() for k in ekran._ozet_kartlari)
+    _boyutla(ekran, 1450, 600, tkys_qapplication)
+    kompakt_yukseklik = max(k.height() for k in ekran._ozet_kartlari)
+    assert uzun_yukseklik > kompakt_yukseklik + 15       # yazı ölçüleri ortama göre değişir; karşılaştırma ortamdan bağımsızdır
+    _boyutla(ekran, 1450, 800, tkys_qapplication)
     assert ekran.tablo.verticalHeader().defaultSectionSize() == 52
     ekran.close()
 
