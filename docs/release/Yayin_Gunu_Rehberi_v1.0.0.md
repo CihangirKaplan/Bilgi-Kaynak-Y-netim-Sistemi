@@ -99,6 +99,8 @@ Proje klasöründe (yerelde):
 
 ## 5. İstemciler
 
+İstemci kurulum paketi (`TKYS_Kurulum_1.0.0.exe`): bir **deneme paketi** GO/NO-GO öncesinde (develop'tan) temiz bir bilgisayarda denenmiş olmalı (madde 13); dağıtılacak paket `v1.0.0` etiketli sürümden **yeniden** oluşturulur, kurulum bilgisayarlarına bu verilir: [`docs/deployment/Istemci_Kurulum_Paketi.md`](../deployment/Istemci_Kurulum_Paketi.md).
+
 - [ ] Her istemci bilgisayarda yeni sürüm kuruldu/güncellendi; `TKYS_API_URL` (ve HTTPS ise `TKYS_CA_BUNDLE`) doğru.
 - [ ] **Hakkında** penceresinde istemci ve sunucu sürümü aynı: **1.0.0**.
 

@@ -71,7 +71,7 @@ Ayrıntı: [`Yayin_Gunu_Rehberi_v1.0.0.md`](Yayin_Gunu_Rehberi_v1.0.0.md).
 | ☐ | T-1 gün: dondurma, develop CI yeşil, açık P0/P1 yok, `yayin_oncesi_kontrol.py` HATA vermiyor | **C** |
 | ☐ | develop → **main** PR'ı, **"Create a merge commit"** ile birleştirme (Squash/Rebase seçilmez); main CI yeşil | **C** |
 | ☐ | `v1.0.0` etiketi ve GitHub Release (`RELEASE_NOTES.md` içeriği) | **C** |
-| ☐ | **İstemci derlemesi:** `v1.0.0` etiketli main'den istemci `.exe` paketini oluştur; temiz bir bilgisayarda aç; Hakkında'da sürüm **1.0.0**; paketi A ve Ş'ye ilet | **C** |
+| ☐ | **İstemci derlemesi:** (deneme paketi GO/NO-GO'dan önce develop'tan denenmiş olmalı, madde 13) dağıtılacak paketi `v1.0.0` etiketli main'den **yeniden** oluştur (`paketleme\istemci_paketi_olustur.ps1`, ayrıntı: `docs/deployment/Istemci_Kurulum_Paketi.md`); Python kurulu olmayan temiz bir bilgisayara kurup aç; Hakkında'da sürüm **1.0.0**; paketi A ve Ş'ye ilet | **C** |
 | ☐ | Kullanıcılara kısa duyuru (X dakika kapalı); **elle yedek**; sunucuyu main'e al (`git fetch --tags`, `checkout main`, `pull`, `pip install -r requirements.txt`); `alembic upgrade head`; `sema_dogrula.py` → ŞEMA UYUMLU; görevler; başlat; `/api/saglik` | **A** (C yanında) |
 | ☐ | **İstemcileri güncelle:** her bilgisayarda yeni sürüm, `TKYS_API_URL` (HTTPS ise `TKYS_CA_BUNDLE`) doğru; Hakkında'da istemci ve sunucu sürümü aynı. Eski sürümlü istemciler yeni sunucuyla bağlanınca zilde hata görebilir: **hepsi güncellenmeden** kullanıcılara açılmaz | **Ş** (A destek) |
 | ☐ | Yayın sonrası smoke test (en az 15 dk): her rolle giriş, randevu, rezervasyon, denetim, yedek görevi; test kayıtlarını temizle | **C + Ş + A** |
@@ -91,4 +91,4 @@ Ayrıntı: [`Yayin_Gunu_Rehberi_v1.0.0.md`](Yayin_Gunu_Rehberi_v1.0.0.md).
 1. Canlı doğrulama günü ve saati (A'nın sunucu erişimi ve ikinci bir bilgisayar gerekir).
 2. Yayın tarihi/saati ve kullanıcıların sistemi kullanamayacağı süre.
 3. UAT gözlemcisi (yazılım ekibi dışından) ve üç katılımcı, yayından sonraki ilk hafta için.
-4. İstemci `.exe` derleme yönteminin repoya yazılması (şu an belgelenmiş değil).
+4. İstemci kurulum paketini **yayından önce** Windows'ta derleyip temiz bir bilgisayarda denemek (doğrulama kaydı: `docs/deployment/Istemci_Kurulum_Paketi.md`, bölüm 4). Paket imzasız olduğu için Windows uyarısı verebilir; kullanıcılara önceden söylenmeli.
