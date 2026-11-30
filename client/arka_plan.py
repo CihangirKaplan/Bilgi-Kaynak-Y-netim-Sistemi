@@ -20,8 +20,6 @@ logger = logging.getLogger(__name__)
 ARKA_PLAN_ISCI_SAYISI = 4
 _HAVUZ = QThreadPool()
 _HAVUZ.setMaxThreadCount(ARKA_PLAN_ISCI_SAYISI)
-_TUTULAN = set()          # iş bitene kadar sinyal ve alıcı nesneleri bellekte tutulur
-_KAPANIS_BAGLANDI = False
 
 
 def arka_plan_acik_mi():
@@ -50,68 +48,85 @@ class AgDurumu:
 ag_durumu = AgDurumu()
 
 
-class _Sinyal(QObject):
-    bitti = Signal(object)
+class _Kopru(QObject):
+    """Arka plan iş parçacıkları ile arayüz arasındaki TEK, kalıcı köprü. Arayüz iş parçacığında oluşturulur ve uygulama boyunca yaşar.
 
+    Neden tek nesne: istek başına geçici Qt nesneleri (sinyal/alıcı) üretince bunlar bazen arka plan iş parçacığında ya da çöp toplayıcıda silinip
+    Windows'ta bellek bozulmasına ("QBasicTimer::stop ... different thread", çıkış kodu 0xc0000374) yol açıyordu. Şimdi iş parçacıkları yalnızca
+    bu nesnenin sinyalini yayar; hiçbir Qt nesnesi arka plan iş parçacığında oluşturulmaz, silinmez ya da bırakılmaz."""
+    bitti = Signal(int, object)
 
-class _Alici(QObject):
-    """Arayüz iş parçacığında yaşar; sonucu sahibine teslim eder (sahibi kapanmışsa teslim edilmez)."""
-
-    def __init__(self, tamamlandi, sahip):
+    def __init__(self):
         super().__init__()
-        self._tamamlandi = tamamlandi
-        self._sahip = sahip
+        self._isler = {}                          # kimlik -> (tamamlandi, sahip, is nesnesi); yalnızca arayüz iş parçacığında okunur/yazılır
+        self._sayac = 0
+        self.bitti.connect(self._teslim, Qt.QueuedConnection)
 
-    @Slot(object)
-    def al(self, sonuc):
-        _TUTULAN.discard(self)
+    def kaydet(self, tamamlandi, sahip, is_nesnesi):
+        self._sayac += 1
+        self._isler[self._sayac] = (tamamlandi, sahip, is_nesnesi)
+        return self._sayac
+
+    @Slot(int, object)
+    def _teslim(self, kimlik, sonuc):
+        tamamlandi, sahip, _is_nesnesi = self._isler.pop(kimlik, (None, None, None))
+        if tamamlandi is None:
+            return
         try:
-            if self._sahip is not None:
+            if sahip is not None:
                 from shiboken6 import isValid
-                if not isValid(self._sahip):
+                if not isValid(sahip):            # sahibi kapanmışsa sonuç atılır
                     return
-            self._tamamlandi(sonuc)
-        except Exception:                       # olay döngüsünü bozmasın; neden günlüğe yazılır
+            tamamlandi(sonuc)
+        except Exception:                         # olay döngüsünü bozmasın; neden günlüğe yazılır
             logger.exception("Arka plan sonucu işlenemedi")
 
 
-def _calistir(islev, sinyal):
-    try:
-        sonuc = islev()
-    except BaseException as hata:               # hata da nesne olarak teslim edilir; arayüz kendi karar verir
-        sonuc = hata
-    try:
-        sinyal.bitti.emit(sonuc)
-    except RuntimeError:                        # uygulama kapanırken nesne silinmiş olabilir
-        pass
+_KOPRU = None
+
+
+def _kopruyu_al():
+    """Köprüyü (ilk çağrıda, arayüz iş parçacığında) oluşturur; uygulama kapanırken sürmekte olan istekler kısa süre beklenir."""
+    global _KOPRU
+    if _KOPRU is None:
+        from PySide6.QtWidgets import QApplication
+        uygulama = QApplication.instance()
+        _KOPRU = _Kopru()
+        if uygulama is not None:
+            if _KOPRU.thread() is not uygulama.thread():
+                _KOPRU.moveToThread(uygulama.thread())
+            uygulama.aboutToQuit.connect(lambda: _HAVUZ.waitForDone(3000))
+    return _KOPRU
 
 
 class _Is(QRunnable):
-    def __init__(self, islev, sinyal):
+    """Havuzda çalışır. Otomatik silinmez: nesne, sonuç arayüzde teslim edilene dek köprüde tutulur ve orada (arayüz iş parçacığında) bırakılır."""
+
+    def __init__(self, islev, kopru, kimlik):
         super().__init__()
+        self.setAutoDelete(False)
         self._islev = islev
-        self._sinyal = sinyal
+        self._kopru = kopru
+        self._kimlik = kimlik
 
     def run(self):
-        _calistir(self._islev, self._sinyal)
+        try:
+            sonuc = self._islev()
+        except BaseException as hata:             # hata da nesne olarak teslim edilir; arayüz kendi karar verir
+            sonuc = hata
+        try:
+            self._kopru.bitti.emit(self._kimlik, sonuc)
+        except RuntimeError:                      # uygulama kapanırken nesne silinmiş olabilir
+            pass
 
 
 def arka_planda(islev, tamamlandi, sahip=None):
     """`islev()` arka plan iş parçacığında çalışır (arayüze DOKUNMAMALI); dönüş değeri (hata olursa hata nesnesi) `tamamlandi(sonuc)` ile
-    arayüz iş parçacığında teslim edilir. `sahip` (bir Qt nesnesi) kapanmışsa sonuç atılır."""
-    global _KAPANIS_BAGLANDI
-    if not _KAPANIS_BAGLANDI:                    # uygulama kapanırken sürmekte olan istekler kısa süre beklenir (yarım kalmış iş parçacığı bırakılmaz)
-        from PySide6.QtWidgets import QApplication
-        uygulama = QApplication.instance()
-        if uygulama is not None:
-            uygulama.aboutToQuit.connect(lambda: _HAVUZ.waitForDone(3000))
-            _KAPANIS_BAGLANDI = True
-    sinyal = _Sinyal()
-    alici = _Alici(tamamlandi, sahip)
-    sinyal.bitti.connect(alici.al, Qt.QueuedConnection)
-    _TUTULAN.add(alici)
-    alici._sinyal = sinyal                       # sinyal nesnesi alıcıyla birlikte yaşar
-    _HAVUZ.start(_Is(islev, sinyal))
+    arayüz iş parçacığında teslim edilir. `sahip` (bir Qt nesnesi) kapanmışsa sonuç atılır. Yalnızca arayüz iş parçacığından çağrılır."""
+    kopru = _kopruyu_al()
+    is_nesnesi = _Is(islev, kopru, 0)
+    is_nesnesi._kimlik = kopru.kaydet(tamamlandi, sahip, is_nesnesi)
+    _HAVUZ.start(is_nesnesi)
 
 
 def toplu_getir(api_url, basliklar, yollar, zaman_asimi=(3, 10)):
