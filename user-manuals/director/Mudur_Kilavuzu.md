@@ -90,7 +90,7 @@ Başlığa tıklayarak sıralayabilir, arama ile süzebilirsiniz. Sayfanın sağ
 ## 2.1 Yeni kullanıcı oluşturmak
 1. **＋ Kullanıcı Oluştur**'a basın.
 2. **Sistem Rolü**'nü seçin. (Atayabileceğiniz roller yetkinize göre listelenir. **Geniş yetkili** bir rol seçince sistem uyarı gösterir: yalnızca güvendiğiniz kişilere verin.)
-3. **Kullanıcı Adı**'nı yazın. Kullanıcı adı **yalnızca İngilizce harf, rakam ve `.` `_` `-`** içerebilir; **boşluk, görünmez karakter ve benzer görünen yabancı harfler (Kiril, Yunan)** kabul edilmez. Başındaki/sonundaki boşluklar silinir. Kullanıcı adı **benzersiz** olmalıdır; **büyük/küçük harf fark etmez** (`Ayse` ile `ayse` aynı hesaptır, ikisi birlikte açılamaz ve girişte hangisini yazdığınız önemli değildir).
+3. **Kullanıcı Adı**'nı yazın. Kullanıcı adı **harf (Türkçe harfler dahil), rakam ve `.` `_` `-`** içerebilir; **boşluk, görünmez karakter ve benzer görünen yabancı harfler (Kiril, Yunan)** kabul edilmez. Başındaki/sonundaki boşluklar silinir. Kullanıcı adı **benzersiz** olmalıdır; **büyük/küçük harf ve Türkçe harf farkı gözetilmez** (`Ayşe`, `ayse` ve `AYŞE` aynı hesaptır, birlikte açılamaz; girişte hangisini yazdığınız önemli değildir).
 4. Rol **Psikolog** ise **Kullanacağı Odaları** seçin: **her psikologun en az bir odası olmalıdır.**
 5. Rol **Danışma Öğrencisi** ise öğrencinin **Ad Soyad**, **Öğrenci Numarası** ve (isteğe bağlı) **Telefon** bilgisi de girilir.
 6. Kaydedin. Sistem kişiye bir **geçici parola** üretir ve **bir kez** gösterir (kopyalanabilir pencerede). **Pencere kapandıktan sonra bu parola tekrar gösterilemez**; kişiye hemen iletin. Kişi ilk girişte kendi şifresini belirler.

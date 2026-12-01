@@ -74,9 +74,12 @@ class Oda(Base):
 
 
 # AUTH: Yeni kullanıcı oluşturma modeli
-# Kullanıcı adı: yalnızca ASCII harf, rakam ve . _ - (başta/sonda harf ya da rakam). Boşluk, görünmez karakter ve Kiril/Yunan gibi
-# Latin'e benzeyen harfler (taklit hesap) kabul edilmez. Başta/sonda boşluk kaydedilmeden önce kırpılır.
-KULLANICI_ADI_DESENI = r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$"
+# Kullanıcı adı kuralı server/kullanici_adi_kurali.py'de: İngilizce harf, rakam, . _ - ve 12 Türkçe harf (ç ğ ı ö ş ü Ç Ğ İ Ö Ş Ü); başta/sonda
+# harf ya da rakam. Boşluk, görünmez karakter ve Kiril/Yunan gibi Latin'e benzeyen harfler (taklit hesap) kabul edilmez. Ad kaydedilmeden önce
+# kırpılır ve Unicode NFC biçimine getirilir.
+from server.kullanici_adi_kurali import (  # noqa: E402
+    KULLANICI_ADI_DESENI, KULLANICI_ADI_MESAJI, kullanici_adi_uygun_mu, kullanici_adini_normallestir,
+)
 
 
 class KullaniciOlusturModeli(BaseModel):
@@ -86,7 +89,13 @@ class KullaniciOlusturModeli(BaseModel):
     @field_validator("kullanici_adi", mode="before")
     @classmethod
     def kullanici_adini_kirp(cls, deger):
-        return deger.strip() if isinstance(deger, str) else deger
+        if not isinstance(deger, str):
+            return deger
+        deger = kullanici_adini_normallestir(deger)
+        # Alan kısıtları (uzunluk, desen) İngilizce ve anlaşılmaz bir hata üretirdi (422); aynı kuralı burada Türkçe bir mesajla bildiriyoruz.
+        if not kullanici_adi_uygun_mu(deger):
+            raise ValueError(KULLANICI_ADI_MESAJI)
+        return deger
 
     rol_id: int = Field(gt=0)
     oda_idleri: Optional[List[int]] = Field(default_factory=list, max_length=LISTE_EN_FAZLA_ID)
@@ -207,6 +216,12 @@ class GirisModeli(BaseModel):
     kullanici_adi: str = Field(max_length=100)          # veritabanı: kullanicilar.kullanici_adi VARCHAR(100)
     parola: str = Field(max_length=256)                 # makul üst sınır; 72 bayttan uzun parola zaten "yanlış parola" sayılır
 
+    @field_validator("kullanici_adi", mode="before")
+    @classmethod
+    def kullanici_adini_nfc_yap(cls, deger):
+        """Türkçe harfler bazı klavyelerde iki parçalı (harf + birleşik işaret) gelir; kayıtlı (NFC) adla eşleşsin diye birleştirilir."""
+        return kullanici_adini_normallestir(deger) if isinstance(deger, str) else deger
+
 
 class ParolaSifirlamaTalebiModeli(BaseModel):
     """Giriş yapmadan gönderilen parola sıfırlama talebi: yalnızca kullanıcı adı."""
@@ -217,7 +232,7 @@ class ParolaSifirlamaTalebiModeli(BaseModel):
     @field_validator("kullanici_adi")
     @classmethod
     def kullanici_adi_temizle(cls, deger):
-        deger = deger.strip()
+        deger = kullanici_adini_normallestir(deger)
         if not deger:
             raise ValueError("Kullanıcı adı boş olamaz.")
         return deger

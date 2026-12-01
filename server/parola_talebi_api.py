@@ -1,6 +1,7 @@
 """Parola sıfırlama talebi uçları: giriş ekranından talep, yönetici listesi ve kapatma. `server/sunucu.py` içinden ayrıldı."""
 from fastapi import APIRouter, HTTPException, Response
 
+from server.kullanici_adi_kurali import iskelet_sql
 from server.modeller import ParolaSifirlamaTalebiModeli
 from server.vt_ayarlari import VT_AYARLARI
 from server.vt_baglanti import vt_baglan
@@ -41,11 +42,11 @@ def parola_sifirlama_talebi_olustur(talep: ParolaSifirlamaTalebiModeli):
         cursor = conn.cursor()
 
         cursor.execute(
-            """
+            f"""
             SELECT k.kullanici_id, k.aktif_mi, r.rol_adi
             FROM kullanicilar k
             LEFT JOIN roller r ON r.rol_id = k.rol_id
-            WHERE LOWER(k.kullanici_adi) = LOWER(%s)
+            WHERE {iskelet_sql('k.kullanici_adi')} = {iskelet_sql('%s')}
             ORDER BY (k.kullanici_adi = %s) DESC
             LIMIT 1;
             """,

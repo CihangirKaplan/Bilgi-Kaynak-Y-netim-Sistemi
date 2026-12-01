@@ -5,6 +5,7 @@ from pydantic import BaseModel as _DurumBaseModel, Field as _DurumField
 import psycopg2
 
 from server.denetim import ayrintili_kayit_yaz, durum_degisikligi_yaz, psikolog_oda_degisikligini_yaz, psikolog_odalarini_oku
+from server.kullanici_adi_kurali import TURKCE_HARFLER, iskelet_sql, kullanici_adini_normallestir, kullanici_iskeleti, turkce_kucuk
 from server.guvenlik import GECICI_PAROLA_BITIS_SQL, GECICI_PAROLA_GECERLILIK_SAAT, gecici_parola_uret, parola_hashle
 from server.modeller import KullaniciOlusturModeli, RolDegistirModeli
 from server.oda_api import cihaz_rezervasyonlu_odalari_denetle, etkinlik_oda_atama_kilitlerini_al, oda_etkinlikli_odalari_denetle, psikolog_planli_randevulari_denetle
@@ -209,7 +210,7 @@ def kullanici_olustur(
                  personel_id, personel_kodu, personel_kaydi_tarihi)
             SELECT %s, %s, %s, TRUE, TRUE, {GECICI_PAROLA_BITIS_SQL},
                    nextval('personel_personel_id_seq'), %s, CURRENT_TIMESTAMP
-            WHERE NOT EXISTS (SELECT 1 FROM kullanicilar WHERE LOWER(kullanici_adi) = LOWER(%s))
+            WHERE NOT EXISTS (SELECT 1 FROM kullanicilar WHERE {iskelet_sql('kullanici_adi')} = {iskelet_sql('%s')})
             RETURNING kullanici_id, personel_id;
             """,
             (
@@ -322,7 +323,9 @@ def musait_kullanici_adi(
     Örn. 'cihangir.kaplan' doluysa 'cihangir.kaplan2', o da doluysa 'cihangir.kaplan3'.
     Aynı isimli kişiler için kullanıcı adı çakışmasını önler.
     """
-    temel = "".join(c for c in temel.lower() if c.isascii() and (c.isalnum() or c in "._-")).strip("._-")
+    # Türkçe harfler korunur ('Ayşe Yılmaz' -> 'ayşe.yılmaz'); izin verilmeyen karakterler atılır.
+    temel = turkce_kucuk(kullanici_adini_normallestir(temel))
+    temel = "".join(c for c in temel if c.isalnum() and (c.isascii() or c in TURKCE_HARFLER) or c in "._-").strip("._-")
     if len(temel) < 3:
         raise HTTPException(status_code=422, detail="Kullanıcı adı en az 3 karakter olmalıdır.")
 
@@ -331,13 +334,14 @@ def musait_kullanici_adi(
     try:
         conn = vt_baglan(VT_AYARLARI)
         cursor = conn.cursor()
+        # Doluluk, girişle ve oluşturmayla aynı "iskelet" üzerinden bakılır (yardımcı / yardimci / YARDIMCI aynı sayılır).
         cursor.execute(
-            "SELECT lower(kullanici_adi) FROM kullanicilar WHERE starts_with(lower(kullanici_adi), %s);",
-            (temel,)
+            f"SELECT {iskelet_sql('kullanici_adi')} FROM kullanicilar WHERE starts_with({iskelet_sql('kullanici_adi')}, %s);",
+            (kullanici_iskeleti(temel),)
         )
         kullanilan = {satir[0] for satir in cursor.fetchall()}
         onerilen, sayi = temel, 1
-        while onerilen in kullanilan:
+        while kullanici_iskeleti(onerilen) in kullanilan:
             sayi += 1
             onerilen = f"{temel}{sayi}"
         return {"kullanici_adi": onerilen}

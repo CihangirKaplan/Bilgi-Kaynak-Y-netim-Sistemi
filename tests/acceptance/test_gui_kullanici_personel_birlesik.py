@@ -421,10 +421,11 @@ def test_telefon_basinda_0_olmadan_yazilan_numara_sunucuya_0li_gider(form):
 # ----------------------------------------------------- kullanıcı adı önerisi
 @pytest.mark.parametrize("ad, beklenen", [
     ("Veli Kaya", "veli.kaya"),
-    ("Şule Çağlar Öztürk", "sule.caglar.ozturk"),
-    ("İpek Ğümüş", "ipek.gumus"),
+    ("Şule Çağlar Öztürk", "şule.çağlar.öztürk"),            # Türkçe harfler korunur
+    ("İpek Ğümüş", "ipek.ğümüş"),                            # İ -> i
+    ("Işıl Ilgaz", "ışıl.ılgaz"),                            # I -> ı (Türkçe küçük harf kuralı)
     ("  Ali   Veli  ", "ali.veli"),
-    ("Ayşe-Nur D'Arc", "ayse.nur.d.arc"),
+    ("Ayşe-Nur D'Arc", "ayşe.nur.d.arc"),
     ("", ""),
 ])
 def test_kullanici_adi_oner(ad, beklenen):
@@ -437,10 +438,10 @@ def test_danisma_ogrencisinde_kullanici_adi_ad_soyaddan_otomatik_dolar(form):
     form.input_ad_soyad.setText("Şule Çağlar")
     assert form.input_kullanici_adi.text() == "" and form._netlestirme_zamanlayici.isActive()
     form._kullanici_adini_netlestir()
-    assert form.input_kullanici_adi.text() == "sule.caglar"
+    assert form.input_kullanici_adi.text() == "şule.çağlar"
     form.input_ad_soyad.setText("Şule Çağlar Öztürk")
     form._kullanici_adini_netlestir()
-    assert form.input_kullanici_adi.text() == "sule.caglar.ozturk"
+    assert form.input_kullanici_adi.text() == "şule.çağlar.öztürk"
 
 
 def test_kullanici_adi_elle_degistirilirse_otomatik_yazim_durur(form):

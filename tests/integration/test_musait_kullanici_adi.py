@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from server.kullanici_adi_kurali import iskelet_sql
 from server.sunucu import app, mevcut_kullanici_id
 
 YOL = "/api/kullanicilar/musait-kullanici-adi"
@@ -47,13 +48,23 @@ def test_ilk_bos_kullanici_adi_onerilir(kullanilan, beklenen):
 def test_buyuk_kucuk_harf_farki_ayri_ad_sayilmaz():
     """'Cihangir.Kaplan' kayıtlıysa 'cihangir.kaplan' da dolu sayılır (karışıklık olmasın).
 
-    Karşılaştırma SQL içinde lower() ile yapılır; sahte veritabanı da gerçekte döneceği gibi
-    küçük harfli ad döndürür.
+    Karşılaştırma SQL içinde "iskelet" ifadesiyle yapılır (Türkçe harfler İngilizce karşılığına, büyük harfler küçüğe; dil ayarından
+    bağımsız); sahte veritabanı da gerçekte döneceği gibi iskeletleşmiş adı döndürür.
     """
     yanit, cursor = istek("cihangir.kaplan", ["cihangir.kaplan"])
     assert yanit.json() == {"kullanici_adi": "cihangir.kaplan2"}
     sorgu = cursor.execute.call_args.args[0]
-    assert "lower(kullanici_adi)" in sorgu and "starts_with(lower(kullanici_adi)" in sorgu
+    assert iskelet_sql("kullanici_adi") in sorgu and f"starts_with({iskelet_sql('kullanici_adi')}" in sorgu
+    assert "lower(" not in sorgu.lower().replace("translate", "")        # dil ayarına bağlı lower() kullanılmaz
+
+
+def test_turkce_harfli_ad_ingilizce_karsiligiyla_cakisir():
+    """'yardımcı' kayıtlıysa 'yardimci' ve 'YARDIMCI' da dolu sayılır; öneri Türkçe harfi korur."""
+    yanit, cursor = istek("Yardımcı", ["yardimci"])
+    assert yanit.json() == {"kullanici_adi": "yardımcı2"}
+    yanit, cursor = istek("yardimci", ["yardimci"])
+    assert yanit.json() == {"kullanici_adi": "yardimci2"}
+    assert cursor.execute.call_args.args[1] == ("yardimci",)        # parametre de iskelet biçiminde gider
 
 
 def test_istenen_ad_temizlenir():

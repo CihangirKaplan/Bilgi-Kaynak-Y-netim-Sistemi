@@ -10,7 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
-- Kullanıcı adı ve parolayla giriş; parolalar bcrypt ile saklanır. Kullanıcı adı büyük/küçük harf duyarsız.
+- Kullanıcı adı ve parolayla giriş; parolalar bcrypt ile saklanır. Kullanıcı adı büyük/küçük harf ve Türkçe harf duyarsız (`Yardımcı` = `yardimci`); 12 Türkçe harf kullanılabilir, taklit harfler (Kiril, Yunan) reddedilir.
 - JWT tabanlı oturum (varsayılan 45 dakika); süresi dolan ya da geçersiz oturumda istemci giriş ekranına döner.
 - Çıkışta oturum anahtarı iptal edilir; parola değişince ya da sıfırlanınca eski oturumlar geçersiz olur.
 - İlk girişte ve geçici parolayla girişte zorunlu şifre değiştirme; parola politikası ve canlı kural listesi.
