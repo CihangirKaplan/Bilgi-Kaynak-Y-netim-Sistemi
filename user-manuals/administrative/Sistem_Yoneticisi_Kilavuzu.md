@@ -67,6 +67,8 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
   | Randevu Yönetimi (Yeni Randevu ve Randevu Düzenle düğmeleri) | Randevu oluşturma/düzenleme + Oda kullanım durumunu görüntüleme (randevu penceresi oda listesini yükler; izin yoksa düğme gizlenir) |
   | Cihaz Rezervasyonu, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları | Sayfa kendi izniyle açılır; ancak **yeni kayıt düğmesi** cihaz listesini yüklediği için o düğmenin görünmesi için ayrıca Cihaz uygunluğunu görüntüleme izni gerekir (izin yoksa düğme gizlenir) |
 
+  | Öğrenciler sayfasında kalıcı silme (Süresi Dolan Kayıtlar penceresi) | Öğrenci kaydını kalıcı silme + Faaliyet kayıtlarını düzenleme (silme düğmesi Öğrenciler sayfasındadır; sayfa bu izinle açılır) |
+  | Oda Etkinlikleri'nde ekleme, düzenleme, iptal düğmeleri | Oda etkinliklerini yönetme + Oda etkinliklerini görüntüleme |
   | Oda Yönetimi | Oda ekleme + Oda düzenleme + Oda kullanım durumunu görüntüleme (oda tablosu bu izinle yüklenir) |
 
 - **Bağlı izinler otomatik tamamlanır:** Bir izni rollere verirken (İzin Düzenle → Kaydet) o iznin çalışması için rolde eksik izinler varsa sistem **"Bağlı izinler de verilsin mi?"** diye sorar ve hangi izinlerin ekleneceğini listeler. **Evet** derseniz bağlı izinler de birlikte verilir; **Hayır** derseniz hiçbir şey kaydedilmez. Eklenenler yalnızca iznin çalışması için gerekenlerdir (örneğin Randevu oluşturma için takvim ve oda listesi); tek başına çalışan görüntüleme izinleri (Randevu takvimini görüntüleme gibi) başka izin getirmez.

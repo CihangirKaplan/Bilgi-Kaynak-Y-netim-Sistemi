@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Rol & İzin Yönetimi: menüde hiç geçmeyen izinlerin bağları da tanımlandı: 'Öğrenci kaydını kalıcı silme' → 'Faaliyet kayıtlarını düzenleme' (Öğrenciler sayfası), 'Oda etkinliklerini yönetme' → 'Oda etkinliklerini görüntüleme'; yeni bir izin menüde geçmiyorsa bağının açıkça tanımlanması testle zorunlu.
 - Rol & İzin Yönetimi: 'Cihaz envanterini yönetme' verilirken artık 'Cihaz uygunluğunu görüntüleme' de önerilir (Cihaz Envanteri sayfası ikisini ister); izin kaldırılırken etkilenen izinler zincirleme hesaplanır ve bağlı izinlerle birlikte kaldırma onayı istenir (Bağlı izinlerle birlikte kaldır / Vazgeç; izni rolde yarım bırakan seçenek yoktur). Tüm izinler tek tek ekleme ve kaldırma tutarlılığı için testle taranır.
 - Rol & İzin Yönetimi'nde bağlı izinler otomatik tamamlanır: bir izin verilirken rolde çalışması için gereken başka izinler eksikse sistem onay sorar ve birlikte verir (Hayır denirse hiçbir şey kaydedilmez); eksik izinli roller sayfanın üstünde uyarılır ve tek tuşla tamamlanır. Oda Yönetimi sayfası oda listesi izni olmadan boş açılmaz.
 - Randevu Yönetimi'nde Yeni Randevu ve Randevu Düzenle düğmeleri, oda listesi izni (Oda kullanım durumunu görüntüleme) olmayan özel rollerde gizlenir; Rol & İzin Yönetimi notu bu bağı yazar (pencerede "yetki yok, bilgiler yüklenemedi" uyarısı çıkmaz).

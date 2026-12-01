@@ -11,6 +11,14 @@ SABIT_NOTLAR = {
         "Bu izin, 'Kullanıcı & Personel' sayfasındaki personel listesini ve personel işlemlerini açar. "
         "Sayfanın kendisi 'Kullanıcı oluşturma' izniyle görünür; bu yüzden iki izin birlikte verilmelidir."
     ),
+    "OGRENCI_KAYDI_SIL": (
+        "Bu izin, 'Öğrenciler' sayfasındaki 'Süresi Dolan Kayıtlar' penceresinde kalıcı silme düğmesini açar. "
+        "Sayfanın kendisi 'Faaliyet kayıtlarını düzenleme' izniyle görünür; bu yüzden iki izin birlikte verilmelidir."
+    ),
+    "ODA_ETKINLIK_YONET": (
+        "Bu izin, 'Oda Etkinlikleri' sayfasındaki ekleme, düzenleme ve iptal düğmelerini açar. "
+        "Sayfanın kendisi 'Oda etkinliklerini görüntüleme' izniyle görünür; bu yüzden iki izin birlikte verilmelidir."
+    ),
     "IZIN_TANIMLA": (
         "Şu an sistemde bu izni kullanan bir sayfa, düğme ya da işlem yok; açıp kapatmak hiçbir şeyi değiştirmez."
     ),
@@ -141,6 +149,14 @@ def bagimlilik_notlari(menu, izin_kodlari, etiketler=None):
 # Menüden çıkarılamayan ön koşullar (izin kodu -> [(sayfa adı, (önce gereken izin kodları))]).
 SABIT_ONKOSULLAR = {
     "PERSONEL_TANIMLA": [("Kullanıcı & Personel", ("KULLANICI_OLUSTUR",))],
+    "OGRENCI_KAYDI_SIL": [("Öğrenciler", ("FAALIYET_KAYITLARI_DUZENLE",))],      # silme düğmesi Öğrenciler sayfasındaki pencerede
+    "ODA_ETKINLIK_YONET": [("Oda Etkinlikleri", ("ODA_ETKINLIK_GORUNTULE",))],   # ekle/düzenle/iptal düğmeleri Oda Etkinlikleri sayfasında
+}
+
+# Menüde (sayfa kapısı ya da düğme olarak) hiç geçmeyen ama başka bir izne bağlı OLMAYAN izinler. Yeni bir izin menüde geçmiyorsa ya
+# SABIT_ONKOSULLAR'a (hangi sayfaya bağlı olduğu) ya da buraya (neden bağımsız olduğu) yazılmalıdır; test bunu denetler.
+BAGIMSIZ_IZINLER = {
+    "DUYURU_YONET": "Ana paneldeki duyuru düğmeleri; ana panel her role açıktır, başka izin gerekmez.",
 }
 
 

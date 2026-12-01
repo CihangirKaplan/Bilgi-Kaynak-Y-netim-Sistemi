@@ -179,3 +179,38 @@ def test_her_sayfa_kapi_izni_ve_tamamlananla_gorunur_ve_dugmeleri_acilir(oge):
         rol = _rol(*(kodlar | {k for kod in kodlar for k in eksik(kod)}))
         assert sayfa_izni_var(rol, oge), (oge["ad"], etiket)
         assert izin_var(rol, izin) and all(izin_var(rol, e) for e in mw.aksiyon_ek_izinleri(oge, etiket)), (oge["ad"], etiket)
+
+
+# ---------------------------------------------------------------- menüde geçmeyen izinler (öğrenci silme, oda etkinliği yönetme, duyuru, personel)
+def test_menude_gecmeyen_her_iznin_bagi_acikca_tanimlidir():
+    """Yeni bir izin menüde geçmiyorsa ya bir sayfaya bağlı olduğu (SABIT_ONKOSULLAR) ya da bağımsız olduğu (BAGIMSIZ_IZINLER) yazılmalı;
+    aksi halde İzin Düzenle onu 'bağımsız' sanıp eksik izinle verir (öğrenci silme izninde yaşanan hata)."""
+    menude = set()
+    for _, og in MENU:
+        for o in og:
+            for ad in [o.get("izin")] + list(o.get("ek_izin", ())) + list(o.get("aksiyon_ek_izin", ())) + [a[1] for a in o.get("aksiyon", [])]:
+                menude |= set(IZIN_KODLARI.get(ad, ()))
+    tanimsiz = set(TUM_KODLAR) - menude - set(ib.SABIT_ONKOSULLAR) - set(ib.BAGIMSIZ_IZINLER)
+    assert not tanimsiz, f"Menüde geçmeyen ve bağı tanımlanmamış izinler: {sorted(tanimsiz)}"
+
+
+def test_ogrenci_kaydi_silme_ogrenciler_sayfasinin_iznini_getirir():
+    assert eksik("OGRENCI_KAYDI_SIL") == {"FAALIYET_KAYITLARI_DUZENLE"}
+    assert eksik("OGRENCI_KAYDI_SIL", {"FAALIYET_KAYITLARI_DUZENLE"}) == set()
+
+
+def test_oda_etkinligi_yonetme_goruntuleme_iznini_getirir():
+    assert eksik("ODA_ETKINLIK_YONET") == {"ODA_ETKINLIK_GORUNTULE"}
+
+
+def test_duyuru_yonetme_ve_personel_tanimlama():
+    assert eksik("DUYURU_YONET") == set()                                          # ana panelde, sayfa gerektirmez
+    assert eksik("PERSONEL_TANIMLA") == {"KULLANICI_OLUSTUR"}
+
+
+def test_yeni_baglar_icin_not_vardir_ve_kaldirma_etkisi_hesaplanir():
+    notlar = ib.izin_notlari()
+    assert "'Öğrenciler'" in notlar["OGRENCI_KAYDI_SIL"] and "'Oda Etkinlikleri'" in notlar["ODA_ETKINLIK_YONET"]
+    tum = set(TUM_KODLAR)
+    assert "OGRENCI_KAYDI_SIL" in ib.etkilenen_izinler("FAALIYET_KAYITLARI_DUZENLE", tum, TABLO)
+    assert "ODA_ETKINLIK_YONET" in ib.etkilenen_izinler("ODA_ETKINLIK_GORUNTULE", tum, TABLO)
