@@ -4,6 +4,8 @@ from datetime import datetime
 
 import requests
 from client.danisma_rapor_excel import excel_dosyasi_olustur
+from client.donem_ipucu import donem_ipucu_etiketi
+from client.sayfa_tema import ACILIR_OK_STILI
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
 from client.api_yoneticisi import (
     oturum_kontrollu_istek,
@@ -125,7 +127,31 @@ class DanismaMasasiRaporlari(QWidget):
             QComboBox#danismaOgrenci {
                 min-width: 0px;
             }
-        ''')
+            QLabel#filtreEtiket {
+                color: #4B5E7E;
+                font-size: 13px;
+                font-weight: 600;
+                background: transparent;
+            }
+            QLabel#donemOzeti {
+                color: #71829D;
+                font-size: 12px;
+                background: transparent;
+            }
+            QComboBox, QDateEdit {
+                background: #FFFFFF;
+                color: #243653;
+                border: 1px solid #D1DDED;
+                border-radius: 8px;
+                padding: 6px 10px;
+                min-height: 26px;
+                font-size: 13px;
+            }
+            QComboBox:hover, QDateEdit:hover { border: 1px solid #93B4F5; }
+            QComboBox:focus, QDateEdit:focus { border: 1px solid #2563EB; }
+            QDateEdit:disabled { background: #F1F5FB; color: #8192AD; }
+            QComboBox::drop-down, QDateEdit::drop-down { border: none; width: 26px; }
+        ''' + ACILIR_OK_STILI)
 
         ana = QVBoxLayout(self)
         ana.setContentsMargins(20, 16, 20, 20)
@@ -135,7 +161,12 @@ class DanismaMasasiRaporlari(QWidget):
         filtre_satiri = QHBoxLayout()
         filtre_satiri.setSpacing(10)
 
-        filtre_satiri.addWidget(QLabel("Dönem:"))
+        def filtre_etiketi(yazi):
+            etiket = QLabel(yazi)
+            etiket.setObjectName("filtreEtiket")
+            return etiket
+
+        filtre_satiri.addWidget(filtre_etiketi("Dönem"))
         self.donem = QComboBox()
         self.donem.addItems([
             "Tümü",
@@ -150,26 +181,34 @@ class DanismaMasasiRaporlari(QWidget):
         self.donem.setObjectName("danismaDonem")
         self.donem.setFixedWidth(160)
         filtre_satiri.addWidget(self.donem)
+        filtre_satiri.addWidget(donem_ipucu_etiketi(self.donem))
 
-        filtre_satiri.addWidget(QLabel("Başlangıç:"))
+        # Başlangıç/bitiş yalnızca "Tarih Aralığı" seçilince görünür (hazır dönemlerde tarihler alttaki satırda yazılıdır).
+        self.tarih_alani = QWidget()
+        tarih_satiri = QHBoxLayout(self.tarih_alani)
+        tarih_satiri.setContentsMargins(0, 0, 0, 0)
+        tarih_satiri.setSpacing(10)
+
+        tarih_satiri.addWidget(filtre_etiketi("Başlangıç"))
         self.baslangic = QDateEdit()
         self.baslangic.setCalendarPopup(True)
         self.baslangic.setDisplayFormat("dd.MM.yyyy")
         self.baslangic.setDate(
             QDate.currentDate().addDays(-7)
         )
-        self.baslangic.setFixedWidth(135)
-        filtre_satiri.addWidget(self.baslangic)
+        self.baslangic.setFixedWidth(140)
+        tarih_satiri.addWidget(self.baslangic)
 
-        filtre_satiri.addWidget(QLabel("Bitiş:"))
+        tarih_satiri.addWidget(filtre_etiketi("Bitiş"))
         self.bitis = QDateEdit()
         self.bitis.setCalendarPopup(True)
         self.bitis.setDisplayFormat("dd.MM.yyyy")
         self.bitis.setDate(QDate.currentDate())
-        self.bitis.setFixedWidth(135)
-        filtre_satiri.addWidget(self.bitis)
+        self.bitis.setFixedWidth(140)
+        tarih_satiri.addWidget(self.bitis)
+        filtre_satiri.addWidget(self.tarih_alani)
 
-        filtre_satiri.addWidget(QLabel("Öğrenci:"))
+        filtre_satiri.addWidget(filtre_etiketi("Öğrenci"))
         self.ogrenci_sec = QComboBox()
         self.ogrenci_sec.addItem("Tüm Öğrenciler", None)
         self.ogrenci_sec.setObjectName("danismaOgrenci")
@@ -191,6 +230,9 @@ class DanismaMasasiRaporlari(QWidget):
         self.excel_btn.clicked.connect(self.excel_aktar)
 
         ana.addLayout(filtre_satiri)
+        self.donem_ozeti = QLabel("")
+        self.donem_ozeti.setObjectName("donemOzeti")
+        ana.addWidget(self.donem_ozeti)
         self._tarih_alanlari()
 
         # Özet kartları
@@ -343,6 +385,13 @@ class DanismaMasasiRaporlari(QWidget):
         ozel = secim == "Tarih Aralığı"
         self.baslangic.setEnabled(ozel)
         self.bitis.setEnabled(ozel)
+        self.tarih_alani.setVisible(ozel)
+        if secim == "Tümü":
+            self.donem_ozeti.setText("Seçilen dönem: tüm kayıtlar")
+        else:
+            self.donem_ozeti.setText(
+                f"Seçilen dönem: {self.baslangic.date().toString('dd.MM.yyyy')} – {self.bitis.date().toString('dd.MM.yyyy')}"
+            )
 
     def _parametreler(self):
         bugun = QDate.currentDate()

@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QHeaderView,
 )
 
+from client.donem_ipucu import donem_ipucu_etiketi
 from client.tablo_tasarimi import cihaz_hucresi_uygula
 from client.sayfa_tema import TABLO_STILI, golge, kart_olustur, liste_sayfasi_stili
 from client.api_yoneticisi import (
@@ -606,6 +607,7 @@ class YonetimRaporlariEkrani(QWidget):
         self.donem.setCurrentText("Bu Ay")
         self.donem.setMinimumWidth(140)
         filtre.addWidget(self.donem)
+        filtre.addWidget(donem_ipucu_etiketi(self.donem))
 
         filtre.addWidget(kucuk_etiket("Rapor"))
 
