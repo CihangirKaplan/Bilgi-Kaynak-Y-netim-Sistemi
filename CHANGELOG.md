@@ -85,6 +85,9 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 ### Öğrenci, faaliyet ve danışma masası
 
 - Öğrenci yönetimi (gönüllü, asistan, danışma masası), aktiflik, on yıllık kayıt silme ve erteleme.
+- **Yeni Öğrenci Ekle penceresi yenilendi:** telefon alanı ipucu ile örneği çelişiyordu ("başına 0 yazmadan" derken örnek 0 ile başlıyordu); artık "Kullanıcı & Personel"
+  ekranıyla aynı biçimde (+90, `(555) 123 45 67`) yazdıkça biçimlenir, başa yazılan 0 yok sayılır, eksik hane kırmızı ipucuyla gösterilir. Alan adları üstte, iki sütunlu düzen,
+  öğrenci numarası yalnız rakam; okunaklı açık tema (koyu Windows temasında bozulmaz); Danışma Masası uyarısı sakinleştirildi (emoji ve turuncu düğme kalktı); Enter yanlışlıkla kaydetmez.
 - Faaliyet türleri ve birimleri; faaliyet kayıtları; puan raporu ve Excel aktarımı.
 - Danışma masası: öğrencinin görev başlatma/bitirme, yönetici onayı, elle görev ekleme/düzenleme (en fazla 10 saat),
   uzun görev uyarısı, onay bildirimleri, raporlar ve Excel aktarımı.
