@@ -42,6 +42,41 @@ class OkluAcilirKutu(QComboBox):
         p.end()
 
 
+def izinleri_ekle(ebeveyn, api_url, token, matris_verisi, eklemeler):
+    """Her izin kodunu, verilen rollere (mevcut rolleri koruyarak) ekler. eklemeler: {izin kodu: {rol_id, ...}}.
+
+    Sunucu her izin için tam rol listesini bekler: mevcut roller + yeni roller + ADMIN. Bir istek başarısız olursa durur,
+    kullanıcıya nedenini söyler ve False döner (kısmen eklenenler zararsız salt-okunur izinlerdir). Hepsi eklenirse True."""
+    izinler = {i["izin_adi"]: i for i in matris_verisi.get("izinler", [])}
+    harita = matris_verisi.get("rol_izin_map", {})
+    adminler = {
+        int(r["rol_id"]) for r in matris_verisi.get("roller", [])
+        if str(r.get("rol_adi", "")).strip().upper() == "ADMIN"
+    }
+    headers = {"Authorization": f"Bearer {token}"}
+    for kod, yeni_roller in eklemeler.items():
+        izin = izinler.get(kod)
+        if not izin:
+            continue                                           # sistemde tanımsız izin eklenemez
+        mevcut = {int(rid) for rid, idler in harita.items() if izin["izin_id"] in idler}
+        payload = {
+            "gorunen_ad": izin.get("gorunen_ad") or izin["izin_adi"],
+            "verilen_rol_idleri": sorted(mevcut | {int(r) for r in yeni_roller} | adminler),
+        }
+        try:
+            yanit = oturum_kontrollu_istek("PUT", f"{api_url}/api/izinler/{izin['izin_id']}", json=payload, headers=headers, timeout=15)
+        except requests.RequestException:
+            QMessageBox.critical(ebeveyn, "Bağlantı Hatası", BAGLANTI_HATASI_METNI)
+            return False
+        if oturum_hatasi_mi(yanit):
+            return False
+        if yanit.status_code != 200:
+            QMessageBox.warning(ebeveyn, "Bağlı İzin Eklenemedi",
+                                hata_detayi_metni(yanit, f"'{payload['gorunen_ad']}' izni eklenemedi; hiçbir şey kaydedilmedi."))
+            return False
+    return True
+
+
 class RolOlusturDialog(QDialog):
     def __init__(self, api_url, token, ebeveyn=None):
         super().__init__(ebeveyn)
@@ -628,44 +663,46 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
         id_kod = {izin["izin_id"]: izin["izin_adi"] for izin in self.matris_verisi.get("izinler", [])}
         return {id_kod[i] for i in idler if i in id_kod}
 
-    def onkosul_engeli(self):
-        """Bu izin, ön koşulu olmayan bir role YENİ verilmek isteniyorsa açıklayıcı uyarı metni; sorun yoksa None.
+    def tamamlama_plani(self):
+        """Bu kayıtta YENİ işaretlenen rollerde, izin işe yarasın diye ayrıca verilmesi gereken izinler.
 
-        Ön koşul: izin bir sayfanın içindeki düğmeyi açıyorsa o sayfayı açan izin (örn. Rol atama için Kullanıcı
-        oluşturma). Zaten verilmiş olanlara dokunulmaz; yalnızca bu kayıtta yeni işaretlenen roller denetlenir."""
+        Dönüş: {rol_id: (rol adı, [eksik izin kodları])}; sorun yoksa boş sözlük. Zaten verilmiş olanlara dokunulmaz."""
         if not self.secilen_izin:
-            return None
+            return {}
         kod = self.secilen_izin["izin_adi"]
-        tablo = izin_bagimliliklari.onkosullari_getir()
-        etiketler = izin_bagimliliklari.etiketler_matristen(self.matris_verisi)
+        tablo = izin_bagimliliklari.tamamlama_tablosunu_getir()
+        tanimli = set(izin_bagimliliklari.etiketler_matristen(self.matris_verisi))
         harita = self.matris_verisi.get("rol_izin_map", {})
-
-        eksik_roller = []
-        secenekler = None
+        plan = {}
         for rol in self.roller:
             rol_id = rol["rol_id"]
             kutu = self.rol_checkboxlar.get(rol_id)
             if kutu is None or not kutu.isChecked() or self.izin_bu_rolde_var_mi(rol_id, harita):
                 continue                                           # yalnızca bu kayıtta yeni verilen roller
-            eksik = izin_bagimliliklari.eksik_onkosullar(kod, self._rolun_izin_kodlari(rol_id), tablo)
-            if not eksik:
-                continue
-            if not any(k in etiketler for _, kodlar in eksik for k in kodlar):
-                continue                                           # ön koşul izni sistemde tanımsız: engellenemez
-            secenekler = eksik
-            eksik_roller.append(rol.get("gorunen_ad") or rol["rol_adi"])
+            eksik = izin_bagimliliklari.eksik_izinler(kod, self._rolun_izin_kodlari(rol_id), tablo, tanimli)
+            if eksik:
+                plan[rol_id] = (rol.get("gorunen_ad") or rol["rol_adi"], sorted(eksik))
+        return plan
 
-        if not eksik_roller:
-            return None
-        gerekli = izin_bagimliliklari.onkosul_metni(secenekler, etiketler)
-        sayfalar = ", ".join(f"'{sayfa}'" for sayfa, _ in secenekler)
-        roller = "\n".join(f"  •  {ad}" for ad in eksik_roller)
-        return (
-            f"Bu iznin verilebilmesi için önce {gerekli} izninin olması gerekiyor.\n\n"
-            f"Bu izin {sayfalar} sayfasının içinde çalışır; o sayfa {gerekli} izni olmadan görünmez.\n\n"
-            f"Bu izne sahip olmayan roller:\n{roller}\n\n"
-            f"Önce ilgili rollere {gerekli} iznini verin, sonra bu izni verebilirsiniz."
+    def tamamlama_metni(self, plan):
+        etiketler = izin_bagimliliklari.etiketler_matristen(self.matris_verisi)
+        izin_adi = etiketler.get(self.secilen_izin["izin_adi"], self.secilen_izin["izin_adi"])
+        satirlar = "\n".join(
+            f"  •  {ad}: " + ", ".join(f"'{etiketler.get(k, k)}'" for k in kodlar) for ad, kodlar in plan.values()
         )
+        return (
+            f"'{izin_adi}' izninin çalışması için aşağıdaki roller şu izinlere de ihtiyaç duyuyor "
+            f"(yoksa sayfa ya da düğme açılmaz):\n\n{satirlar}\n\n"
+            f"Bu izinler de bu rollere verilsin mi?"
+        )
+
+    def eksik_izinleri_ekle(self, plan):
+        """Plandaki izinleri rollere ekler; hata olursa False (ana izin kaydedilmez)."""
+        eklemeler = {}
+        for rol_id, (_, kodlar) in plan.items():
+            for kod in kodlar:
+                eklemeler.setdefault(kod, set()).add(rol_id)
+        return izinleri_ekle(self, self.api_url, self.token, self.matris_verisi, eklemeler)
 
     def kaldirma_etkisi(self):
         """Bu izin bir rolden kaldırılınca o rolde işe yaramaz hale gelecek diğer izinler; sorun yoksa None.
@@ -712,11 +749,16 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
             self.input_izin_adi.setText(ad)
 
     def kaydet(self):
-        # 0. Ön koşulu olmayan bir role bağlı izin verilmek isteniyorsa kaydetmeden önce uyar
-        engel = self.onkosul_engeli()
-        if engel:
-            QMessageBox.warning(self, "Önce bağlı izin gerekli", engel)
-            return
+        # 0. İzin, rolde olmayan başka izinlere bağlıysa (ör. Randevu oluştur: takvim ve oda listesi) önce sor, onaylanırsa birlikte ver
+        plan = self.tamamlama_plani()
+        if plan:
+            if QMessageBox.question(
+                self, "Bağlı izinler de verilsin mi?", self.tamamlama_metni(plan),
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
+            ) != QMessageBox.Yes:
+                return                                             # vazgeçti: hiçbir şey kaydedilmez
+            if not self.eksik_izinleri_ekle(plan):
+                return
 
         # 0b. Kaldırılan izin, rolün başka izinlerinin ön koşuluysa onları etkiler: kaydetmeden önce sor
         etki = self.kaldirma_etkisi()

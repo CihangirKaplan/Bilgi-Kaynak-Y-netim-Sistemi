@@ -114,7 +114,7 @@ def test_salt_okunur_etiketi_yok_islem_yetkisi_olmayan_sayfada_dugme_cikmaz(penc
 
 
 def test_islem_yetkisi_olan_sayfada_dugmeler_var(pencere_ac):
-    ana = pencere_ac(["TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR"])
+    ana = pencere_ac(["TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE"])
     sayfaya_git(ana, "Randevu Yönetimi")
     etiketler = [b.text() for b in ana.stack.currentWidget().findChildren(QPushButton, "aksiyon")]
     assert any("Yeni Randevu" in e for e in etiketler)
@@ -122,7 +122,7 @@ def test_islem_yetkisi_olan_sayfada_dugmeler_var(pencere_ac):
 
 def test_islem_dugmeleri_kucuk_ve_sag_yaslidir(pencere_ac):
     assert "padding: 7px 16px" in mw.STIL and "font-size: 12px" in mw.STIL.split("QPushButton#aksiyon {")[1].split("}")[0]
-    ana = pencere_ac(["TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "RANDEVU_DUZENLE", "RANDEVU_IPTAL"])
+    ana = pencere_ac(["TAKVIM_GORUNTULE", "ODA_DURUMU_GORUNTULE", "RANDEVU_OLUSTUR", "RANDEVU_DUZENLE", "RANDEVU_IPTAL"])
     sayfaya_git(ana, "Randevu Yönetimi")
     sayfa = ana.stack.currentWidget()
     dugmeler = sayfa.findChildren(QPushButton, "aksiyon")

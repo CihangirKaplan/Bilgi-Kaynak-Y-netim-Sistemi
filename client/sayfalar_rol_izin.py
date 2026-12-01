@@ -4,12 +4,12 @@ import os
 import requests
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QFontMetrics
-from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QMessageBox,
+from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
                                QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 import client.izin_bagimliliklari as izin_bagimliliklari
 from client.api_yoneticisi import hata_detayi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
-from client.rol_izin_diyaloglari import BAGLANTI_HATASI_METNI
+from client.rol_izin_diyaloglari import BAGLANTI_HATASI_METNI, izinleri_ekle
 
 
 def rol_etiketi(rol):
@@ -78,6 +78,24 @@ class RolIzinSayfasi(QWidget):
         self.lbl_aciklama.hide()
         self.ana_layout.addWidget(self.lbl_aciklama)
 
+        # Eksik bağlı izni olan roller (ör. "Randevu oluştur" var ama "Oda kullanım durumunu görüntüleme" yok): uyarı ve tek tuşla tamamlama.
+        self.eksik_paneli = QWidget()
+        eksik_duzen = QHBoxLayout(self.eksik_paneli)
+        eksik_duzen.setContentsMargins(4, 0, 4, 8)
+        self.lbl_eksik = QLabel()
+        self.lbl_eksik.setObjectName("eksikIzinUyarisi")
+        self.lbl_eksik.setWordWrap(True)
+        self.lbl_eksik.setStyleSheet("color: #8A1C1C; font-size: 12px; font-weight: 600;")
+        self.btn_eksik_tamamla = QPushButton("Eksik izinleri tamamla…")
+        self.btn_eksik_tamamla.setObjectName("eksikIzinTamamla")
+        self.btn_eksik_tamamla.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_eksik_tamamla.clicked.connect(self.eksikleri_tamamla)
+        eksik_duzen.addWidget(self.lbl_eksik, 1)
+        eksik_duzen.addWidget(self.btn_eksik_tamamla, 0)
+        self.eksik_paneli.hide()
+        self.ana_layout.addWidget(self.eksik_paneli)
+        self.eksik_planlar = {}   # {izin kodu: {rol_id}} tamamlanacaklar
+
         self.tablo = QTableWidget()
         self.ana_layout.addWidget(self.tablo)
 
@@ -138,6 +156,8 @@ class RolIzinSayfasi(QWidget):
             ["İzin Adı / Roller"] + [rol_etiketi(rol) for rol in roller]
         )
 
+        self._eksik_rolleri_denetle(matris_verisi)
+
         notlar = izin_bagimliliklari.izin_notlari(matris_verisi)
         self.lbl_aciklama.setVisible(any(izin["izin_adi"] in notlar for izin in izinler))
 
@@ -178,6 +198,46 @@ class RolIzinSayfasi(QWidget):
         baslik.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         for i in range(1, len(roller) + 1):
             baslik.setSectionResizeMode(i, QHeaderView.ResizeMode.Stretch)
+
+    def _eksik_rolleri_denetle(self, matris_verisi):
+        """Sahip olduğu izinlerin işe yaraması için başka izni eksik olan rolleri bulur (ADMIN hariç; ADMIN her zaman tam yetkilidir)."""
+        tablo = izin_bagimliliklari.tamamlama_tablosunu_getir()
+        etiketler = izin_bagimliliklari.etiketler_matristen(matris_verisi)
+        id_kod = {i["izin_id"]: i["izin_adi"] for i in matris_verisi["izinler"]}
+        self.eksik_planlar = {}
+        satirlar = []
+        for rol in matris_verisi["roller"]:
+            if str(rol.get("rol_adi", "")).strip().upper() == "ADMIN":
+                continue
+            sahip = {id_kod[i] for i in matris_verisi["rol_izin_map"].get(str(rol["rol_id"]), []) if i in id_kod}
+            eksik = izin_bagimliliklari.rol_eksikleri(sahip, tablo, set(etiketler))
+            if not eksik:
+                continue
+            for kod in eksik:
+                self.eksik_planlar.setdefault(kod, set()).add(rol["rol_id"])
+            satirlar.append(f"{rol.get('gorunen_ad') or rol['rol_adi']} ({', '.join(etiketler.get(k, k) for k in sorted(eksik))})")
+        if satirlar:
+            self.lbl_eksik.setText("⚠ Eksik bağlı izni olan roller: " + "; ".join(satirlar))
+        self.eksik_paneli.setVisible(bool(satirlar))
+
+    def eksikleri_tamamla(self, tiklandi=False):
+        """Eksik bağlı izinleri onayla tamamlar (her rol için eksikleri sayar), sonra matrisi yeniler."""
+        if not self.eksik_planlar or not self.matris_verisi:
+            return
+        etiketler = izin_bagimliliklari.etiketler_matristen(self.matris_verisi)
+        rol_adlari = {r["rol_id"]: r.get("gorunen_ad") or r["rol_adi"] for r in self.roller}
+        satirlar = "\n".join(
+            f"  •  {etiketler.get(kod, kod)} → " + ", ".join(sorted(rol_adlari.get(r, str(r)) for r in roller))
+            for kod, roller in sorted(self.eksik_planlar.items())
+        )
+        if QMessageBox.question(
+            self, "Eksik izinler tamamlansın mı?",
+            f"Aşağıdaki izinler ilgili rollere verilecek:\n\n{satirlar}\n\nOnaylıyor musunuz?",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
+        ) != QMessageBox.Yes:
+            return
+        if izinleri_ekle(self, self.api_url, self.token, self.matris_verisi, self.eksik_planlar):
+            self.verileri_yukle()
 
     def _bilgi_dugmesi(self, izin, izin_notu):
         """Satırın sağ kenarında duran, tıklayınca açıklamayı gösteren yuvarlak "i" düğmesi."""
