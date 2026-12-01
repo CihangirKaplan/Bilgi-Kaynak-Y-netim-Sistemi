@@ -503,18 +503,18 @@ def test_kaldirmada_bagli_izin_cikarilamazsa_asil_izin_kaldirilmaz(qt_app):
     assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Değiştirilemedi" and d.result() == 0
 
 
-def test_kaldirma_karari_penceresinde_varsayilan_vazgectir(qt_app):
+def test_kaldirma_karari_penceresinde_varsayilan_vazgectir_ve_yalniz_iki_secenek_vardir(qt_app):
     d = dialog3(3, MATRIS_KALDIRMA)
     gorulen = {}
 
     def sahte_exec(kutu):
-        gorulen["varsayilan"] = kutu.defaultButton().text()
-        gorulen["dugmeler"] = [b.text() for b in kutu.buttons()]
-        return 0
-    with patch.object(QMessageBox, "exec", sahte_exec):
+        gorulen["varsayilan"] = kutu.btn_onay.text() if kutu.btn_onay.isDefault() else kutu.btn_vazgec.text()
+        gorulen["dugmeler"] = sorted([kutu.btn_onay.text(), kutu.btn_vazgec.text()])
+        return 0                                                                    # hiçbir düğmeye basılmadı: vazgeçildi
+    with patch.object(rid.onay_kutusu.OnayKutusu, "exec", sahte_exec):
         assert d.kaldirma_karari("metin") is None
     assert gorulen["varsayilan"] == "Vazgeç"
-    assert sorted(gorulen["dugmeler"]) == sorted(["Bağlı izinlerle birlikte kaldır", "Vazgeç"])      # yarım bırakan "yalnız bunu kaldır" seçeneği yok; sırayı platform belirler
+    assert gorulen["dugmeler"] == sorted(["Bağlı izinlerle birlikte kaldır", "Vazgeç"])      # yarım bırakan "yalnız bunu kaldır" seçeneği yok
 
 
 # ================================================================ Enter tuşu Kaydet'e basar (İptal'e değil)

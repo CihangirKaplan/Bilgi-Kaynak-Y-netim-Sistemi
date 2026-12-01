@@ -192,6 +192,7 @@ def test_ortak_taban_disinda_kalan_diyaloglar_bilincli_olarak_kucuk_ya_da_liste_
         "CakisanRezervasyonlarDialog": "kendi kaydırma alanı var",
         "DanisanBilgiDialog": "küçük, tek alan",
         "IptalOnayKutusu": "sabit 440x190 onay kutusu",
+        "OnayKutusu": "sabit genişlikli onay kutusu (~570x220): metin + iki düğme",
         "_KucukFormPenceresi": "tek alanlı küçük form",
         "RezervasyonDetayPenceresi": "salt okunur özet + 2 düğme",
         "CihazDuzenlemeListesi": "liste penceresi (tablo kendi kaydırmasında)",

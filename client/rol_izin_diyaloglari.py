@@ -10,6 +10,7 @@ from client.api_yoneticisi import hata_detayi_metni, oturum_hatasi_mi, oturum_ko
 from client.bildirim_toast import basari_bildirimi
 
 import client.izin_bagimliliklari as izin_bagimliliklari
+import client.onay_kutusu as onay_kutusu
 from client.onay_kutusu import onay_sor
 
 BAGLANTI_HATASI_METNI = (
