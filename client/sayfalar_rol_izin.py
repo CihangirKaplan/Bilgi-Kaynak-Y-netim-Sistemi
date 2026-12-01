@@ -3,7 +3,7 @@ import os
 
 import requests
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QColor, QFontMetrics
+from PySide6.QtGui import QBrush, QColor, QFontMetrics, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
                                QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
@@ -17,6 +17,27 @@ def rol_etiketi(rol):
     """Veritabanındaki görünen adı kullanır, yoksa teknik adı okunur hale getirir."""
     ad = rol.get("gorunen_ad") or rol["rol_adi"].replace("_", " ").title()
     return ad.replace(" ", "\n", 1)  # başlıkta iki satıra böl
+
+
+# Birbirine bağlı izinler (aynı grup): aynı renkli nokta + çok açık aynı renk zemin. (nokta rengi, zemin rengi)
+GRUP_RENKLERI = [
+    ("#2563EB", "#EAF1FF"), ("#16A34A", "#E9F8EE"), ("#D97706", "#FFF3E0"),
+    ("#9333EA", "#F4EBFE"), ("#DB2777", "#FDEBF3"), ("#0891B2", "#E3F6FA"),
+]
+SATIR_RENKLERI = ("#FFFFFF", "#F3F7FF")        # bağımsız izinler: eski değişmeli satır renkleri
+
+
+def grup_noktasi(renk):
+    """Satırın başındaki, grubun rengini taşıyan yuvarlak."""
+    harita = QPixmap(16, 16)
+    harita.fill(Qt.GlobalColor.transparent)
+    cizici = QPainter(harita)
+    cizici.setRenderHint(QPainter.RenderHint.Antialiasing)
+    cizici.setBrush(QColor(renk))
+    cizici.setPen(Qt.PenStyle.NoPen)
+    cizici.drawEllipse(2, 2, 12, 12)
+    cizici.end()
+    return QIcon(harita)
 
 
 def izin_etiketi(izin):
@@ -106,7 +127,7 @@ class RolIzinSayfasi(QWidget):
         self.tablo.horizontalHeader().setMinimumHeight(56)
         self.tablo.horizontalHeader().setMinimumSectionSize(110)
         self.tablo.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.tablo.setAlternatingRowColors(True)
+        self.tablo.setAlternatingRowColors(False)             # satır renkleri elle verilir: bağlı izinler grup rengiyle, diğerleri değişmeli
         self.tablo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.tablo.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tablo.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -160,24 +181,59 @@ class RolIzinSayfasi(QWidget):
         self._eksik_rolleri_denetle(matris_verisi)
 
         notlar = izin_bagimliliklari.izin_notlari(matris_verisi)
-        self.lbl_aciklama.setVisible(any(izin["izin_adi"] in notlar for izin in izinler))
 
+        # Bağlı izinler yan yana ve aynı renkte: hangi iznin hangisiyle birlikte verileceği bir bakışta görünür.
+        izin_adi_haritasi = {izin["izin_adi"]: izin for izin in izinler if izin.get("izin_adi")}
+        siralama = izin_bagimliliklari.izin_gruplarini_getir(list(izin_adi_haritasi))
+        grup_no = dict(siralama)
+        izinler = [izin_adi_haritasi[kod] for kod, _ in siralama] + [i for i in izinler if not i.get("izin_adi")]
+        gruplar = {}
+        for kod, no in siralama:
+            if no is not None:
+                gruplar.setdefault(no, []).append(izin_etiketi(izin_adi_haritasi[kod]))
+        self.tablo.setRowCount(len(izinler))
+
+        aciklama = (
+            "Yanında mavi \"i\" düğmesi olan izinler, başka izinlerle birlikte verilmelidir "
+            "(tek başına yeni bir sekme açmayabilir ya da bir sayfanın görünmesi için başka izinler de gerekir). "
+            "Açıklamayı görmek için düğmeye tıklayın."
+        )
+        if gruplar:
+            aciklama += " Aynı renkli noktaya ve zemine sahip izinler birbirine bağlıdır; yan yana listelenir."
+        self.lbl_aciklama.setText(aciklama)
+        self.lbl_aciklama.setVisible(bool(gruplar) or any(izin["izin_adi"] in notlar for izin in izinler))
+
+        bagimsiz_sayac = 0
         for satir, izin in enumerate(izinler):
             izin_id = izin["izin_id"]
+            no = grup_no.get(izin.get("izin_adi"))
+            if no is not None:
+                nokta_rengi, zemin_rengi = GRUP_RENKLERI[no % len(GRUP_RENKLERI)]
+            else:
+                nokta_rengi, zemin_rengi = None, SATIR_RENKLERI[bagimsiz_sayac % 2]
+                bagimsiz_sayac += 1
+            zemin = QBrush(QColor(zemin_rengi))
 
             izin_notu = notlar.get(izin["izin_adi"])
             izin_item = QTableWidgetItem(izin_etiketi(izin))
             izin_item.setData(Qt.ItemDataRole.UserRole, izin_id)
-            izin_item.setToolTip(izin["izin_adi"] + (f"\n\n{izin_notu}" if izin_notu else ""))  # teknik ad + not
+            izin_item.setToolTip(
+                izin["izin_adi"]
+                + (f"\n\nBirlikte çalışan izinler (aynı renk): {', '.join(gruplar[no])}" if no is not None else "")
+                + (f"\n\n{izin_notu}" if izin_notu else "")
+            )  # teknik ad + grup + not
+            if nokta_rengi:
+                izin_item.setIcon(grup_noktasi(nokta_rengi))
+            izin_item.setBackground(zemin)
             yazi = izin_item.font()
             yazi.setBold(True)
             izin_item.setFont(yazi)
             if izin_notu:
                 # Metnin sağında "i" düğmesine yer aç; sütun genişliği bu ölçüye göre ayarlanır.
-                izin_item.setSizeHint(QSize(QFontMetrics(yazi).horizontalAdvance(izin_item.text()) + 56, 40))
+                izin_item.setSizeHint(QSize(QFontMetrics(yazi).horizontalAdvance(izin_item.text()) + 56 + (22 if nokta_rengi else 0), 40))
             self.tablo.setItem(satir, 0, izin_item)
             if izin_notu:
-                self.tablo.setCellWidget(satir, 0, self._bilgi_dugmesi(izin, izin_notu))
+                self.tablo.setCellWidget(satir, 0, self._bilgi_dugmesi(izin, izin_notu))   # kap saydam kalır: altındaki ad yazısı ve satır zemini görünür
 
             for sutun, rol in enumerate(roller, start=1):
                 verilmis = izin_id in rol_izin_map.get(str(rol["rol_id"]), [])
@@ -185,6 +241,7 @@ class RolIzinSayfasi(QWidget):
                 hucre = QTableWidgetItem("✔" if verilmis else "—")
                 hucre.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 hucre.setForeground(QColor("#1D4ED8" if verilmis else "#CBD5E1"))
+                hucre.setBackground(zemin)
                 if verilmis:
                     yazi = hucre.font()
                     yazi.setBold(True)

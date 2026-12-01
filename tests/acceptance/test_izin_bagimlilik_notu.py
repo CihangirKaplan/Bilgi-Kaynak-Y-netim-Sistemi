@@ -203,11 +203,12 @@ def matris_sayfasi(qt_app, matris=MATRIS):
 
 def test_matriste_notlu_izinlerin_yaninda_bilgi_dugmesi_ve_ipucu_vardir(qt_app):
     s = matris_sayfasi(qt_app)
-    normal, notlu = s.tablo.item(0, 0), s.tablo.item(1, 0)
+    # Bağlı izinler (Kullanıcı oluşturma + Rol atama) yan yana ve önde; bağımsız 'Rol ve izin yönetimi' sonda.
+    normal, notlu = s.tablo.item(2, 0), s.tablo.item(1, 0)
     assert normal.text() == "Rol ve izin yönetimi" and normal.toolTip() == "ROL_IZIN_YONET"
     assert notlu.text() == "Rol atama veya değiştirme"                              # ad metni değişmez; işaret düğmedir
     assert notlu.toolTip().startswith("ROL_ATAMA_DEGISTIRME\n\n") and "tek başına yeni bir sekme açmaz" in notlu.toolTip()
-    assert s.tablo.cellWidget(0, 0) is None and s.tablo.cellWidget(1, 0).findChild(QToolButton, "bilgiDugmesi") is not None
+    assert s.tablo.cellWidget(2, 0) is None and s.tablo.cellWidget(1, 0).findChild(QToolButton, "bilgiDugmesi") is not None
 
 
 def test_matriste_secili_satirin_izin_kimligi_isaretten_etkilenmez(qt_app):

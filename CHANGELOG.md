@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Rol & İzin Yönetimi matrisinde birbirine bağlı izinler yan yana listelenir ve aynı renkli nokta ile çok açık aynı renk zeminle işaretlenir (Randevu/Oda, Cihaz, Kullanıcı, Rol & İzin, Faaliyet/Öğrenci gibi gruplar; temel izin önce, ona bağlı olanlar altında). Hiçbir izne bağlı olmayanlar renksiz ve en altta durur. Noktanın ipucu, birlikte çalışan izinleri listeler.
 - Rol & İzin Yönetimi'ndeki onay pencereleri (bağlı izinleri ver / bağlı izinlerle birlikte kaldır / eksik izinleri tamamla) ortak, düzenli bir kutuya taşındı: düğmeler eşit boyda ve aralıklı, onay düğmesi işlemi söylüyor ("Bağlı izinleri de ver") ve mavi, Vazgeç nötr; metin seçilip boyanmıyor; Esc ve varsayılan düğme güvenli (Vazgeç).
 - Rol & İzin Yönetimi: menüde hiç geçmeyen izinlerin bağları da tanımlandı: 'Öğrenci kaydını kalıcı silme' → 'Faaliyet kayıtlarını düzenleme' (Öğrenciler sayfası), 'Oda etkinliklerini yönetme' → 'Oda etkinliklerini görüntüleme'; yeni bir izin menüde geçmiyorsa bağının açıkça tanımlanması testle zorunlu.
 - Rol & İzin Yönetimi: 'Cihaz envanterini yönetme' verilirken artık 'Cihaz uygunluğunu görüntüleme' de önerilir (Cihaz Envanteri sayfası ikisini ister); izin kaldırılırken etkilenen izinler zincirleme hesaplanır ve bağlı izinlerle birlikte kaldırma onayı istenir (Bağlı izinlerle birlikte kaldır / Vazgeç; izni rolde yarım bırakan seçenek yoktur). Tüm izinler tek tek ekleme ve kaldırma tutarlılığı için testle taranır.
