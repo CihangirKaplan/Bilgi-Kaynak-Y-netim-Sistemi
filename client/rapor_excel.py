@@ -143,7 +143,10 @@ def _sayfa_olustur(kitap, baslik, kolonlar, satirlar):
         hucre = sayfa.cell(row=1, column=sutun, value=kolon_adi)
         hucre.font = BASLIK_FONT
         hucre.fill = BASLIK_DOLGU
-        hucre.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        ilk_deger = satirlar[0][sutun - 1] if satirlar and sutun <= len(satirlar[0]) else None
+        sayisal_sutun = ilk_deger is not None and not isinstance(ilk_deger, str)      # sayı/tarih hücreleri ortalanır (bkz. _hizala)
+        # Başlık altındaki değerle aynı hizada olur: sayı/tarih sütunları ortalı, metin sütunları solda.
+        hucre.alignment = Alignment(horizontal="center" if sayisal_sutun else "left", vertical="center", wrap_text=True)
 
     for satir_no, satir in enumerate(satirlar, start=2):
         for sutun, (deger, (_, bicim)) in enumerate(zip(satir, kolonlar), start=1):
@@ -449,7 +452,10 @@ def _durum_tablosu(sayfa, satir, baslik, aciklama, kolonlar, satirlar, vurgu_sut
         h = sayfa.cell(row=satir, column=sutun, value=kolon_adi)
         h.font = BASLIK_FONT
         h.fill = BASLIK_DOLGU
-        h.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        ilk_deger = satirlar[0][sutun - 1]
+        sayisal_sutun = ilk_deger is not None and not isinstance(ilk_deger, str)      # sayı ve tarih hücreleri ortalanır (bkz. _hizala)
+        # Başlık, altındaki değerle aynı hizada olur: sayı/tarih sütunları ortalı, metin sütunları solda (PDF de aynı hizayı kullanır).
+        h.alignment = Alignment(horizontal="center" if sayisal_sutun else "left", vertical="center", wrap_text=True)
     satir += 1
 
     for deger_listesi in satirlar:
