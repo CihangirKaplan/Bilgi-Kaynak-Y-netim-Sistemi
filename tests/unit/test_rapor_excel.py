@@ -119,9 +119,9 @@ def test_filtreler_aciklamalariyla_yazilir(tmp_path):
     ozet = satirlar(olustur(tmp_path)["Özet"])
 
     assert ozet["Dönem"][0] == "Tümü"
-    assert "kayıtlı tüm dönemler" in ozet["Dönem"][1]
+    assert "tüm kayıtlar yer alıyor" in ozet["Dönem"][1]
     assert ozet["Cihaz"][0] == "Tüm Cihazlar"
-    assert "tüm cihazlar rapora dahil" in ozet["Cihaz"][1]
+    assert "tüm cihazlar yer alıyor" in ozet["Cihaz"][1]
     assert ozet["Rapordaki cihazlar"][0] == 4
     assert "CHZ-4 (Pulse)" in ozet["Rapordaki cihazlar"][1]
 
@@ -131,7 +131,7 @@ def test_secili_donem_ve_cihaz_aciklamasi(tmp_path):
     ozet = satirlar(olustur(tmp_path, filtre=filtre)["Özet"])
 
     assert "Bu tarihler arasındaki" in ozet["Dönem"][1]
-    assert "yalnızca bu cihaza" in ozet["Cihaz"][1]
+    assert "Yalnızca bu cihaz" in ozet["Cihaz"][1]
 
 
 def test_bakim_gostergeleri_durumlara_ayrilir(tmp_path):

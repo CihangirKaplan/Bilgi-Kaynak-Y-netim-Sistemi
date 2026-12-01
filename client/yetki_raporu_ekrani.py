@@ -15,8 +15,8 @@ class YetkiRaporuEkrani(RaporSayfasiTaban):
     DOSYA_ONEKI = "yetki_raporu"
     DONEM_VAR = False
     ROZET_ACIKLAMASI = (
-        "Burada kullanıcıların rollerine, son girişlerine ve rol-izin dağılımına bakarsınız; değişiklik yapılmaz.\n"
-        "Rol ve izinleri değiştirmek için Rol & İzin Yönetimi, kullanıcılar için Kullanıcı & Personel sayfasını kullanın."
+        "Kullanıcıların rollerine, son girişlerine ve rol izinlerine buradan bakarsınız; değişiklik yapılmaz.\n"
+        "Değişiklik için Rol & İzin Yönetimi ya da Kullanıcı & Personel sayfasını kullanın."
     )
     KARTLAR = [
         ("kullanici", "Kullanıcı", RaporSayfasiTaban.NAVY),
@@ -84,7 +84,7 @@ class YetkiRaporuEkrani(RaporSayfasiTaban):
             for k in veri.get("kullanicilar", [])
         ])
         self.doldur("rol", [[r["rol_adi"], f"{r['aktif_kullanici_sayisi']} / {r['kullanici_sayisi']}", r["izin_sayisi"]] for r in veri.get("roller", [])])
-        self.durum_etiketi.setText("Parola ve parola özeti raporda yer almaz. Kullanıcı sütunu: aktif / toplam. Rol-izin matrisi Excel çıktısındadır.")
+        self.durum_etiketi.setText("Parola bilgisi raporda yer almaz. Kullanıcı sütunu: aktif / toplam. Rol-izin tablosu Excel dosyasındadır.")
 
     def excel_yaz(self, veri, filtre, dosya_yolu):
         ozet = veri.get("ozet", {})
@@ -92,15 +92,15 @@ class YetkiRaporuEkrani(RaporSayfasiTaban):
         roller = matris["roller"]
         excel_olustur(
             dosya_yolu, "YETKİ RAPORU",
-            "Bu rapor, sistemdeki kullanıcıları, rollerini ve rollere tanımlı izinleri listeler. Parola ve parola özeti raporda yer almaz.",
+            "Kullanıcıları, rollerini ve rollerin izinlerini gösterir. Parola bilgisi raporda yer almaz.",
             filtre,
             [
-                ("Kullanıcı", ozet.get("kullanici_sayisi", 0), "Süzgeçle listelenen kullanıcı sayısı."),
+                ("Kullanıcı", ozet.get("kullanici_sayisi", 0), "Listedeki kullanıcı sayısı."),
                 ("Aktif / pasif", f"{ozet.get('aktif_kullanici', 0)} / {ozet.get('pasif_kullanici', 0)}", "Hesap durumu."),
-                ("Kilitli hesap", ozet.get("kilitli_kullanici", 0), "Hatalı giriş nedeniyle şu an geçici olarak kilitli hesaplar."),
+                ("Kilitli hesap", ozet.get("kilitli_kullanici", 0), "Hatalı giriş yüzünden şu an kilitli hesaplar."),
                 ("Hiç giriş yapmamış", ozet.get("hic_giris_yapmamis", 0), "Aktif ama hiç giriş kaydı olmayan hesaplar."),
-                ("Geçici parolalı", ozet.get("gecici_parolali", 0), "İlk girişte parolasını değiştirmesi beklenen hesaplar."),
-                ("Başarısız giriş (son 30 gün)", ozet.get("son_30_gun_basarisiz_giris", 0), "Tüm sistemdeki başarısız giriş denemeleri."),
+                ("Geçici parolalı", ozet.get("gecici_parolali", 0), "İlk girişte parolasını değiştirmesi gereken hesaplar."),
+                ("Başarısız giriş (son 30 gün)", ozet.get("son_30_gun_basarisiz_giris", 0), "Sistemdeki tüm başarısız giriş denemeleri."),
                 ("Rol / izin sayısı", f"{ozet.get('rol_sayisi', 0)} / {ozet.get('izin_sayisi', 0)}", "Tanımlı rol ve izin sayısı."),
             ],
             [
@@ -109,10 +109,10 @@ class YetkiRaporuEkrani(RaporSayfasiTaban):
                  [[k["kullanici_adi"], k["rol_adi"], "Aktif" if k["aktif_mi"] else "Pasif", k["personel_kodu"], _tarih_degeri(k["son_giris"]),
                    k["basarisiz_giris_sayisi"], "Evet" if k["kilitli_mi"] else "Hayır", "Evet" if k["gecici_parola_mi"] else "Hayır"]
                   for k in veri.get("kullanicilar", [])],
-                 "Her kullanıcının rolü, durumu, son giriş zamanı ve güvenlik göstergeleri."),
+                 "Kullanıcıların rolü, durumu ve son girişi."),
                 ("Roller", [("Rol", None), ("Kullanıcı", None), ("Aktif Kullanıcı", None), ("İzin Sayısı", None)],
                  [[r["rol_adi"], r["kullanici_sayisi"], r["aktif_kullanici_sayisi"], r["izin_sayisi"]] for r in veri.get("roller", [])],
-                 "Her rolün kullanıcı sayısı ve sahip olduğu izin sayısı."),
+                 "Her rolün kullanıcı ve izin sayısı."),
                 ("Rol-İzin Matrisi", [("İzin", None), ("Açıklama", None)] + [(r, None) for r in roller],
                  [[i["izin_adi"], i["aciklama"]] + ["Evet" if i["roller"].get(r) else "—" for r in roller] for i in matris["izinler"]],
                  "Hangi rolün hangi izne sahip olduğu."),

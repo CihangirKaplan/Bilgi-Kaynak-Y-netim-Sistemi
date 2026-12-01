@@ -32,10 +32,10 @@ sunucu da aynı izni her istekte ayrıca denetler (menüyü atlayarak doğrudan 
 
 ## 2. Ortak özellikler
 
-- **Süzgeçler kendiliğinden uygulanır.** Dönem, cihaz, oda gibi bir kutu değişince rapor yeniden yüklenir; ayrı bir "Getir" düğmesi yoktur.
+- **Seçimler kendiliğinden uygulanır.** Dönem, cihaz, oda gibi bir kutu değişince rapor yeniden yüklenir; ayrı bir "Getir" düğmesi yoktur.
 - **Dönem seçenekleri** rapora göre değişir (örn. Bu Ay, Geçen Ay, Son 3 Ay, Bu Yıl, Geçen Yıl, Tarih Aralığı). Yeni raporlarda ve Yönetim
   Raporları'nda tek seferde **en fazla 366 gün** seçilebilir. Ters tarih aralığı ve fazla uzun aralık uyarıyla reddedilir.
-- **Excel çıktısı:** her raporun Excel dosyası bir **Özet** sayfasıyla başlar (rapor bilgileri, süzgeçler, genel özet ve "sayfa rehberi") ve ardından
+- **Excel çıktısı:** her raporun Excel dosyası bir **Özet** sayfasıyla başlar (rapor bilgileri, seçimler, genel özet ve "sayfalar") ve ardından
   tablo sayfalarını içerir. Metin hücreleri formül olarak yorumlanmaz (formül enjeksiyonuna karşı korumalıdır). Excel açıkken aynı adlı dosyaya
   kaydedilirse kullanıcıya anlaşılır bir uyarı gösterilir.
 - **Süzgece uygun veri:** ekrandaki sayılar ile Excel'deki sayılar aynı sunucu verisinden gelir.
@@ -44,79 +44,79 @@ sunucu da aynı izni her istekte ayrıca denetler (menüyü atlayarak doğrudan 
 ## 3. Raporların ayrıntısı
 
 ### 3.1 Randevu Raporları
-- **Ne gösterir:** seçilen dönemde (randevunun başlangıç günü) durum sayıları (planlı, tamamlanan, gelmedi, iptal), psikolog bazlı döküm, iptal nedenleri,
+- **Ne gösterir:** seçilen dönemde (randevunun başlangıç günü) durum sayıları (planlı, tamamlanan, gelmedi, iptal), psikologlara göre döküm, iptal nedenleri,
   görüşme tipi, terapi türü ve yaş grubu dağılımı.
-- **Süzgeçler:** dönem (Tümü dahil), psikolog, oda. Psikolog rolündeki kullanıcı yalnızca kendi randevularını raporlar (sunucu uygular).
-- **Excel sayfaları:** Özet, Psikolog Bazlı, Dağılımlar, Randevu Detayı.
+- **Seçenekler:** dönem (Tümü dahil), psikolog, oda. Psikolog rolündeki kullanıcı yalnızca kendi randevularını raporlar (sunucu uygular).
+- **Excel sayfaları:** Özet, Psikologlara Göre, Dağılımlar, Randevu Detayı.
 - **Veri kaynağı:** `randevular`, `danisan_kodlari`, `odalar`.
 - **Tanımlar:** bölüm 4.1.
 
 ### 3.2 Oda Kullanım Raporu
-- **Ne gösterir:** oda bazlı randevu, cihaz rezervasyonu ve oda etkinliği saatleri; toplam saat; mesai doluluk oranı; hiç kullanılmayan odalar;
+- **Ne gösterir:** odalara göre randevu, cihaz rezervasyonu ve oda etkinliği saatleri; toplam saat; mesai doluluk oranı; hiç kullanılmayan odalar;
   haftanın günlerine göre dağılım.
-- **Süzgeçler:** dönem, oda.
-- **Excel sayfaları:** Özet, Oda Bazlı, Gün Dağılımı, Kullanım Kayıtları (danışan bilgisi içermez).
+- **Seçenekler:** dönem, oda.
+- **Excel sayfaları:** Özet, Odalara Göre, Gün Dağılımı, Kullanım Kayıtları (danışan bilgisi içermez).
 - **Veri kaynağı:** `randevular`, `cihaz_rezervasyonlari` (odası seçilenler), `oda_etkinlikleri`, `odalar`.
 - **Tanımlar:** bölüm 4.2.
 
 ### 3.3 Puan Raporu
 - **Ne gösterir:** öğrencilerin seçilen dönemdeki toplam faaliyet puanına göre sıralaması.
-- **Süzgeçler:** dönem, öğrenci türü, öğrenci durumu, "puanı olmayanları göster".
+- **Seçenekler:** dönem, öğrenci türü, öğrenci durumu, "puanı olmayanları göster".
 - **Excel sayfaları:** Özet, Puan Sıralaması, Faaliyet Dağılımı, Faaliyet Detayı.
 - **Veri kaynağı:** `ogrenciler`, `ogrenci_faaliyet_takip`, `faaliyetler`.
 
 ### 3.4 Öğrenci Raporu
 - **Ne gösterir:** öğrenci mevcudu (aktif/pasif), öğrenci türüne ve bölüme göre dağılım, son 30 günde yeni kayıtlar, **Gönüllü öğrenci kayıt saklama süresi**
   (süresi dolmuş, ertelenen, 12 ay içinde dolacak) ve son 90 günde faaliyeti olmayan aktif öğrenciler.
-- **Süzgeçler:** öğrenci türü, durum. Dönemsizdir; güncel durumu gösterir.
+- **Seçenekler:** öğrenci türü, durum. Dönemsizdir; güncel durumu gösterir.
 - **Excel sayfaları:** Özet, Öğrenci Listesi, Tür Dağılımı, Bölüm Dağılımı, Saklama Süresi.
 - **Not:** rapor kayıt saklama süresini yalnızca listeler; kayıtları silmez. Silme işlemi ayrı ve onaylı bir süreçtir (bkz. 6).
 
 ### 3.5 Faaliyet Raporu
 - **Ne gösterir:** dönemdeki faaliyet kayıtları: faaliyet türü, birim ve öğrenci türüne göre dağılım; kayıt sayısı, faaliyet miktarı ve toplam puan.
-- **Süzgeçler:** dönem (faaliyet tarihi), faaliyet türü.
+- **Seçenekler:** dönem (faaliyet tarihi), faaliyet türü.
 - **Excel sayfaları:** Özet, Faaliyet Türü, Birim, Öğrenci Türü, Faaliyet Detayı.
 
 ### 3.6 Danışma Masası Raporları
-- **Ne gösterir:** danışma masası görevleri: toplam, devam eden, tamamlanan, onay bekleyen ve onaylanan görev sayıları ile çalışma süreleri; öğrenci bazlı özet.
-- **Süzgeçler:** dönem (Tümü, Bugün, Bu Hafta, Geçen Hafta, Tarih Aralığı), öğrenci.
-- **Excel sayfaları:** Özet, Görev Kayıtları, Öğrenci Bazlı.
+- **Ne gösterir:** danışma masası görevleri: toplam, devam eden, tamamlanan, onay bekleyen ve onaylanan görev sayıları ile çalışma süreleri; öğrencilere göre özet.
+- **Seçenekler:** dönem (Tümü, Bugün, Bu Hafta, Geçen Hafta, Tarih Aralığı), öğrenci.
+- **Excel sayfaları:** Özet, Görev Kayıtları, Öğrencilere Göre.
 
 ### 3.7 Cihaz Raporları
 - **Ne gösterir:** bakım, kalibrasyon ve arıza kayıtları; cihazların güncel durumu; kalibrasyon geçerliliği ve planlı bakım tarihi.
-- **Süzgeçler:** dönem (Tümü, Bugün, Bu Hafta, Bu Ay, Tarih Aralığı), cihaz.
+- **Seçenekler:** dönem (Tümü, Bugün, Bu Hafta, Bu Ay, Tarih Aralığı), cihaz.
 - **Excel sayfaları:** Özet, Durum Raporu, Cihaz Özeti, Bakım Geçmişi, Kalibrasyon, Arızalar.
 
 ### 3.8 Cihaz Rezervasyon Raporu
-- **Ne gösterir:** cihaz, proje türü ve bölüm bazlı rezervasyon sayısı ve planlanan kullanım saati; iptaller ayrıca; hiç kullanılmayan cihazlar.
-- **Süzgeçler:** dönem, cihaz.
-- **Excel sayfaları:** Özet, Cihaz Bazlı, Proje Türü, Bölüm, Rezervasyon Detayı.
+- **Ne gösterir:** cihaza, proje türüne ve bölüme göre rezervasyon sayısı ve planlanan kullanım saati; iptaller ayrıca; hiç kullanılmayan cihazlar.
+- **Seçenekler:** dönem, cihaz.
+- **Excel sayfaları:** Özet, Cihazlara Göre, Proje Türü, Bölüm, Rezervasyon Detayı.
 - **Tanımlar:** bölüm 4.2.
 
 ### 3.9 Geciken Bakım Planı Raporu
 - **Ne gösterir:** bugünkü durumda geciken ve yaklaşan bakım/kalibrasyon planları, her planın son yapılan bakım/kalibrasyon tarihi, cihaz ve plan türüne göre
   özet, **aktif planı olmayan cihazlar**.
-- **Süzgeçler:** cihaz, plan türü (bakım/kalibrasyon), durum (gecikmiş, yaklaşıyor, planlı, pasif).
-- **Excel sayfaları:** Özet, Geciken Planlar, Yaklaşan Planlar, Tüm Planlar, Cihaz Bazlı, Planı Olmayan Cihazlar.
+- **Seçenekler:** cihaz, plan türü (bakım/kalibrasyon), durum (gecikmiş, yaklaşıyor, planlı, pasif).
+- **Excel sayfaları:** Özet, Geciken Planlar, Yaklaşan Planlar, Tüm Planlar, Cihazlara Göre, Planı Olmayan Cihazlar.
 - **Tanımlar:** bölüm 4.4.
 
 ### 3.10 Yetki Raporu
 - **Ne gösterir:** kullanıcılar, rolleri, son giriş zamanları, kilitli hesaplar, hiç giriş yapmamış aktif hesaplar, geçici parolalı hesaplar, son 30 gündeki
   başarısız giriş sayısı ve rollere göre izin sayıları.
-- **Süzgeçler:** rol, durum (aktif/pasif). Dönemsizdir.
+- **Seçenekler:** rol, durum (aktif/pasif). Dönemsizdir.
 - **Excel sayfaları:** Özet, Kullanıcılar, Roller, **Rol-İzin Matrisi** (hangi rol hangi izne sahip).
 - **Not:** parola ve parola özeti raporlarda hiçbir yerde yer almaz.
 
 ### 3.11 Audit Kayıtları
 - **Ne gösterir:** sistemde yapılan işlemlerin değiştirilemez izi: giriş, başarısız giriş, oluşturma, güncelleme, silme, iptal, rol değişikliği vb.
   Silme kayıtlarında **silinen verinin içeriği** de saklanır ("Silinen Veri").
-- **Süzgeçler:** kullanıcı, işlem türü, dönem. **Excel'e aktar:** süzgece uyan kayıtlar, en çok 20.000 kayıt.
+- **Seçenekler:** kullanıcı, işlem türü, dönem. **Excel'e aktar:** seçime uyan kayıtlar, en çok 20.000 kayıt.
 - **Excel sayfaları:** Özet, Denetim Kayıtları, Silmeler.
 
 ### 3.12 Yönetim Raporları ve İstatistikler
 Merkez yöneticisi için dönemsel özet panelidir. Seçilen dönem, aynı uzunluktaki önceki dönemle karşılaştırılır. **PDF** olarak kaydedilebilir.
 
-Üstteki süzgeç kartında hangi iki dönemin (seçilen ve önceki) karşılaştırıldığı tarihleriyle yazılıdır; başlangıç/bitiş tarihleri yalnızca "Tarih Aralığı" seçilince görünür. Genel Bakış'ta dört özet kart (her birinde önceki döneme göre değişim), işlem sayıları listesi ve karşılaştırma grafiği, öğrenci özeti ve faaliyet puanı grafiği (Pasta/Sütun) ile altta ayrıntı tabloları yer alır. Grafiklerin türü, grafiğin köşesindeki düğmelerle değiştirilebilir.
+Üstteki seçim kartında hangi iki dönemin (seçilen ve önceki) karşılaştırıldığı tarihleriyle yazılıdır; başlangıç/bitiş tarihleri yalnızca "Tarih Aralığı" seçilince görünür. Genel Bakış'ta dört özet kart (her birinde önceki döneme göre değişim), işlem sayıları listesi ve karşılaştırma grafiği, öğrenci özeti ve faaliyet puanı grafiği (Pasta/Sütun) ile altta ayrıntı tabloları yer alır. Grafiklerin türü, grafiğin köşesindeki düğmelerle değiştirilebilir.
 
 | Görünüm | İçerik |
 |---|---|
@@ -219,7 +219,7 @@ Aynı bilgi farklı raporlarda farklı sayı vermemelidir. Aşağıdaki eşleşm
 - Mesai doluluk oranı **hafta içi günlük 8 saat** varsayımına dayanır (merkezin kararıdır, kodda sabit değerdir: `GUNLUK_MESAI_SAATI`). Psikolog randevuları ise 09:00-15:00 arasında saat başı, 1 saatliktir.
 - **PDF** çıktısı yalnızca Yönetim Raporları'ndadır; diğer raporlar Excel olarak alınır.
 - Excel detay sayfaları kayıt sayısıyla sınırlıdır (rezervasyon ve faaliyet detayı en çok 5.000 kayıt, audit en çok 20.000 kayıt).
-- **Danışan bazlı devam raporu yoktur.** Danışan tarafı gizlilik açısından hassas olduğundan, ihtiyaç doğarsa yalnızca toplam sayılarla ve küçük gruplarda gizleme kuralıyla
+- **Danışana göre devam raporu yoktur.** Danışan tarafı gizlilik açısından hassas olduğundan, ihtiyaç doğarsa yalnızca toplam sayılarla ve küçük gruplarda gizleme kuralıyla
   eklenmesi önerilir.
 - Randevu Raporları, takvimi görebilen her role açıktır (Danışma öğrencisi ve Proje asistanı dahil). Psikolog dışındaki roller tüm randevuların toplamını görür.
   Bu davranış mevcut izin tanımından gelir; kısıtlanması isteniyorsa izin tanımı değiştirilmelidir.

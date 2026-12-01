@@ -171,7 +171,7 @@ def bakim_uyari_tablosu(veri):
     ozet = veri["ozet"]
     return (baslik, ["Gösterge", "Sayı"], [
         ("Geciken plan", ozet["geciken_plan"]),
-        ("Yaklaşan plan (uyarı süresinde)", ozet["yaklasan_plan"]),
+        ("Zamanı yaklaşan plan", ozet["yaklasan_plan"]),
         ("Planı olmayan cihaz", ozet["plani_olmayan_cihaz"]),
     ])
 
@@ -212,7 +212,7 @@ def oda_gorunumu(veri):
          f"Hafta içi {varsayim.get('is_gunu_sayisi', 0)} gün × {varsayim.get('gunluk_mesai_saati', 8)} saat"),
     ]
     tablolar = [
-        ("Oda Bazlı Kullanım", ["Oda", "Randevu (sa)", "Cihaz Rez. (sa)", "Etkinlik (sa)", "Toplam (sa)", "Doluluk"], [
+        ("Odalara Göre Kullanım", ["Oda", "Randevu (sa)", "Cihaz Rez. (sa)", "Etkinlik (sa)", "Toplam (sa)", "Doluluk"], [
             (o["oda_adi"] + ("" if o["aktif_mi"] else " (pasif)"), sayi_metni(o["randevu_saati"]), sayi_metni(o["cihaz_rezervasyon_saati"]),
              sayi_metni(o["etkinlik_saati"]), sayi_metni(o["toplam_saat"]), yuzde_metni(o.get("mesai_doluluk_orani")))
             for o in odalar[:8]
@@ -226,9 +226,9 @@ def oda_gorunumu(veri):
         ("Hiç Kullanılmayan Odalar", ["Oda"], [(o["oda_adi"],) for o in odalar if o["aktif_mi"] and o["toplam_saat"] == 0]
          or [("Dönemde boş kalan aktif oda yok.",)]),
         ("Önemli Açıklamalar", ["Bilgi"], [
-            ("Saatler planlanan süreyi gösterir (iptaller hariç).",),
-            ("Gerçekleşen kullanım süresi ayrıca ölçülmez.",),
-            (f"Doluluk: hafta içi günlük {varsayim.get('gunluk_mesai_saati', 8)} saat varsayımıyla.",),
+            ("Saatler planlanan süredir (iptaller hariç).",),
+            ("Gerçekte ne kadar kullanıldığı ölçülmez.",),
+            (f"Doluluk, hafta içi günde {varsayim.get('gunluk_mesai_saati', 8)} saat mesai üzerinden hesaplanır.",),
         ]),
     ]
     return kartlar, tablolar
@@ -243,11 +243,11 @@ def cihaz_gorunumu(veri):
         ("Rezervasyon", ozet["rezervasyon_sayisi"],
          f"Ortalama süre: {sayi_metni(ozet['ortalama_sure_saat'])} saat" if ozet.get("ortalama_sure_saat") is not None else ""),
         ("Toplam Kullanım (saat)", sayi_metni(ozet["toplam_saat"]), f"{ozet['kullanilan_cihaz_sayisi']} cihaz kullanıldı"),
-        ("İptal Edilen", ozet["iptal_edilen_rezervasyon"], "Kullanım saatine dahil değil"),
+        ("İptal Edilen", ozet["iptal_edilen_rezervasyon"], "Kullanım saatine katılmaz"),
         ("Hiç Kullanılmayan Cihaz", ozet["kullanilmayan_cihaz_sayisi"], "Dönemde hiç rezerve edilmedi"),
     ]
     tablolar = [
-        ("Cihaz Bazlı Kullanım", ["Cihaz", "Rezervasyon", "Saat", "İptal"], [
+        ("Cihazlara Göre Kullanım", ["Cihaz", "Rezervasyon", "Saat", "İptal"], [
             (f"{c['envanter_kodu']} - {c['cihaz_adi']}", c["rezervasyon_sayisi"], sayi_metni(c["rezervasyon_saati"]), c["iptal_edilen_rezervasyon"])
             for c in cihazlar[:8]
         ]),
@@ -256,9 +256,9 @@ def cihaz_gorunumu(veri):
         ("Hiç Kullanılmayan Cihazlar", ["Cihaz"], [(f"{c['envanter_kodu']} - {c['cihaz_adi']}",) for c in cihazlar if c["rezervasyon_sayisi"] == 0]
          or [("Dönemde boş kalan cihaz yok.",)]),
         ("Önemli Açıklamalar", ["Bilgi"], [
-            ("Saatler planlanan süreyi gösterir (iptaller hariç).",),
-            ("Gerçekleşen kullanım süresi ayrıca ölçülmez.",),
-            ("Rezervasyon, tamamlanmış deney demek değildir.",),
+            ("Saatler planlanan süredir (iptaller hariç).",),
+            ("Gerçekte ne kadar kullanıldığı ölçülmez.",),
+            ("Rezervasyon, deneyin yapıldığı anlamına gelmez.",),
         ]),
     ]
     return kartlar, tablolar
@@ -292,9 +292,9 @@ def yetki_gorunumu(veri):
         ("Son Girişler", ["Kullanıcı", "Son Giriş"], [(k["kullanici_adi"], k["son_giris"].replace("T", " ")[:16]) for k in son_girisler]
          or [("Giriş kaydı yok.", "")]),
         ("Önemli Açıklamalar", ["Bilgi"], [
-            ("Parola ve parola özeti raporda yer almaz.",),
-            ("Rol-izin matrisi Yetki Raporu sayfasının Excel çıktısındadır.",),
-            ("Yetkiler dönemden bağımsız, güncel durumdur.",),
+            ("Parola bilgisi raporda yer almaz.",),
+            ("Rol-izin tablosu, Yetki Raporu sayfasının Excel dosyasındadır.",),
+            ("Yetkiler seçilen tarihlerden etkilenmez; güncel durumu gösterir.",),
         ]),
     ]
     return kartlar, tablolar
@@ -320,9 +320,9 @@ def ogrenci_mevcut_gorunumu(veri):
         ("Faaliyetsiz Aktif Öğrenciler", ["Öğrenci", "Son Faaliyet"],
          [(o["ad_soyad"], (o["son_faaliyet_tarihi"] or "Hiç yok")) for o in faaliyetsiz[:8]] or [("Faaliyetsiz aktif öğrenci yok.", "")]),
         ("Önemli Açıklamalar", ["Bilgi"], [
-            ("Telefon raporda yer almaz.",),
-            (f"Saklama süresi: Gönüllü öğrenciler, pasife alındıktan {kural.get('saklama_yil', 2)} yıl (ertelenebilir).",),
-            ("Öğrenci mevcudu dönemden bağımsız, güncel durumdur.",),
+            ("Telefon numarası raporda yer almaz.",),
+            (f"Saklama süresi: gönüllü öğrenciler için pasife alındıktan {kural.get('saklama_yil', 2)} yıl sonra dolar, uzatılabilir.",),
+            ("Öğrenci sayıları seçilen tarihlerden etkilenmez; güncel durumu gösterir.",),
         ]),
     ]
     return kartlar, tablolar
@@ -352,7 +352,7 @@ def faaliyet_gorunumu(veri):
             ("Faaliyet yapan öğrenci", ozet["faaliyet_yapan_ogrenci"]),
         ]),
         ("Önemli Açıklamalar", ["Bilgi"], [
-            ("Puan = adet × kaydın girildiği andaki faaliyet puanı.",),
+            ("Puan = adet × faaliyet puanı.",),
             ("Sayılar Faaliyet Raporu sayfasıyla aynıdır.",),
         ]),
     ]
@@ -369,7 +369,7 @@ def bakim_gecikme_gorunumu(veri):
     kartlar = [
         ("Geciken Plan", ozet["geciken_plan"],
          f"Aktif planların {yuzde_metni(ozet['gecikme_orani'])}'i" if ozet.get("gecikme_orani") is not None else "Aktif plan yok"),
-        ("Yaklaşan Plan", ozet["yaklasan_plan"], "Uyarı süresi içinde"),
+        ("Yaklaşan Plan", ozet["yaklasan_plan"], "Zamanı yaklaşan"),
         ("Ortalama Gecikme (gün)", sayi_metni(ort) if ort is not None else "—",
          f"En çok geciken: {ozet['en_cok_gecikme_gun']} gün" if ozet.get("en_cok_gecikme_gun") is not None else "Geciken plan yok"),
         ("Planı Olmayan Cihaz", ozet["plani_olmayan_cihaz"], "Aktif planı yok"),
@@ -379,13 +379,13 @@ def bakim_gecikme_gorunumu(veri):
          [(cihaz(p), p["gorev_turu"], p["gecikme_gun"]) for p in veri["geciken"][:8]] or [("Geciken plan yok.", "", "")]),
         ("Yaklaşan Planlar", ["Cihaz", "Plan", "Kalan (gün)"],
          [(cihaz(p), p["gorev_turu"], p["kalan_gun"]) for p in veri["yaklasan"][:8]] or [("Yaklaşan plan yok.", "", "")]),
-        ("Cihaz Bazlı", ["Cihaz", "Geciken", "Yaklaşan"], [(c["cihaz"], c["geciken"], c["yaklasan"]) for c in veri["cihaz_ozeti"][:8]]),
+        ("Cihazlara Göre", ["Cihaz", "Geciken", "Yaklaşan"], [(c["cihaz"], c["geciken"], c["yaklasan"]) for c in veri["cihaz_ozeti"][:8]]),
         ("Planı Olmayan Cihazlar", ["Cihaz"], [(f"{c['envanter_kodu']} - {c['cihaz_adi']}",) for c in veri["planisiz_cihazlar"][:8]]
          or [("Tüm cihazların planı var.",)]),
         ("Önemli Açıklamalar", ["Bilgi"], [
-            ("Gecikmiş: sonraki görev tarihi geçmiş aktif plan.",),
+            ("Gecikmiş: zamanı geçmiş aktif plan.",),
             ("Pasif planlar gecikmiş sayılmaz.",),
-            ("Rapor bugünkü durumdur, dönemden bağımsızdır.",),
+            ("Rapor bugünkü durumu gösterir; seçilen tarihlerden etkilenmez.",),
         ]),
     ]
     return kartlar, tablolar
@@ -1408,7 +1408,7 @@ class YonetimRaporlariEkrani(QWidget):
                      (ad, oo[kod], ore[kod], degisim_metni(oo[kod], ore[kod])) for ad, kod in alanlar
                  ]),
                 ("Önemli Açıklamalar", ["Bilgi"], [
-                    ("Puan = adet × kaydın girildiği andaki faaliyet puanı.",),
+                    ("Puan = adet × faaliyet puanı.",),
                     ("Öğrenci mevcudu günceldir; diğer sayılar seçilen döneme aittir.",),
                 ]),
                 ("Katılım", ["Gösterge", "Değer"], [

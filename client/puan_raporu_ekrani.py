@@ -174,7 +174,7 @@ class PuanRaporuEkrani(QWidget):
         self.arama = QLineEdit()
         self.arama.setPlaceholderText("🔎  Öğrenci adı ya da numarası ara…")
         self.arama.setClearButtonEnabled(True)
-        self.arama.setToolTip("Yalnızca ekrandaki listeyi süzer; sıralama değişmez. Excel her zaman raporun tamamını içerir.")
+        self.arama.setToolTip("Yalnızca ekrandaki listede arar; sıralama değişmez. Excel dosyası her zaman raporun tamamını içerir.")
         satir2.addWidget(self.arama, 1)
 
         self.yenile_btn = QPushButton("↻ Raporu Getir")

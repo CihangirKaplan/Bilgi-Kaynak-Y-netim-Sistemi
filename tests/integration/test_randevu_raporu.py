@@ -189,10 +189,10 @@ def test_excel_dort_sayfa_ve_icerik(tmp_path):
     yol = tmp_path / "rapor.xlsx"
     excel_dosyasi_olustur(veri, [("Dönem", "01.11.2026 - 30.11.2026"), ("Psikolog", "Tümü"), ("Oda", "Tümü")], str(yol))
     kitap = load_workbook(yol)
-    assert kitap.sheetnames == ["Özet", "Psikolog Bazlı", "Dağılımlar", "Randevu Detayı"]
+    assert kitap.sheetnames == ["Özet", "Psikologlara Göre", "Dağılımlar", "Randevu Detayı"]
     ozet = {r[0].value: r[1].value for r in kitap["Özet"].iter_rows() if r[0].value}
     assert ozet["Toplam randevu"] == 9 and ozet["Tamamlanan"] == 3 and ozet["Tamamlanma oranı"] == 0.75
-    psikolog = [[h.value for h in r] for r in kitap["Psikolog Bazlı"].iter_rows(min_row=2)]
+    psikolog = [[h.value for h in r] for r in kitap["Psikologlara Göre"].iter_rows(min_row=2)]
     assert psikolog[0][:2] == ["Ayşe", 7] and psikolog[1][:2] == ["Fatma", 2]
     dagilim = [[h.value for h in r] for r in kitap["Dağılımlar"].iter_rows(min_row=2)]
     assert ["İptal nedeni (iptal edilenler)", "Danışan talebi", 2, 0.5] in dagilim

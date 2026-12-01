@@ -95,42 +95,41 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti):
     satir += 1
     alt = sayfa.cell(
         row=satir, column=1,
-        value="Bu rapor, öğrencilerin sisteme girilmiş faaliyet kayıtlarından oluşturulmuştur. Öğrenciler toplam puana göre "
-              "en yüksekten en düşüğe sıralanır. Kayıt kayıt ayrıntı için 'Faaliyet Detayı' sayfasına bakın.",
+        value="Öğrencilerin faaliyet puanları, en yüksekten en düşüğe. Ayrıntı için 'Faaliyet Detayı' sayfasına bakın.",
     )
     alt.font = ACIKLAMA_FONT
     satir += 1
 
     # ---- Rapor bilgileri ----
     bolum("RAPOR BİLGİLERİ")
-    yaz("Rapor Tarihi", datetime.now(), "Raporun oluşturulduğu an.", TARIH_SAAT_BICIMI, kalin=True)
+    yaz("Rapor Tarihi", datetime.now(), "Raporun alındığı zaman.", TARIH_SAAT_BICIMI, kalin=True)
     aciklamalar = {
-        "Dönem": lambda d: ("Tarih sınırı uygulanmadı; kayıtlı tüm faaliyetler rapora dahil." if d == "Tümü"
-                            else "Faaliyet tarihi bu aralıkta olan kayıtlar rapora dahil edildi."),
-        "Öğrenci Türü": lambda d: ("Tüm öğrenci türleri rapora dahil." if d == "Tümü"
-                                   else "Rapor yalnızca bu türdeki öğrencilere aittir."),
-        "Öğrenci Durumu": lambda d: ("Aktif ve pasif tüm öğrenciler rapora dahil." if d == "Tümü"
-                                     else "Rapor yalnızca bu durumdaki öğrencilere aittir."),
-        "Puanı Olmayanlar": lambda d: ("Dönemde hiç faaliyeti olmayan öğrenciler de listelenir (sırasız)."
-                                       if d == "Gösterilir" else "Dönemde faaliyeti olmayan öğrenciler listelenmedi."),
+        "Dönem": lambda d: ("Tarih seçilmedi; tüm faaliyetler yer alıyor." if d == "Tümü"
+                            else "Bu tarihler arasındaki faaliyetler yer alıyor."),
+        "Öğrenci Türü": lambda d: ("Tüm öğrenci türleri yer alıyor." if d == "Tümü"
+                                   else "Yalnızca bu türdeki öğrenciler."),
+        "Öğrenci Durumu": lambda d: ("Aktif ve pasif tüm öğrenciler yer alıyor." if d == "Tümü"
+                                     else "Yalnızca bu durumdaki öğrenciler."),
+        "Puanı Olmayanlar": lambda d: ("Dönemde faaliyeti olmayan öğrenciler de listede (sırasız)."
+                                       if d == "Gösterilir" else "Dönemde faaliyeti olmayan öğrenciler listede yok."),
     }
     for ad, deger in filtre_ozeti:
         yaz(ad, deger, aciklamalar[ad](deger) if ad in aciklamalar else None, kalin=True)
 
     # ---- Genel özet ----
     bolum("GENEL ÖZET")
-    yaz("Listelenen öğrenci", ozet.get("ogrenci_sayisi", len(ogrenciler)), "Bu raporda yer alan öğrenci sayısı.", kalin=True)
-    yaz("Puanı olan öğrenci", ozet.get("puanli_ogrenci_sayisi", 0), "Dönemde en az bir puanlı faaliyeti olanlar.", kalin=True)
-    yaz("Faaliyet kaydı", ozet.get("faaliyet_kaydi_sayisi", 0), "Dönemde girilen toplam faaliyet kaydı.", kalin=True)
-    yaz("Toplam puan", _sayi(ozet.get("toplam_puan", 0)), "Listelenen tüm öğrencilerin puanlarının toplamı.", kalin=True)
-    yaz("Ortalama puan", _sayi(ozet.get("ortalama_puan", 0)), "Puanı olan öğrencilerin ortalaması (puansızlar hesaba katılmaz).",
+    yaz("Listelenen öğrenci", ozet.get("ogrenci_sayisi", len(ogrenciler)), "Listedeki öğrenci sayısı.", kalin=True)
+    yaz("Puanı olan öğrenci", ozet.get("puanli_ogrenci_sayisi", 0), "Dönemde puan alan öğrenciler.", kalin=True)
+    yaz("Faaliyet kaydı", ozet.get("faaliyet_kaydi_sayisi", 0), "Dönemde girilen faaliyet kaydı sayısı.", kalin=True)
+    yaz("Toplam puan", _sayi(ozet.get("toplam_puan", 0)), "Tüm öğrencilerin puan toplamı.", kalin=True)
+    yaz("Ortalama puan", _sayi(ozet.get("ortalama_puan", 0)), "Puan alan öğrencilerin ortalaması.",
         kalin=True)
     yaz("En yüksek puan", _sayi(ozet.get("en_yuksek_puan", 0)),
         ", ".join(ozet.get("en_yuksek_ogrenciler", [])) or "Puanı olan öğrenci yok.", kalin=True)
 
     # ---- İlk üç ----
     ilk_uc = [o for o in ogrenciler if o.get("sira") is not None and o["sira"] <= 3]
-    bolum("İLK ÜÇ (eşit puanlılar aynı sırayı paylaşır)")
+    bolum("İLK ÜÇ (eşit puanlılar aynı sırada)")
     if ilk_uc:
         for o in ilk_uc:
             yaz(f"{o['sira']}. sıra", _sayi(o["toplam_puan"]),
@@ -142,26 +141,26 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti):
     # ---- Pasif öğrenciler ----
     pasifler = [o for o in ogrenciler if o.get("aktif_mi") is False]
     bolum("ÖĞRENCİ DURUMU")
-    yaz("Aktif öğrenci", sum(1 for o in ogrenciler if o.get("aktif_mi")), "Raporda yer alan ve hesabı aktif olan öğrenciler.",
+    yaz("Aktif öğrenci", sum(1 for o in ogrenciler if o.get("aktif_mi")), "Aktif öğrenci sayısı.",
         kalin=True)
     yaz("Pasif öğrenci", len(pasifler),
         ", ".join(f"{o['ad_soyad']} ({o['ogrenci_numarasi']})" for o in pasifler) or "Raporda pasif öğrenci yok.", kalin=True)
-    yaz("Not", None, "Pasif öğrencilerin geçmiş puanları silinmez; sıralamada 'Pasif' olarak işaretlenerek yer alır.")
+    yaz("Not", None, "Pasif öğrencilerin puanları silinmez; sıralamada 'Pasif' diye işaretlenir.")
 
     # ---- Puan nasıl hesaplanır ----
     bolum("PUAN NASIL HESAPLANIR")
     yaz("Formül", "Miktar × Faaliyet puanı",
-        "Her kayıt, girildiği andaki faaliyet puanıyla hesaplanır; sonradan değişen faaliyet puanı eski kayıtları etkilemez.",
+        "Her kayıt, girildiği günkü faaliyet puanıyla hesaplanır; puan sonradan değişse de eski kayıtlar değişmez.",
         kalin=True)
     yaz("Sıralama", "Toplam puan, yüksekten düşüğe", "Eşit puanlılar aynı sırayı alır (1, 2, 2, 4 gibi). Puanı olmayanın sırası yoktur.",
         kalin=True)
 
     # ---- Sayfa rehberi ----
-    bolum("SAYFA REHBERİ")
+    bolum("SAYFALAR")
     for ad, aciklama in [
-        ("Puan Sıralaması", "Her öğrenci için tek satır: sıra, toplam puan, faaliyet sayısı, son faaliyet tarihi, öğrenci durumu."),
-        ("Faaliyet Dağılımı", "Hangi faaliyetten kaç kayıt girilmiş ve ne kadar puan getirmiş."),
-        ("Faaliyet Detayı", "Tüm faaliyet kayıtları, kayıt kayıt: öğrenci, tarih, faaliyet, miktar ve puan."),
+        ("Puan Sıralaması", "Öğrencilerin sırası ve toplam puanı."),
+        ("Faaliyet Dağılımı", "Her faaliyetten kaç kayıt girilmiş, ne kadar puan getirmiş."),
+        ("Faaliyet Detayı", "Tüm faaliyet kayıtları, tek tek."),
     ]:
         yaz(ad, None, aciklama, kalin=True)
 

@@ -30,18 +30,16 @@ def audit_excel_olustur(dosya_yolu, kayitlar, ozet, filtre_ozeti, kesildi=False)
     silmeler = [s for s, k in zip(satirlar, kayitlar) if k.get("olay_turu") == "DELETE"]
     excel_olustur(
         dosya_yolu, "DENETİM KAYITLARI RAPORU",
-        "Bu rapor, sistemde kaydedilen işlemlerin (giriş, oluşturma, güncelleme, silme vb.) denetim izlerinden oluşturulmuştur. "
-        "Denetim kayıtları sonradan değiştirilemez. Parola ya da kişisel veri içermez; silinen öğrenci kayıtlarında yalnızca "
-        "kimliksiz alanlar yer alır."
-        + (f" Dosya, en yeni {EN_FAZLA_KAYIT} kayıtla sınırlandırılmıştır; süzgeçle daraltabilirsiniz." if kesildi else ""),
+        "Sistemde yapılan işlemlerin kayıtları. Kayıtlar sonradan değiştirilemez; parola ve kişisel bilgi içermez."
+        + (f" Dosya en yeni {EN_FAZLA_KAYIT} kayıtla sınırlıdır; tarih ya da arama seçerek daraltabilirsiniz." if kesildi else ""),
         filtre_ozeti,
         [
-            ("Toplam kayıt (süzgeçle)", ozet.get("toplam_kayit", 0), "Süzgece uyan tüm kayıtlar."),
+            ("Toplam kayıt", ozet.get("toplam_kayit", 0), "Seçime uyan tüm kayıtlar."),
             ("Dosyadaki kayıt", len(kayitlar), "Dosyaya yazılan kayıt sayısı."),
             ("Başarısız giriş", ozet.get("basarisiz_giris", 0), "Başarısız giriş denemeleri."),
             ("Kullanıcı işlemleri", ozet.get("kullanici_islemleri", 0), "Oluşturma, güncelleme, rol değişikliği ve silme işlemleri."),
             ("Bugünkü işlemler", ozet.get("bugunku_islemler", 0), "Bugün yapılan işlemler."),
-            ("Silme işlemi (dosyada)", len(silmeler), "Kalıcı silmeler; silinen verinin içeriği 'Ayrıntı' sütunundadır."),
+            ("Silme işlemi (dosyada)", len(silmeler), "Kalıcı silmeler; silinen bilgi 'Ayrıntı' sütunundadır."),
         ],
         [
             ("Denetim Kayıtları",
@@ -51,6 +49,6 @@ def audit_excel_olustur(dosya_yolu, kayitlar, ozet, filtre_ozeti, kesildi=False)
             ("Silmeler",
              [("Kayıt ID", None), ("Tarih / Saat", TARIH_SAAT_BICIMI), ("İşlemi Yapan", None), ("İşlem Türü", None), ("Hedef", None),
               ("Hedef Kayıt ID", None), ("İşlem Yapılan Kullanıcı", None), ("Silinen Veri / Ayrıntı", None), ("İstemci Adresi", None)],
-             silmeler, "Yalnızca kalıcı silmeler ve silinen verinin içeriği."),
+             silmeler, "Yalnızca silme işlemleri ve silinen bilgi."),
         ],
     )

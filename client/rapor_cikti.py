@@ -264,7 +264,7 @@ def _ozet_satiri(ad, deger, aciklama, kalin, ilk):
 
 
 # PDF'te "sayfa" kavramı yok (bölümler art arda gelir): Excel'deki sayfa rehberi burada içindekiler olarak anılır.
-_PDF_BASLIK_DEGISIMLERI = {"SAYFA REHBERİ": "RAPOR İÇERİĞİ"}
+_PDF_BASLIK_DEGISIMLERI = {"SAYFALAR": "RAPOR İÇERİĞİ"}
 _PDF_METIN_DEGISIMLERI = (("Excel'e aktarıldığı", "oluşturulduğu"), ("dışa aktarıldığı", "oluşturulduğu"), ("Bu Excel dosyasına", "Bu dosyaya"))
 
 

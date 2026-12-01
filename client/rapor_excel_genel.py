@@ -35,7 +35,7 @@ GENEL_BIRIMLER = {
                                  "İptal edilen rezervasyon": "rezervasyon", "Kullanılan cihaz": "cihaz", "Hiç kullanılmayan cihaz": "cihaz"},
     "ODA KULLANIM RAPORU": {"Toplam kullanım": "saat", "Randevu": "saat", "Cihaz rezervasyonu": "saat", "Etkinlik": "saat",
                             "Kullanılan oda": "oda", "Hiç kullanılmayan aktif oda": "oda"},
-    "DENETİM KAYITLARI RAPORU": {"Toplam kayıt (süzgeçle)": "kayıt", "Dosyadaki kayıt": "kayıt", "Başarısız giriş": "giriş",
+    "DENETİM KAYITLARI RAPORU": {"Toplam kayıt": "kayıt", "Dosyadaki kayıt": "kayıt", "Başarısız giriş": "giriş",
                                  "Kullanıcı işlemleri": "işlem", "Bugünkü işlemler": "işlem", "Silme işlemi (dosyada)": "işlem"},
 }
 LISTE_BIRIMLERI = {"Aktarılan Kayıt": "kayıt"}                        # liste sayfalarının tek özet satırı
@@ -77,7 +77,7 @@ def _ozet_sayfasini_yaz(sayfa, baslik, aciklama, filtre_ozeti, ozet_satirlari, s
     satir += 1
 
     bolum("RAPOR BİLGİLERİ")
-    yaz("Rapor Tarihi", datetime.now(), "Raporun oluşturulduğu an.", TARIH_SAAT_BICIMI, kalin=True)
+    yaz("Rapor Tarihi", datetime.now(), "Raporun alındığı zaman.", TARIH_SAAT_BICIMI, kalin=True)
     for ad, deger in filtre_ozeti:
         aciklama_metni = None
         if ad == "Arama":                                                  # liste sayfalarının arama kutusu: 'Yok' yerine ne olduğu açıkça yazılır
@@ -89,7 +89,7 @@ def _ozet_sayfasini_yaz(sayfa, baslik, aciklama, filtre_ozeti, ozet_satirlari, s
     for ad, deger, aciklama_metni, *bicim in ozet_satirlari:
         yaz(ad, deger, aciklama_metni, bicim[0] if bicim else None, kalin=True)
 
-    bolum("SAYFA REHBERİ")
+    bolum("SAYFALAR")
     for ad, aciklama_metni in sayfa_rehberi:
         yaz(ad, None, aciklama_metni, kalin=True)
 

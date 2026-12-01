@@ -101,17 +101,17 @@ def test_bos_liste_aciklamasinda_yok_yazilmaz_dolu_listede_kodlar_yazilir(tmp_pa
     yol = str(tmp_path / "c.xlsx")
     excel_dosyasi_olustur(veri, [], yol, bugun=date(2026, 11, 27))
     ozet = load_workbook(yol)["Özet"]
-    assert _satir(ozet, "Planlanmış bakım")[2].value == "Başlangıç tarihi henüz gelmemiş bakımlar."     # 0 zaten değerde; 'Yok' tekrarı yok
+    assert _satir(ozet, "Planlanmış bakım")[2].value == "Başlangıç tarihi gelmemiş bakımlar."     # 0 zaten değerde; 'Yok' tekrarı yok
     assert _satir(ozet, "Devam eden bakım")[2].value == "Şu an süren bakımlar: C-1 - EEG"
     assert "Yok" not in " ".join(str(h.value) for satir in ozet.iter_rows(min_col=3, max_col=3) for h in satir if h.value and "bakım" in str(h.value))
-    assert _satir(ozet, "Rapor Tarihi")[2].value == "Raporun oluşturulduğu an."                         # Excel'e özgü ifade yok
+    assert _satir(ozet, "Rapor Tarihi")[2].value == "Raporun alındığı zaman."                         # Excel'e özgü ifade yok
 
 
 def test_genel_rapor_ozetinde_birimler_baslik_ve_etikete_gore_gelir(tmp_path):
     yol = str(tmp_path / "g.xlsx")
     excel_olustur(yol, "CİHAZ REZERVASYON RAPORU", "açıklama", [("Dönem", "x")],
                   [("Rezervasyon sayısı", 15, "a"), ("Toplam kullanım", 30.5, "b"), ("Kullanılan cihaz", 9, "c"), ("Başka", 7, "d")],
-                  [("Cihaz Bazlı", [("Cihaz", None)], [["C-1"]], "r")])
+                  [("Cihazlara Göre", [("Cihaz", None)], [["C-1"]], "r")])
     ozet = load_workbook(yol)["Özet"]
     assert _satir(ozet, "Rezervasyon sayısı")[1].number_format == '#,##0 "rezervasyon"'
     assert _satir(ozet, "Toplam kullanım")[1].number_format == '#,##0.00 "saat"'
@@ -218,15 +218,15 @@ def test_pdf_ozeti_birimleri_ve_temiz_basliklari_gosterir(tmp_path):
     xlsx, pdf = str(tmp_path / "r.xlsx"), str(tmp_path / "r.pdf")
     excel_olustur(xlsx, "CİHAZ REZERVASYON RAPORU", "açıklama", [("Dönem", "Tümü")],
                   [("Rezervasyon sayısı", 15, "Dönemle kesişen rezervasyonlar."), ("Toplam kullanım", 30.5, "Toplam süre.")],
-                  [("Cihaz Bazlı", [("Cihaz", None), ("Maliyet", '#,##0.00 "₺"')], [["C-1", 1234.5]], "rehber"),
+                  [("Cihazlara Göre", [("Cihaz", None), ("Maliyet", '#,##0.00 "₺"')], [["C-1", 1234.5]], "rehber"),
                    ("Detay", [("Cihaz", None)], [["C-1"]], "ikinci sayfa")])
     rapor_cikti.xlsx_pdfe_cevir(xlsx, pdf)
     assert Path(pdf).read_bytes()[:5] == b"%PDF-"
     if shutil.which("pdftotext"):
         metin = subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True, check=True).stdout
-        for parca in ("15 rezervasyon", "30,50 saat", "1.234,50 ₺", "RAPOR İÇERİĞİ", "Raporun oluşturulduğu an."):
+        for parca in ("15 rezervasyon", "30,50 saat", "1.234,50 ₺", "RAPOR İÇERİĞİ", "Raporun alındığı zaman."):
             assert parca in metin, parca
-        assert "SAYFA REHBERİ" not in metin and "Excel'e" not in metin
+        assert "SAYFALAR" not in metin and "Excel'e" not in metin
 
 
 def test_tek_sayfalik_raporda_tek_maddelik_icindekiler_yazilmaz(tmp_path):

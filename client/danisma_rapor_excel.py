@@ -2,7 +2,7 @@
 
 Ekrandan bağımsızdır; API'den gelen rapor verisini ve filtre özetini alır. Görünüm cihaz raporuyla
 aynıdır (rapor_excel.py'deki renkler, başlıklar ve yardımcılar kullanılır).
-Rapor 3 sayfadan oluşur: Özet, Görev Kayıtları, Öğrenci Bazlı.
+Rapor 3 sayfadan oluşur: Özet, Görev Kayıtları, Öğrencilere Göre.
 """
 
 from datetime import datetime
@@ -99,68 +99,67 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti):
     satir += 1
     alt = sayfa.cell(
         row=satir, column=1,
-        value="Bu rapor, danışma masasında öğrencilerin başlattığı ve bitirdiği görev kayıtlarından oluşturulmuştur. "
-              "Kayıt kayıt ayrıntı için 'Görev Kayıtları', öğrenci toplamları için 'Öğrenci Bazlı' sayfasına bakın.",
+        value="Danışma masasındaki görevler ve çalışma süreleri. Ayrıntı için 'Görev Kayıtları' ve 'Öğrencilere Göre' sayfalarına bakın.",
     )
     alt.font = ACIKLAMA_FONT
     satir += 1
 
     # ---- Rapor bilgileri ----
     bolum("RAPOR BİLGİLERİ")
-    yaz("Rapor Tarihi", datetime.now(), "Raporun oluşturulduğu an.", TARIH_SAAT_BICIMI, kalin=True)
+    yaz("Rapor Tarihi", datetime.now(), "Raporun alındığı zaman.", TARIH_SAAT_BICIMI, kalin=True)
     for ad, deger in filtre_ozeti:
         if ad == "Dönem":
             aciklama = (
-                "Tarih sınırı uygulanmadı; kayıtlı tüm dönemler rapora dahil." if deger == "Tümü"
-                else "Başlangıç zamanı bu tarihler arasında olan görevler rapora dahil edildi."
+                "Tarih seçilmedi; tüm kayıtlar yer alıyor." if deger == "Tümü"
+                else "Bu tarihler arasında başlayan görevler yer alıyor."
             )
         elif ad == "Öğrenci":
             aciklama = (
-                "Belirli bir öğrenci seçilmedi; görev kaydı olan tüm öğrenciler rapora dahil."
+                "Öğrenci seçilmedi; görevi olan tüm öğrenciler yer alıyor."
                 if deger == "Tüm Öğrenciler"
-                else "Rapor yalnızca bu öğrenciye aittir."
+                else "Yalnızca bu öğrencinin görevleri."
             )
         else:
             aciklama = None
         yaz(ad, deger, aciklama, kalin=True)
-    yaz("Rapordaki öğrenciler", len(ogrenciler), "Seçilen dönemde en az bir görev kaydı olan öğrenci sayısı.", kalin=True)
+    yaz("Rapordaki öğrenciler", len(ogrenciler), "Dönemde görevi olan öğrenci sayısı.", kalin=True)
 
     # ---- Görevler ----
     bolum("GÖREVLER")
-    yaz("Toplam görev", ozet.get("toplam_gorev", len(oturumlar)), "Seçilen dönemde başlatılan tüm görevler.", kalin=True)
-    yaz("Devam eden", ozet.get("devam_eden", 0), "Henüz bitirilmemiş görevler; süreleri toplamlara katılmaz.", kalin=True)
-    yaz("Tamamlanan", ozet.get("tamamlanan", 0), "Bitiş zamanı girilmiş görevler.", kalin=True)
-    yaz("Onay bekleyen", ozet.get("onay_bekleyen", 0), "Tamamlanmış ama henüz onaylanmamış görevler.", kalin=True)
-    yaz("Onaylanan", ozet.get("onaylanan", 0), "Yetkili tarafından onaylanmış görevler.", kalin=True)
+    yaz("Toplam görev", ozet.get("toplam_gorev", len(oturumlar)), "Dönemde başlatılan tüm görevler.", kalin=True)
+    yaz("Devam eden", ozet.get("devam_eden", 0), "Henüz bitmemiş görevler; süreleri toplama katılmaz.", kalin=True)
+    yaz("Tamamlanan", ozet.get("tamamlanan", 0), "Bitirilmiş görevler.", kalin=True)
+    yaz("Onay bekleyen", ozet.get("onay_bekleyen", 0), "Bitmiş ama henüz onaylanmamış görevler.", kalin=True)
+    yaz("Onaylanan", ozet.get("onaylanan", 0), "Onaylanmış görevler.", kalin=True)
 
     # ---- Çalışma süresi ----
     bolum("ÇALIŞMA SÜRESİ")
     toplam = _saat(ozet.get("toplam_calisma_saniye", 0))
     onayli = _saat(ozet.get("onaylanan_calisma_saniye", 0))
-    yaz("Toplam çalışma süresi", toplam, "Tamamlanan görevlerin sürelerinin toplamı.", SAAT_BICIMI, kalin=True)
-    yaz("Onaylı çalışma süresi", onayli, "Yalnızca onaylanan görevlerin sürelerinin toplamı.", SAAT_BICIMI, kalin=True)
-    yaz("Onay bekleyen süre", round(toplam - onayli, 2), "Tamamlanmış ama henüz onaylanmamış görevlerin süresi.",
+    yaz("Toplam çalışma süresi", toplam, "Bitirilen görevlerin toplam süresi.", SAAT_BICIMI, kalin=True)
+    yaz("Onaylı çalışma süresi", onayli, "Onaylanan görevlerin toplam süresi.", SAAT_BICIMI, kalin=True)
+    yaz("Onay bekleyen süre", round(toplam - onayli, 2), "Onay bekleyen görevlerin toplam süresi.",
         SAAT_BICIMI, kalin=True)
     tamamlanan = ozet.get("tamamlanan", 0)
     if tamamlanan:
-        yaz("Ortalama görev süresi", round(toplam / tamamlanan, 2), "Toplam sürenin tamamlanan görev sayısına bölümü.",
+        yaz("Ortalama görev süresi", round(toplam / tamamlanan, 2), "Bir görevin ortalama süresi.",
             SAAT_BICIMI, kalin=True)
 
     # ---- Öğrenci durumu ----
     pasifler = [o for o in ogrenciler if o.get("aktif_mi") is False]
     bolum("ÖĞRENCİ DURUMU")
     yaz("Aktif öğrenci", sum(1 for o in ogrenciler if o.get("aktif_mi")),
-        "Raporda yer alan ve hesabı aktif olan öğrenciler.", kalin=True)
+        "Aktif öğrenci sayısı.", kalin=True)
     yaz("Pasif öğrenci", len(pasifler),
         ", ".join(f"{o['ad_soyad']} ({o['ogrenci_numarasi']})" for o in pasifler)
         or "Raporda pasif öğrenci yok.", kalin=True)
-    yaz("Not", None, "Pasif öğrencilerin geçmiş görev kayıtları silinmez; raporda 'Pasif' olarak işaretlenerek yer alır.")
+    yaz("Not", None, "Pasif öğrencilerin görevleri silinmez; raporda 'Pasif' diye işaretlenir.")
 
     # ---- Sayfa rehberi ----
-    bolum("SAYFA REHBERİ")
+    bolum("SAYFALAR")
     for ad, aciklama in [
-        ("Görev Kayıtları", "Her görev için bir satır: öğrenci, başlangıç/bitiş, süre, görev ve onay durumu."),
-        ("Öğrenci Bazlı", "Her öğrenci için tek satır: görev sayıları, toplam ve onaylı çalışma süresi, öğrenci durumu."),
+        ("Görev Kayıtları", "Tüm görevler, tek tek."),
+        ("Öğrencilere Göre", "Her öğrencinin görev sayısı ve çalışma süresi."),
     ]:
         yaz(ad, None, aciklama, kalin=True)
 
@@ -203,7 +202,7 @@ def excel_dosyasi_olustur(veri, filtre_ozeti, dosya_yolu):
 
     _sayfa_olustur(
         kitap,
-        "Öğrenci Bazlı",
+        "Öğrencilere Göre",
         [("Öğrenci", None), ("Öğrenci No", None), ("Öğrenci Durumu", None), ("Toplam Görev", None),
          ("Devam Eden", None), ("Onay Bekleyen", None), ("Onaylanan", None),
          ("Toplam Süre", SAAT_BICIMI), ("Onaylı Süre", SAAT_BICIMI)],

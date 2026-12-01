@@ -64,7 +64,7 @@ def ozet_metni(sayfa):
 
 # ================================================================ Excel içeriği
 def test_uc_sayfa_beklenen_sirayla_olusur(tmp_path):
-    assert uret(tmp_path).sheetnames == ["Özet", "Görev Kayıtları", "Öğrenci Bazlı"]
+    assert uret(tmp_path).sheetnames == ["Özet", "Görev Kayıtları", "Öğrencilere Göre"]
 
 
 def test_gorev_kayitlari_sayfasi_basliklari_ve_satirlari(tmp_path):
@@ -92,12 +92,12 @@ def test_pasif_ogrenci_her_iki_sayfada_pasif_olarak_gorunur(tmp_path):
     kitap = uret(tmp_path)
     gorevler = [r for r in satirlar(kitap["Görev Kayıtları"]) if r[0] == "Burak Demir"]
     assert gorevler and all(r[2] == "Pasif" for r in gorevler)
-    bazli = {r[0]: r for r in satirlar(kitap["Öğrenci Bazlı"])}
+    bazli = {r[0]: r for r in satirlar(kitap["Öğrencilere Göre"])}
     assert bazli["Burak Demir"][2] == "Pasif" and bazli["Ayşe Yılmaz"][2] == "Aktif"
 
 
 def test_ogrenci_bazli_sayfa_sayilari_ve_sureleri(tmp_path):
-    sayfa = uret(tmp_path)["Öğrenci Bazlı"]
+    sayfa = uret(tmp_path)["Öğrencilere Göre"]
     assert [h.value for h in sayfa[1]] == [
         "Öğrenci", "Öğrenci No", "Öğrenci Durumu", "Toplam Görev", "Devam Eden", "Onay Bekleyen", "Onaylanan",
         "Toplam Süre", "Onaylı Süre"]
@@ -135,7 +135,7 @@ def test_ozet_ve_gorev_sayfalari_cihaz_raporuyla_ayni_basliklari_kullanir(tmp_pa
 def test_bos_rapor_hatasiz_uretilir(tmp_path):
     bos = {"ozet": {}, "ogrenci_ozetleri": [], "oturumlar": []}
     kitap = uret(tmp_path, bos)
-    assert satirlar(kitap["Görev Kayıtları"]) == [] and satirlar(kitap["Öğrenci Bazlı"]) == []
+    assert satirlar(kitap["Görev Kayıtları"]) == [] and satirlar(kitap["Öğrencilere Göre"]) == []
     ozet = ozet_metni(kitap["Özet"])
     assert ("Toplam görev", 0) in ozet and ("Pasif öğrenci", 0) in ozet
 
@@ -145,7 +145,7 @@ def test_eski_sunucu_aktiflik_alani_gondermezse_bilinmiyor_yazilir(tmp_path):
             "oturumlar": [{"ad_soyad": "A", "ogrenci_numarasi": "1", "baslangic_zamani": "2026-11-01T09:00:00",
                            "bitis_zamani": None, "toplam_saniye": 0}]}
     kitap = uret(tmp_path, eski)
-    assert satirlar(kitap["Öğrenci Bazlı"])[0][2] == "Bilinmiyor" and satirlar(kitap["Görev Kayıtları"])[0][2] == "Bilinmiyor"
+    assert satirlar(kitap["Öğrencilere Göre"])[0][2] == "Bilinmiyor" and satirlar(kitap["Görev Kayıtları"])[0][2] == "Bilinmiyor"
     assert ("Pasif öğrenci", 0) in ozet_metni(kitap["Özet"])        # bilinmeyen, pasif sayılmaz
 
 
@@ -155,7 +155,7 @@ def test_ogrenci_adi_formul_olarak_calismaz(tmp_path, tehlikeli):
             "oturumlar": [{"ad_soyad": tehlikeli, "ogrenci_numarasi": "1", "baslangic_zamani": "2026-11-01T09:00:00",
                            "bitis_zamani": None}]}
     kitap = uret(tmp_path, veri)
-    for ad in ("Görev Kayıtları", "Öğrenci Bazlı"):
+    for ad in ("Görev Kayıtları", "Öğrencilere Göre"):
         hucre = kitap[ad]["A2"]
         assert hucre.data_type == "s" and hucre.value == tehlikeli
 
@@ -216,7 +216,7 @@ def test_excel_aktar_son_veriyle_dosyayi_yazar_ve_uzantiyi_tamamlar(qt_app, tmp_
         e.excel_aktar()
     dosya = Path(hedef + ".xlsx")
     assert dosya.exists() and bilgi.called
-    assert load_workbook(dosya).sheetnames == ["Özet", "Görev Kayıtları", "Öğrenci Bazlı"]
+    assert load_workbook(dosya).sheetnames == ["Özet", "Görev Kayıtları", "Öğrencilere Göre"]
 
 
 def test_excel_aktar_kaydetme_penceresi_iptal_edilirse_dosya_yazilmaz(qt_app):

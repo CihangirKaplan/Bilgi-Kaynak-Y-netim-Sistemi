@@ -294,36 +294,35 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti, ozetler, bugun):
     satir += 1
     alt = sayfa.cell(
         row=satir, column=1,
-        value="Bu rapor, sisteme girilmiş cihaz bakım, kalibrasyon ve arıza kayıtlarından oluşturulmuştur. "
-              "Kayıt kayıt ayrıntı için 'Durum Raporu' sayfasına bakın.",
+        value="Cihazların bakım, kalibrasyon ve arıza kayıtlarını gösterir. Ayrıntı için 'Durum Raporu' sayfasına bakın.",
     )
     alt.font = ACIKLAMA_FONT
     satir += 1
 
     # ---- Rapor bilgileri ----
     bolum("RAPOR BİLGİLERİ")
-    yaz("Rapor Tarihi", datetime.now(), "Raporun oluşturulduğu an.", TARIH_SAAT_BICIMI, kalin=True)
+    yaz("Rapor Tarihi", datetime.now(), "Raporun alındığı zaman.", TARIH_SAAT_BICIMI, kalin=True)
 
     for ad, deger in filtre_ozeti:
         if ad == "Dönem":
             aciklama = (
-                "Tarih sınırı uygulanmadı; kayıtlı tüm dönemler rapora dahil." if deger == "Tümü"
-                else "Bu tarihler arasındaki kayıtlar rapora dahil edildi (arızada bildirim "
+                "Tarih seçilmedi; tüm kayıtlar yer alıyor." if deger == "Tümü"
+                else "Bu tarihler arasındaki kayıtlar yer alıyor (arızada bildirim "
                      "ya da çözüm tarihi bu aralıkta olanlar)."
             )
         elif ad == "Cihaz":
             aciklama = (
-                "Belirli bir cihaz seçilmedi; envanterdeki tüm cihazlar rapora dahil."
+                "Cihaz seçilmedi; tüm cihazlar yer alıyor."
                 if deger == "Tüm Cihazlar"
-                else "Rapor yalnızca bu cihaza aittir."
+                else "Yalnızca bu cihaz."
             )
         else:
             aciklama = None
         yaz(ad, deger, aciklama, kalin=True)
 
     yaz("Rapordaki cihazlar", len(ozetler),
-        _ekli("Rapora dahil cihazlar", ", ".join(f"{o['cihaz']['envanter_kodu']} ({o['cihaz']['cihaz_adi']})" for o in ozetler))
-        if ozetler else "Rapora dahil cihaz yok.",
+        _ekli("Rapordaki cihazlar", ", ".join(f"{o['cihaz']['envanter_kodu']} ({o['cihaz']['cihaz_adi']})" for o in ozetler))
+        if ozetler else "Raporda cihaz yok.",
         kalin=True)
 
     # ---- Bakım ----
@@ -336,18 +335,18 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti, ozetler, bugun):
 
     bolum("BAKIM")
     yaz("Bakım kaydı (toplam)", ozet.get("bakim_sayisi", len(bakimlar)),
-        "Seçilen dönemde girilen tüm bakım kayıtları.", kalin=True)
+        "Dönemde girilen bakım kayıtları.", kalin=True)
     yaz("Devam eden bakım", len(siniflar[BAKIM_DEVAM]),
         _ekli("Şu an süren bakımlar", cihaz_kodu(siniflar[BAKIM_DEVAM])), kalin=True)
     yaz("Planlanmış bakım", len(siniflar[BAKIM_PLANLI]),
-        _ekli("Başlangıç tarihi henüz gelmemiş bakımlar", cihaz_kodu(siniflar[BAKIM_PLANLI])), kalin=True)
+        _ekli("Başlangıç tarihi gelmemiş bakımlar", cihaz_kodu(siniflar[BAKIM_PLANLI])), kalin=True)
     yaz("Tamamlanan bakım", len(siniflar[BAKIM_BITTI]),
-        _ekli("Bitiş tarihi geçmiş bakımlar", cihaz_kodu(siniflar[BAKIM_BITTI])), kalin=True)
+        _ekli("Bitmiş bakımlar", cihaz_kodu(siniflar[BAKIM_BITTI])), kalin=True)
     toplam_maliyet = ozet.get("toplam_bakim_maliyeti", 0)
-    yaz("Toplam bakım maliyeti", toplam_maliyet, "Bakım kayıtlarındaki maliyetlerin toplamı.", PARA_BICIMI, kalin=True)
+    yaz("Toplam bakım maliyeti", toplam_maliyet, "Bakım maliyetlerinin toplamı.", PARA_BICIMI, kalin=True)
     if bakimlar:
         yaz("Ortalama bakım maliyeti", toplam_maliyet / len(bakimlar),
-            "Toplam maliyetin bakım kaydı sayısına bölümü.", PARA_BICIMI, kalin=True)
+            "Bir bakımın ortalama maliyeti.", PARA_BICIMI, kalin=True)
         en_pahali = max(bakimlar, key=lambda b: b.get("maliyet") or 0)
         yaz("En yüksek maliyetli bakım", en_pahali.get("maliyet") or 0,
             f"{en_pahali['cihaz']} — {en_pahali.get('yapilan_islem') or 'işlem belirtilmemiş'}",
@@ -362,14 +361,14 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti, ozetler, bugun):
 
     bolum("KALİBRASYON (bugünkü durum)")
     yaz("Kalibrasyon kaydı (dönemde)", ozet.get("kalibrasyon_sayisi", len(veri.get("kalibrasyonlar", []))),
-        "Seçilen dönemde girilen kalibrasyon kaydı sayısı.", kalin=True)
+        "Dönemde girilen kalibrasyon kaydı sayısı.", kalin=True)
     yaz("Süresi dolmuş", len(dolmus), _ekli("Geçerlilik tarihi geçmiş cihazlar", kodlar(dolmus)), kalin=True)
     yaz(f"{KALIBRASYON_UYARI_GUN} gün içinde dolacak", len(yakinda),
         _ekli(f"Geçerliliği {KALIBRASYON_UYARI_GUN} günden az kalmış cihazlar", kodlar(yakinda)), kalin=True)
     yaz(f"{KALIBRASYON_UYARI_GUN} günden fazla süresi var", len(gecerli),
-        _ekli("Kalibrasyonu geçerli ve süresi rahat cihazlar", kodlar(gecerli)), kalin=True)
-    yaz("Kalibrasyon kaydı yok", len(kayitsiz), _ekli("Hiç kalibrasyon kaydı bulunmayan cihazlar", kodlar(kayitsiz)), kalin=True)
-    yaz("Not", None, "Kalibrasyon durumu bugüne göre hesaplanır; tarih filtresinden etkilenmez.")
+        _ekli("Kalibrasyonu geçerli, süresi bol cihazlar", kodlar(gecerli)), kalin=True)
+    yaz("Kalibrasyon kaydı yok", len(kayitsiz), _ekli("Hiç kalibrasyon kaydı olmayan cihazlar", kodlar(kayitsiz)), kalin=True)
+    yaz("Not", None, "Kalibrasyon durumu bugüne göredir; seçilen tarihlerden etkilenmez.")
 
     # ---- Arıza ----
     arizalar = veri.get("arizalar", [])
@@ -378,14 +377,14 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti, ozetler, bugun):
 
     bolum("ARIZA")
     yaz("Arıza kaydı (toplam)", ozet.get("ariza_sayisi", len(arizalar)),
-        "Seçilen dönemde bildirilen ya da çözülen arızalar.", kalin=True)
+        "Dönemde bildirilen ya da çözülen arızalar.", kalin=True)
     yaz("Çözümü süren arıza", len(acik),
-        _ekli("Henüz çözülmemiş, çözüm için uğraşılan arızalar", cihaz_kodu(acik)), kalin=True)
-    yaz("Çözülen arıza", len(cozulen), _ekli("Çözüm tarihi girilmiş arızalar", cihaz_kodu(cozulen)), kalin=True)
+        _ekli("Henüz çözülmemiş arızalar", cihaz_kodu(acik)), kalin=True)
+    yaz("Çözülen arıza", len(cozulen), _ekli("Çözülmüş arızalar", cihaz_kodu(cozulen)), kalin=True)
     sureler = [s for s in (_ariza_suresi_gun(a, bugun) for a in cozulen) if s is not None]
     if sureler:
         yaz("Ortalama çözüm süresi", sum(sureler) / len(sureler),
-            "Bildirimden çözüme kadar geçen ortalama süre.", GUN_BICIMI, kalin=True)
+            "Bildirimden çözüme kadar geçen ortalama gün.", GUN_BICIMI, kalin=True)
     if acik:
         en_eski = min(acik, key=lambda a: a["bildirim_tarihi"] or "")
         yaz("En uzun süredir açık arıza", _ariza_suresi_gun(en_eski, bugun),
@@ -404,16 +403,16 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti, ozetler, bugun):
     diger = [o for o in ozetler if o["durum"] not in DURUM_SIRASI]
     if diger:
         yaz("Diğer", len(diger), kodlar(diger), kalin=True)
-    yaz("Not", None, "Durum, raporun alındığı andaki güncel durumdur; tarih filtresinden etkilenmez.")
+    yaz("Not", None, "Durum, raporun alındığı günkü durumdur; seçilen tarihlerden etkilenmez.")
 
     # ---- Sayfa rehberi ----
-    bolum("SAYFA REHBERİ")
+    bolum("SAYFALAR")
     for ad, aciklama in [
-        ("Durum Raporu", "Devam eden/tamamlanan bakımlar, çözülen/süren arızalar ve kalibrasyon durumları, kayıt kayıt."),
-        ("Cihaz Özeti", "Her cihaz için tek satır: güncel durum, bakım maliyeti, kalibrasyon durumu, açık arıza."),
-        ("Bakım Geçmişi", "Tüm bakım kayıtları: kim, ne yaptı, ne kadar tuttu, bakım durumu."),
-        ("Kalibrasyon", "Seçilen dönemdeki kalibrasyon kayıtları ve her birinin geçerlilik durumu."),
-        ("Arızalar", "Arıza kayıtları, durumları ve çözüm (ya da açık kalma) süreleri."),
+        ("Durum Raporu", "Bakım, arıza ve kalibrasyon durumları, tek tek."),
+        ("Cihaz Özeti", "Her cihazın durumu, bakım maliyeti, kalibrasyonu ve açık arızası."),
+        ("Bakım Geçmişi", "Tüm bakım kayıtları, tek tek."),
+        ("Kalibrasyon", "Dönemdeki kalibrasyon kayıtları ve geçerlilik durumları."),
+        ("Arızalar", "Arıza kayıtları ve çözüm süreleri."),
     ]:
         yaz(ad, None, aciklama, kalin=True)
 
@@ -469,7 +468,7 @@ def _durum_raporunu_yaz(sayfa, veri, ozetler, bugun):
     for sutun, genislik in enumerate(DURUM_SUTUNLARI, start=1):
         sayfa.column_dimensions[get_column_letter(sutun)].width = genislik
 
-    baslik = sayfa.cell(row=1, column=1, value="DURUM RAPORU — Kategorilere göre kayıt kayıt")
+    baslik = sayfa.cell(row=1, column=1, value="DURUM RAPORU — Gruplara göre kayıtlar")
     baslik.font = Font(bold=True, size=15, color="16294B")
     sayfa.cell(row=2, column=1, value=f"Durumlar {bugun.strftime('%d.%m.%Y')} tarihine göre hesaplanmıştır.").font = ACIKLAMA_FONT
     satir = 4
@@ -495,19 +494,19 @@ def _durum_raporunu_yaz(sayfa, veri, ozetler, bugun):
 
     satir = _durum_tablosu(
         sayfa, satir, "BAKIM — Devam eden",
-        "Bakımı şu an süren cihazlar (başlangıç tarihi gelmiş, bitiş tarihi henüz geçmemiş).",
+        "Bakımı şu an süren cihazlar.",
         bakim_kolonlari("Kaç Gündür Sürüyor"),
         [bakim_satiri(b, lambda bas, bit: _gun_sayisi(bas, bugun)) for b in siniflar[BAKIM_DEVAM]],
     )
     satir = _durum_tablosu(
         sayfa, satir, "BAKIM — Planlanmış",
-        "Başlangıç tarihi henüz gelmemiş, ileri tarihe planlanmış bakımlar.",
+        "İleri bir tarihe planlanmış bakımlar.",
         bakim_kolonlari("Başlamasına Kalan Gün"),
         [bakim_satiri(b, lambda bas, bit: _gun_sayisi(bugun, bas)) for b in siniflar[BAKIM_PLANLI]],
     )
     satir = _durum_tablosu(
         sayfa, satir, "BAKIM — Tamamlanan",
-        "Bitiş tarihi geçmiş, tamamlanmış bakımlar.",
+        "Tamamlanmış bakımlar.",
         bakim_kolonlari("Süre (gün)"),
         [bakim_satiri(b, _gun_sayisi) for b in siniflar[BAKIM_BITTI]],
     )
@@ -533,7 +532,7 @@ def _durum_raporunu_yaz(sayfa, veri, ozetler, bugun):
     planli.sort(key=lambda x: x[0])
     satir = _durum_tablosu(
         sayfa, satir, "BAKIM — Bir sonraki planlı bakım",
-        "Her cihazın kayıtlı sonraki bakım tarihi (negatif gün: bakımı gecikmiş). Tarih filtresinden etkilenmez.",
+        "Her cihazın sonraki bakım tarihi (eksi gün: bakımı gecikmiş). Seçilen tarihlerden etkilenmez.",
         [("Cihaz", None), ("Sonraki Bakım", TARIH_BICIMI), ("Kalan Gün", None), ("Durum", None),
          ("", None), ("Son Yapılan Bakım İşlemi", None), ("", None)],
         [p[1] for p in planli], vurgu_sutunu=4, vurgu_font=DIKKAT_FONT,
@@ -548,7 +547,7 @@ def _durum_raporunu_yaz(sayfa, veri, ozetler, bugun):
 
     satir = _durum_tablosu(
         sayfa, satir, "ARIZA — Çözümü süren",
-        "Henüz çözülmemiş, çözüm için uğraşılan arızalar (en uzun süredir açık olan en üstte).",
+        "Henüz çözülmemiş arızalar (en uzun süredir açık olan en üstte).",
         [("Cihaz", None), ("Bildirim Tarihi", TARIH_SAAT_BICIMI), ("Kaç Gündür Açık", None),
          ("Bildiren", None), ("", None), ("Arıza Açıklaması", None), ("", None)],
         [[a["cihaz"], _tarih_degeri(a["bildirim_tarihi"]), _ariza_suresi_gun(a, bugun),
@@ -557,7 +556,7 @@ def _durum_raporunu_yaz(sayfa, veri, ozetler, bugun):
     )
     satir = _durum_tablosu(
         sayfa, satir, "ARIZA — Çözülen",
-        "Çözüm tarihi girilmiş arızalar (en son çözülen en üstte).",
+        "Çözülmüş arızalar (en son çözülen en üstte).",
         [("Cihaz", None), ("Bildirim Tarihi", TARIH_SAAT_BICIMI), ("Çözüm Tarihi", TARIH_SAAT_BICIMI),
          ("Çözüm Süresi (gün)", None), ("Bildiren", None), ("Arıza Açıklaması", None), ("", None)],
         [[a["cihaz"], _tarih_degeri(a["bildirim_tarihi"]), _tarih_degeri(a["cozum_tarihi"]),
@@ -586,13 +585,13 @@ def _durum_raporunu_yaz(sayfa, veri, ozetler, bugun):
 
     kal_gruplari = [
         (KAL_DOLMUS, "KALİBRASYON — Süresi dolmuş",
-         "Son kalibrasyonunun geçerlilik tarihi geçmiş cihazlar. Yeniden kalibrasyon gerekir.",
+         "Kalibrasyonunun süresi dolmuş cihazlar. Yeniden kalibre edilmeli.",
          "Kaç Gün Önce Doldu", lambda o: -kal_gunu(o), UYARI_FONT),
         (KAL_YAKINDA, f"KALİBRASYON — {KALIBRASYON_UYARI_GUN} gün içinde dolacak",
          f"Geçerliliği {KALIBRASYON_UYARI_GUN} günden az kalmış cihazlar. Yakında yeniden kalibre edilmeli.",
          "Kalan Gün", kal_gunu, DIKKAT_FONT),
         (KAL_GECERLI, f"KALİBRASYON — {KALIBRASYON_UYARI_GUN} günden fazla süresi var",
-         "Kalibrasyonu geçerli ve süresi rahat cihazlar.",
+         "Kalibrasyonu geçerli, süresi bol cihazlar.",
          "Kalan Gün", kal_gunu, IYI_FONT),
     ]
     for durum, baslik_metni, aciklama, kolon, hesapla, font in kal_gruplari:
@@ -605,7 +604,7 @@ def _durum_raporunu_yaz(sayfa, veri, ozetler, bugun):
     kayitsiz = [o for o in ozetler if o["kalibrasyon_durumu"] == KAL_YOK]
     satir = _durum_tablosu(
         sayfa, satir, "KALİBRASYON — Kaydı olmayan",
-        "Sistemde hiç kalibrasyon kaydı bulunmayan cihazlar.",
+        "Hiç kalibrasyon kaydı olmayan cihazlar.",
         [("Cihaz", None), ("Güncel Durum", None), ("", None), ("", None), ("", None), ("", None), ("", None)],
         [[f"{o['cihaz']['envanter_kodu']} - {o['cihaz']['cihaz_adi']}", o["durum"], None, None, None, None, None]
          for o in kayitsiz],

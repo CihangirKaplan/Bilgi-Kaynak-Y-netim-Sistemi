@@ -426,7 +426,7 @@ class OgrenciYonetimEkrani(QWidget):
         self.durum_filtresi.currentIndexChanged.connect(self.filtrele)
 
         temizle = buton_olustur("Temizle", self.filtreleri_temizle, "hayalet")
-        temizle.setToolTip("Arama ve süzgeçleri sıfırla")
+        temizle.setToolTip("Aramayı ve seçimleri temizle")
         yenile = buton_olustur("⟳  Yenile", self.yenile, "hayalet")
         yenile.setToolTip("Öğrencileri sunucudan yeniden yükle")
 
@@ -754,7 +754,7 @@ class OgrenciYonetimEkrani(QWidget):
         self.tablo.setVisible(not bos)
         self.bos_mesaj.setVisible(bos)
         self.bos_mesaj.setText(
-            "Henüz öğrenci kaydı yok." if not self.kayitlar else "Aramaya ve süzgeçlere uyan öğrenci yok."
+            "Henüz öğrenci kaydı yok." if not self.kayitlar else "Aramaya ve seçimlere uyan öğrenci yok."
         )
 
         toplam = len(self.kayitlar)

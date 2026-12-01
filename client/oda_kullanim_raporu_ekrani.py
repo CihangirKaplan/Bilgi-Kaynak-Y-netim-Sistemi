@@ -20,7 +20,7 @@ class OdaKullanimRaporuEkrani(RaporSayfasiTaban):
     ]
     TABLO_DIZILIMI = [
         [
-            ("oda", "Oda Bazlı Kullanım", ["Oda", "Randevu (sa)", "Cihaz Rez. (sa)", "Etkinlik (sa)", "Toplam (sa)", "Doluluk"], 3),
+            ("oda", "Odalara Göre Kullanım", ["Oda", "Randevu (sa)", "Cihaz Rez. (sa)", "Etkinlik (sa)", "Toplam (sa)", "Doluluk"], 3),
             ("gun", "Haftanın Günlerine Göre", ["Gün", "Kayıt", "Saat"], 2),
         ],
     ]
@@ -77,35 +77,34 @@ class OdaKullanimRaporuEkrani(RaporSayfasiTaban):
         varsayim = veri.get("varsayim", {})
         excel_olustur(
             dosya_yolu, "ODA KULLANIM RAPORU",
-            "Bu rapor, randevu, cihaz rezervasyonu ve oda etkinliği kayıtlarından oluşturulmuştur. Saatler planlanan süreyi gösterir; "
-            "iptal edilen kayıtlar sayılmaz.",
+            "Odaların kullanımı (randevu, cihaz rezervasyonu, etkinlik). Saatler planlanan süredir; iptaller sayılmaz.",
             filtre,
             [
-                ("Toplam kullanım", ozet.get("toplam_saat", 0), "Randevu + cihaz rezervasyonu + etkinlik saatleri toplamı."),
-                ("Randevu", ozet.get("randevu_saati", 0), "İptal edilmeyen randevuların planlanan süresi."),
-                ("Cihaz rezervasyonu", ozet.get("cihaz_rezervasyon_saati", 0), "Odası seçilmiş, iptal edilmeyen rezervasyonlar."),
-                ("Etkinlik", ozet.get("etkinlik_saati", 0), "İptal edilmeyen oda etkinlikleri."),
-                ("Kullanılan oda", ozet.get("kullanilan_oda_sayisi", 0), "Dönemde en az bir kaydı olan oda sayısı."),
-                ("Hiç kullanılmayan aktif oda", ozet.get("kullanilmayan_oda_sayisi", 0), "Dönemde hiç kaydı olmayan aktif oda sayısı."),
+                ("Toplam kullanım", ozet.get("toplam_saat", 0), "Randevu, cihaz rezervasyonu ve etkinlik saatlerinin toplamı."),
+                ("Randevu", ozet.get("randevu_saati", 0), "Randevuların toplam süresi."),
+                ("Cihaz rezervasyonu", ozet.get("cihaz_rezervasyon_saati", 0), "Oda seçilmiş rezervasyonların toplam süresi."),
+                ("Etkinlik", ozet.get("etkinlik_saati", 0), "Etkinliklerin toplam süresi."),
+                ("Kullanılan oda", ozet.get("kullanilan_oda_sayisi", 0), "Dönemde kullanılan oda sayısı."),
+                ("Hiç kullanılmayan aktif oda", ozet.get("kullanilmayan_oda_sayisi", 0), "Dönemde hiç kullanılmayan aktif oda sayısı."),
                 ("Mesai doluluk oranı", ozet.get("mesai_doluluk_orani"),
-                 f"Toplam saat / (hafta içi {varsayim.get('is_gunu_sayisi', 0)} gün × {varsayim.get('gunluk_mesai_saati', 8)} saat × oda sayısı). "
-                 "Hafta sonu kullanımı oranı %100'ün üzerine çıkarabilir.", "0.0%"),
+                 f"Odaların mesai saatlerinin (hafta içi {varsayim.get('is_gunu_sayisi', 0)} gün, günde {varsayim.get('gunluk_mesai_saati', 8)} saat) "
+                 "yüzde kaçının kullanıldığı.", "0.0%"),
             ],
             [
-                ("Oda Bazlı", [("Oda", None), ("Durum", None), ("Randevu", None), ("Randevu (saat)", None), ("Cihaz Rez.", None),
+                ("Odalara Göre", [("Oda", None), ("Durum", None), ("Randevu", None), ("Randevu (saat)", None), ("Cihaz Rez.", None),
                                ("Cihaz Rez. (saat)", None), ("Etkinlik", None), ("Etkinlik (saat)", None), ("Toplam (saat)", None),
                                ("Mesai Doluluk", "0.0%")],
                  [[o["oda_adi"], "Aktif" if o["aktif_mi"] else "Pasif", o["randevu_sayisi"], o["randevu_saati"],
                    o["cihaz_rezervasyon_sayisi"], o["cihaz_rezervasyon_saati"], o["etkinlik_sayisi"], o["etkinlik_saati"],
                    o["toplam_saat"], o.get("mesai_doluluk_orani")] for o in veri.get("odalar", [])],
-                 "Her oda için kullanım sayı ve saatleri ile mesai doluluk oranı."),
+                 "Her odanın kullanım sayısı, saati ve doluluk oranı."),
                 ("Gün Dağılımı", [("Gün", None), ("Kayıt", None), ("Saat", None)],
                  [[g["gun"], g["kayit_sayisi"], g["saat"]] for g in veri.get("gun_dagilimi", [])],
-                 "Kullanımın haftanın günlerine dağılımı (kayıt başladığı güne yazılır)."),
+                 "Haftanın günlerine göre kullanım."),
                 ("Kullanım Kayıtları", [("Oda", None), ("Tür", None), ("Başlangıç", TARIH_SAAT_BICIMI), ("Bitiş", TARIH_SAAT_BICIMI),
                                         ("Süre (saat)", None), ("Açıklama", None)],
                  [[k["oda_adi"], k["tur"], _tarih_degeri(k["baslangic_zamani"]), _tarih_degeri(k["bitis_zamani"]), k["sure_saat"],
                    k["aciklama"]] for k in veri.get("kayitlar", [])],
-                 "Odayı kullanan tek tek kayıtlar (süre dönem sınırlarına kırpılmıştır; danışan bilgisi yoktur)."),
+                 "Odayı kullanan tek tek kayıtlar (danışan bilgisi yoktur)."),
             ],
         )

@@ -1,7 +1,7 @@
 """TKYS - Randevu raporunu Excel (.xlsx) dosyasına yazar.
 
 Ekrandan bağımsızdır; sunucudan gelen rapor verisini ve filtre özetini alır. Görünüm cihaz, danışma masası ve puan raporlarıyla aynıdır
-(rapor_excel.py'deki renkler ve yardımcılar). Rapor 4 sayfadan oluşur: Özet, Psikolog Bazlı, Dağılımlar, Randevu Detayı.
+(rapor_excel.py'deki renkler ve yardımcılar). Rapor 4 sayfadan oluşur: Özet, Psikologlara Göre, Dağılımlar, Randevu Detayı.
 Danışanlar yalnızca kodla yer alır; iptal notu (serbest metin) rapora konmaz.
 """
 
@@ -79,19 +79,18 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti):
     satir += 1
     alt = sayfa.cell(
         row=satir, column=1,
-        value="Bu rapor, sisteme girilmiş randevulardan oluşturulmuştur. Danışanlar yalnızca kodla yer alır; kişisel bilgi içermez. "
-              "Tek tek ayrıntı için 'Randevu Detayı' sayfasına bakın.",
+        value="Randevuların özeti. Danışanlar yalnızca kodla yer alır. Ayrıntı için 'Randevu Detayı' sayfasına bakın.",
     )
     alt.font = ACIKLAMA_FONT
     satir += 1
 
     bolum("RAPOR BİLGİLERİ")
-    yaz("Rapor Tarihi", datetime.now(), "Raporun oluşturulduğu an.", TARIH_SAAT_BICIMI, kalin=True)
+    yaz("Rapor Tarihi", datetime.now(), "Raporun alındığı zaman.", TARIH_SAAT_BICIMI, kalin=True)
     aciklamalar = {
-        "Dönem": lambda d: ("Tarih sınırı uygulanmadı; tüm randevular rapora dahil." if d == "Tümü"
-                            else "Başlangıç günü bu aralıkta olan randevular rapora dahil edildi."),
-        "Psikolog": lambda d: "Tüm psikologların randevuları rapora dahil." if d == "Tümü" else "Rapor yalnızca bu psikologa aittir.",
-        "Oda": lambda d: "Tüm odalardaki randevular rapora dahil." if d == "Tümü" else "Rapor yalnızca bu odadaki randevulara aittir.",
+        "Dönem": lambda d: ("Tarih seçilmedi; tüm randevular yer alıyor." if d == "Tümü"
+                            else "Bu tarihler arasında başlayan randevular yer alıyor."),
+        "Psikolog": lambda d: "Tüm psikologların randevuları yer alıyor." if d == "Tümü" else "Yalnızca bu psikoloğun randevuları.",
+        "Oda": lambda d: "Tüm odalardaki randevular yer alıyor." if d == "Tümü" else "Yalnızca bu odadaki randevular.",
     }
     for ad, deger in filtre_ozeti:
         yaz(ad, deger, aciklamalar[ad](deger) if ad in aciklamalar else None, kalin=True)
@@ -99,20 +98,20 @@ def _ozet_sayfasini_yaz(sayfa, veri, filtre_ozeti):
     bolum("GENEL ÖZET")
     yaz("Toplam randevu", ozet.get("toplam", 0), "Dönemdeki tüm randevular (iptaller dahil).", kalin=True)
     yaz("Planlanmış", ozet.get("planlandi", 0), "Henüz yapılmamış, planlı randevular.", kalin=True)
-    yaz("Sonucu girilmemiş geçmiş", ozet.get("sonucsuz_gecmis", 0), "Günü geçmiş ama hâlâ Planlandı olan randevular; Tamamlandı/Gelmedi girilmediği için oranlara girmez.", kalin=True)
+    yaz("Sonucu girilmemiş geçmiş", ozet.get("sonucsuz_gecmis", 0), "Günü geçtiği hâlde sonucu (Tamamlandı/Gelmedi) girilmemiş randevular; oranlara katılmaz.", kalin=True)
     yaz("Tamamlanan", ozet.get("tamamlandi", 0), "Seansı yapılan randevular.", kalin=True)
     yaz("Gelmedi", ozet.get("gelmedi", 0), "Danışanın gelmediği randevular.", kalin=True)
     yaz("İptal edilen", ozet.get("iptal_edildi", 0), "İptal nedenleri 'Dağılımlar' sayfasında.", kalin=True)
-    yaz("Tamamlanma oranı", ozet.get("tamamlanma_orani"), "Tamamlanan / (Tamamlanan + Gelmedi). Planlı ve iptal edilenler hesaba katılmaz.",
+    yaz("Tamamlanma oranı", ozet.get("tamamlanma_orani"), "Seansa gelenlerin yüzdesi (planlı ve iptal edilen randevular hesaba katılmaz).",
         YUZDE, kalin=True)
-    yaz("Gelmeme oranı", ozet.get("gelmeme_orani"), "Gelmedi / (Tamamlanan + Gelmedi).", YUZDE, kalin=True)
-    yaz("Farklı danışan", ozet.get("danisan_sayisi", 0), "Dönemde randevusu olan danışan sayısı (kodlarla).", kalin=True)
+    yaz("Gelmeme oranı", ozet.get("gelmeme_orani"), "Seansa gelmeyenlerin yüzdesi.", YUZDE, kalin=True)
+    yaz("Farklı danışan", ozet.get("danisan_sayisi", 0), "Dönemde randevusu olan danışan sayısı.", kalin=True)
 
-    bolum("SAYFA REHBERİ")
+    bolum("SAYFALAR")
     for ad, aciklama in [
-        ("Psikolog Bazlı", "Her psikolog için randevu sayıları ve durum dağılımı."),
-        ("Dağılımlar", "İptal nedenleri; görüşme tipi, terapi türü ve yaş grubu dağılımı (iptal edilenler hariç)."),
-        ("Randevu Detayı", "Tüm randevular, tek tek: tarih, saat, danışan kodu, psikolog, oda, görüşme, terapi, durum."),
+        ("Psikologlara Göre", "Her psikoloğun randevu sayıları."),
+        ("Dağılımlar", "İptal nedenleri; görüşme tipi, terapi türü ve yaş grubuna göre sayılar."),
+        ("Randevu Detayı", "Tüm randevular, tek tek."),
     ]:
         yaz(ad, None, aciklama, kalin=True)
 
@@ -146,7 +145,7 @@ def excel_dosyasi_olustur(veri, filtre_ozeti, dosya_yolu):
     _ozet_sayfasini_yaz(ozet_sayfasi, veri, filtre_ozeti)
 
     _sayfa_olustur(
-        kitap, "Psikolog Bazlı",
+        kitap, "Psikologlara Göre",
         [("Psikolog", None), ("Toplam", None), ("Planlanmış", None), ("Tamamlanan", None), ("Gelmedi", None), ("İptal Edilen", None),
          ("Tamamlanma Oranı", YUZDE)],
         [
