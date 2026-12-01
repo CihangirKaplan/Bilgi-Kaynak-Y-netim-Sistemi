@@ -37,8 +37,7 @@ def zaman_asimini_hazirla(zaman_asimi):
 
 
 def ham_istek(method, url, **kwargs):
-    """Yalnızca HTTP isteğini gönderir (arayüze dokunmaz, bu yüzden arka plan iş parçacığında da güvenle çağrılır). Yanıtın oturum yönetimi
-    `oturum_yanitini_isle` ile arayüz iş parçacığında yapılır."""
+    """Yalnızca HTTP isteğini gönderir (bağlantı zaman aşımı en çok BAGLANTI_ZAMAN_ASIMI sn). Yanıtın oturum yönetimi `oturum_yanitini_isle` ile yapılır."""
     kwargs["timeout"] = zaman_asimini_hazirla(kwargs.get("timeout", VARSAYILAN_ZAMAN_ASIMI))
     return requests.request(method, url, **kwargs)
 
@@ -65,9 +64,7 @@ def oturum_kontrollu_istek(method, url, **kwargs):
 
 
 def oturum_yanitini_isle(yanit, headers=None):
-    """Gelen yanıtı denetler: şema uyumsuzluğunu anlaşılır metne çevirir, token/oturum hatalarında oturum olayını bildirir.
-
-    Arayüzü etkileyebilen bir sinyal gönderdiği için arka plan iş parçacığından DEĞİL, arayüz iş parçacığından çağrılmalıdır."""
+    """Gelen yanıtı denetler: şema uyumsuzluğunu anlaşılır metne çevirir, token/oturum hatalarında oturum olayını bildirir."""
     detay = sema_uyumsuz_detayi(yanit)
     if detay:
         # raise_for_status() hatası "503 Server Error: <bu metin> for url: ..." olur; ekranlar bunu olduğu gibi gösterir.
