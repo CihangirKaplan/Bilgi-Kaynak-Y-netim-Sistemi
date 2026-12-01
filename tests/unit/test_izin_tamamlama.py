@@ -307,3 +307,81 @@ def test_bilgi_dugmeli_satirlarda_kap_saydamdir_ad_yazisi_kapanmaz(qt_app):
     kap = s.tablo.cellWidget(r, 0)
     assert kap is not None and kap.styleSheet() == "" and not kap.autoFillBackground()
     assert s.tablo.item(r, 0).text() == "Randevu oluştur"
+
+
+# ---------------------------------------------------------------- yalnızca belirli role anlamlı izinler (Danışma Oturumu Yönet)
+ROLLER_K = [
+    {"rol_id": 1, "rol_adi": "DANISMA_OGRENCISI", "gorunen_ad": "Danışma Öğrencisi"},
+    {"rol_id": 2, "rol_adi": "ROL_DENEME", "gorunen_ad": "deneme"},
+    {"rol_id": 6, "rol_adi": "ADMIN", "gorunen_ad": "Sistem Admin"},
+]
+IZINLER_K = [
+    {"izin_id": 1, "izin_adi": "DANISMA_OTURUMU_YONET", "gorunen_ad": "Danışma Oturumu Yönet"},
+    {"izin_id": 2, "izin_adi": "AUDIT_KAYITLARI_INCELE", "gorunen_ad": "Audit Kayıtları İncele"},
+]
+MATRIS_K = {"roller": ROLLER_K, "izinler": IZINLER_K, "rol_izin_map": {"1": [1], "2": [1, 2], "6": [1, 2]}}   # deneme'ye yanlışlıkla verilmiş
+
+
+def test_kisitli_izin_tablosu_istemcideki_rol_kisitiyla_tutarlidir():
+    """İstemci kuralı (IZIN_SADECE_ROL, rol anahtarıyla) ile matris kuralı (teknik rol adıyla) aynı izinleri kapsamalı."""
+    istemci = {IZIN_KODLARI[ad][0] for ad in mw.IZIN_SADECE_ROL}
+    assert istemci == set(ib.ROL_KISITLI_IZINLER)
+    assert mw.IZIN_SADECE_ROL["Danışma masası oturumunu yönetme"] == {"ogrenci"}
+    assert ib.ROL_KISITLI_IZINLER["DANISMA_OTURUMU_YONET"][0] == {"DANISMA_OGRENCISI"}
+
+
+def test_rol_icin_gecerli_mi():
+    assert ib.rol_icin_gecerli_mi("DANISMA_OTURUMU_YONET", "DANISMA_OGRENCISI")
+    assert ib.rol_icin_gecerli_mi("DANISMA_OTURUMU_YONET", "ADMIN")                  # ADMIN her zaman tam yetkili
+    assert not ib.rol_icin_gecerli_mi("DANISMA_OTURUMU_YONET", "ROL_DENEME")
+    assert not ib.rol_icin_gecerli_mi("DANISMA_OTURUMU_YONET", "MEMUR")
+    assert ib.rol_icin_gecerli_mi("AUDIT_KAYITLARI_INCELE", "ROL_DENEME")           # kısıtı olmayan izin her rolde geçerli
+
+
+def test_gecersiz_atamalar_yalniz_yanlis_rolu_bulur_admini_saymaz():
+    assert ib.gecersiz_atamalar(MATRIS_K) == {2: ["DANISMA_OTURUMU_YONET"]}
+    assert ib.gecersiz_atamalar({**MATRIS_K, "rol_izin_map": {"1": [1], "6": [1, 2]}}) == {}
+
+
+def test_not_yalnizca_danisma_ogrencisi_rolu_icindir_der():
+    notu = ib.izin_notlari()["DANISMA_OTURUMU_YONET"]
+    assert "Yalnızca Danışma Öğrencisi rolü içindir" in notu and "verilemez" in notu and "'Danışma Masası' sayfasını" in notu
+
+
+def test_izin_duzenle_diger_roller_kapali_ve_eski_atama_kaydedince_kalkar(qt_app):
+    import client.rol_izin_diyaloglari as rid
+    d = rid.IzinDuzenleDialog("http://s", "t", 1, ROLLER_K, MATRIS_K)
+    ogrenci, deneme = d.rol_checkboxlar[1], d.rol_checkboxlar[2]
+    assert ogrenci.isEnabled() and ogrenci.isChecked()
+    assert not deneme.isEnabled() and not deneme.isChecked()                          # eski yanlış atama işaretsiz gelir
+    assert "yalnızca Danışma Öğrencisi rolünde geçerli" in deneme.text() and "Kaydet'e basınca kaldırılır" in deneme.toolTip()
+    # Kaydet: deneme artık gönderilen rol listesinde yok (atama kalkar), Danışma Öğrencisi ve Admin korunur
+    from unittest.mock import MagicMock
+    with patch.object(rid, "oturum_kontrollu_istek", return_value=MagicMock(status_code=200)) as put, \
+            patch.object(rid.QMessageBox, "information"), patch.object(rid, "onay_sor", return_value=True):
+        d.kaydet()
+    assert sorted(put.call_args.kwargs["json"]["verilen_rol_idleri"]) == [1, 6]
+
+
+def test_izin_duzenle_kisiti_olmayan_izinde_tum_roller_acik(qt_app):
+    import client.rol_izin_diyaloglari as rid
+    d = rid.IzinDuzenleDialog("http://s", "t", 2, ROLLER_K, MATRIS_K)
+    assert all(k.isEnabled() for k in d.rol_checkboxlar.values())
+
+
+def test_matriste_gecersiz_atama_turuncu_uyari_ve_bantta_listelenir(qt_app):
+    s = sri.RolIzinSayfasi(None, "t", "http://s")
+    s.matris_tablosunu_doldur(MATRIS_K)
+    sat = {s.tablo.item(r, 0).toolTip().split("\n")[0]: r for r in range(s.tablo.rowCount())}["DANISMA_OTURUMU_YONET"]
+    sutun = {r["rol_id"]: i for i, r in enumerate(ROLLER_K, start=1)}
+    gecersiz, gecerli, bos = s.tablo.item(sat, sutun[2]), s.tablo.item(sat, sutun[1]), s.tablo.item(sat + 1, sutun[2])
+    assert gecersiz.text() == "⚠" and "GEÇERSİZ atama" in gecersiz.toolTip() and gecersiz.foreground().color().name() == "#b45309"
+    assert gecerli.text() == "✔"
+    assert not s.eksik_paneli.isHidden() and "anlamsız izin atamaları" in s.lbl_eksik.text() and "deneme → Danışma Oturumu Yönet" in s.lbl_eksik.text()
+    assert s.btn_eksik_tamamla.isHidden()                                              # tek tuşla tamamlama bu uyarı için değil
+
+
+def test_gecerli_matriste_uyari_bandi_gizli(qt_app):
+    s = sri.RolIzinSayfasi(None, "t", "http://s")
+    s.matris_tablosunu_doldur({**MATRIS_K, "rol_izin_map": {"1": [1], "2": [2], "6": [1, 2]}})
+    assert s.eksik_paneli.isHidden()

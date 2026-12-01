@@ -45,7 +45,8 @@ def test_sayfanin_kendi_izni_not_almaz_dugme_izni_not_alir():
 
 def test_dugme_izni_notu_sayfayi_ve_gereken_izni_soyler():
     not_ = ib.bagimlilik_notlari(MENU, KODLAR)["K_PASIF"]
-    assert "tek başına yeni bir sekme açmaz" in not_ and "'Kullanıcılar'" in not_ and "'Kullanıcı oluşturma'" in not_
+    assert "tek başına yeni bir sekme açmaz" in not_ and "'Kullanıcılar'" in not_ and "Birlikte verilmesi gerekenler" in not_
+    assert "  •  Kullanıcı oluşturma: 'Kullanıcılar' sayfasının görünmesi için" in not_
 
 
 def test_birden_cok_izin_isteyen_sayfada_her_izin_digerini_anar():
@@ -56,7 +57,7 @@ def test_birden_cok_izin_isteyen_sayfada_her_izin_digerini_anar():
 
 def test_ayni_izin_iki_sayfanin_dugmesiyse_ikisi_de_yazilir_ve_gerekenler_listelenir():
     not_ = ib.bagimlilik_notlari(MENU, KODLAR)["AKTAR"]
-    assert "'Raporlar' ve 'Arşiv'" in not_ and "'Rapor izni' ve 'Arşiv izni'" in not_
+    assert "'Raporlar' ve 'Arşiv'" in not_ and "Rapor izni: 'Raporlar' sayfasının görünmesi için" in not_ and "Arşiv izni: 'Arşiv' sayfasının görünmesi için" in not_
 
 
 def test_baska_bir_sayfayi_tek_basina_acan_izin_dugme_olsa_da_not_almaz():
@@ -66,7 +67,7 @@ def test_baska_bir_sayfayi_tek_basina_acan_izin_dugme_olsa_da_not_almaz():
 
 def test_etiketler_verilirse_notlarda_matristeki_gorunen_adlar_kullanilir():
     notlar = ib.bagimlilik_notlari(MENU, KODLAR, {"K_OLUSTUR": "Yeni kullanıcı kaydı", "ODA_DUZENLE": "Oda bilgisini düzenleme"})
-    assert "'Yeni kullanıcı kaydı'" in notlar["K_PASIF"] and "'Oda bilgisini düzenleme'" in notlar["ODA_EKLE"]
+    assert "Yeni kullanıcı kaydı" in notlar["K_PASIF"] and "Oda bilgisini düzenleme" in notlar["ODA_EKLE"]
 
 
 def test_menuye_yeni_dugme_eklenince_not_kendiliginden_olusur():
@@ -115,7 +116,7 @@ def test_gercek_menude_kendi_basina_sekme_acan_izinler_not_almaz():
 def test_ek_izinli_sekme_acan_izinler_yalniz_birlikte_notu_alir():
     notlar = ib.izin_notlari()
     for kod in (EK_IZINLI_SEKME_ACANLAR - {"RANDEVU_OLUSTUR"}) & set(notlar):
-        assert "Ayrıca" in notlar[kod] or "ek veri yükler" in notlar[kod], kod
+        assert "birlikte verilmelidir" in notlar[kod] or "ayrıca verilmelidir" in notlar[kod], kod
     assert "'Danışanlar'" in notlar["RANDEVU_OLUSTUR"]            # düğme izni olduğu için "tek başına sekme açmaz" demesi doğru; ek bağı da yazar
     assert "tek başına yeni bir sekme açmaz" not in notlar["TAKVIM_GORUNTULE"] and "tek başına yeni bir sekme açmaz" not in notlar["ODA_DURUMU_GORUNTULE"]
 
@@ -144,7 +145,7 @@ def test_gercek_menu_degismezi_her_dugme_izni_ya_sekme_acar_ya_not_alir():
 
 def test_gercek_notlar_matristeki_gorunen_adla_yazilir():
     matris = {"izinler": [{"izin_adi": "KULLANICI_OLUSTUR", "gorunen_ad": "Kullanıcı oluşturma (özel ad)"}]}
-    assert "'Kullanıcı oluşturma (özel ad)'" in ib.izin_notlari(matris)["KULLANICI_PASIFLESTIR"]
+    assert "Kullanıcı oluşturma (özel ad)" in ib.izin_notlari(matris)["KULLANICI_PASIFLESTIR"]
     assert ib.not_getir("KULLANICI_PASIFLESTIR") and "tek başına yeni bir sekme açmaz" not in (ib.not_getir("ROL_IZIN_YONET") or "")
 
 
@@ -165,7 +166,7 @@ def dialog(izin_id, matris=MATRIS):
 def test_dialog_dugme_izninde_not_kutusu_gorunur_ve_metni_dogrudur(qt_app):
     d = dialog(2)
     assert not d.lbl_bagimlilik_notu.isHidden() and d.lbl_bagimlilik_notu.text().startswith("ⓘ")
-    assert "'Kullanıcı & Personel'" in d.lbl_bagimlilik_notu.text() and "'Kullanıcı oluşturma'" in d.lbl_bagimlilik_notu.text()
+    assert "'Kullanıcı & Personel'" in d.lbl_bagimlilik_notu.text() and "Kullanıcı oluşturma" in d.lbl_bagimlilik_notu.text()
     assert d.bagimlilik_notu in d.lbl_bagimlilik_notu.text()
 
 
@@ -237,18 +238,18 @@ OZEL_MATRIS = {**MATRIS, "izinler": [
 
 
 def test_not_getir_matristeki_gorunen_adi_kullanir():
-    assert "'Yeni kullanıcı kaydı açma'" in ib.not_getir("ROL_ATAMA_DEGISTIRME", OZEL_MATRIS)
-    assert "'Kullanıcı oluşturma'" in ib.not_getir("ROL_ATAMA_DEGISTIRME")                    # matris verilmezse menü adı
+    assert "Yeni kullanıcı kaydı açma" in ib.not_getir("ROL_ATAMA_DEGISTIRME", OZEL_MATRIS)
+    assert "Kullanıcı oluşturma" in ib.not_getir("ROL_ATAMA_DEGISTIRME")                    # matris verilmezse menü adı
 
 
 def test_dialog_notta_matristeki_gorunen_adi_kullanir(qt_app):
     d = dialog(2, OZEL_MATRIS)
-    assert "'Yeni kullanıcı kaydı açma'" in d.lbl_bagimlilik_notu.text()
+    assert "Yeni kullanıcı kaydı açma" in d.lbl_bagimlilik_notu.text()
 
 
 def test_matris_sayfasi_notlarda_ayni_gorunen_adi_kullanir(qt_app):
     s = matris_sayfasi(qt_app, OZEL_MATRIS)
-    assert "'Yeni kullanıcı kaydı açma'" in s.tablo.item(1, 0).toolTip()
+    assert "Yeni kullanıcı kaydı açma" in s.tablo.item(1, 0).toolTip()
 
 
 # ================================================================ tıklanabilir "i" düğmesi

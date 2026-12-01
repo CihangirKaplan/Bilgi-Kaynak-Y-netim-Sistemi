@@ -8,19 +8,31 @@ Notlar menü tanımından (MENU) otomatik üretilir; menü değişirse notlar ke
 # Menüden çıkarılamayan, elle yazılan notlar (izin kodu -> not).
 SABIT_NOTLAR = {
     "PERSONEL_TANIMLA": (
-        "Bu izin, 'Kullanıcı & Personel' sayfasındaki personel listesini ve personel işlemlerini açar. "
-        "Sayfanın kendisi 'Kullanıcı oluşturma' izniyle görünür; bu yüzden iki izin birlikte verilmelidir."
+        "Bu izin 'Kullanıcı & Personel' sayfasındaki personel listesini ve personel işlemlerini açar. "
+        "Tek başına yeni bir sekme açmaz.\n\n"
+        "Birlikte verilmesi gerekenler:\n"
+        "  •  Kullanıcı oluşturma: 'Kullanıcı & Personel' sayfasının görünmesi için"
     ),
     "OGRENCI_KAYDI_SIL": (
-        "Bu izin, 'Öğrenciler' sayfasındaki 'Süresi Dolan Kayıtlar' penceresinde kalıcı silme düğmesini açar. "
-        "Sayfanın kendisi 'Faaliyet kayıtlarını düzenleme' izniyle görünür; bu yüzden iki izin birlikte verilmelidir."
+        "Bu izin 'Öğrenciler' sayfasındaki 'Süresi Dolan Kayıtlar' penceresinde kalıcı silme düğmesini açar. "
+        "Tek başına yeni bir sekme açmaz.\n\n"
+        "Birlikte verilmesi gerekenler:\n"
+        "  •  Faaliyet kayıtlarını düzenleme: 'Öğrenciler' sayfasının görünmesi için"
     ),
     "ODA_ETKINLIK_YONET": (
-        "Bu izin, 'Oda Etkinlikleri' sayfasındaki ekleme, düzenleme ve iptal düğmelerini açar. "
-        "Sayfanın kendisi 'Oda etkinliklerini görüntüleme' izniyle görünür; bu yüzden iki izin birlikte verilmelidir."
+        "Bu izin 'Oda Etkinlikleri' sayfasındaki ekleme, düzenleme ve iptal düğmelerini açar. "
+        "Tek başına yeni bir sekme açmaz.\n\n"
+        "Birlikte verilmesi gerekenler:\n"
+        "  •  Oda etkinliklerini görüntüleme: 'Oda Etkinlikleri' sayfasının görünmesi için"
+    ),
+    "DANISMA_OTURUMU_YONET": (
+        "Bu izin 'Danışma Masası' sayfasını açar: danışma masasında nöbet tutan öğrencinin kendi vardiyasını başlatması, bitirmesi ve "
+        "geçmişini görmesi.\n\n"
+        "Yalnızca Danışma Öğrencisi rolü içindir. Bu panel kullanıcının kendi öğrenci kaydına bağlıdır; bu yüzden başka rollere "
+        "verilemez (verilse de sayfa açılmaz)."
     ),
     "IZIN_TANIMLA": (
-        "Şu an sistemde bu izni kullanan bir sayfa, düğme ya da işlem yok; açıp kapatmak hiçbir şeyi değiştirmez."
+        "Bu izin şu an hiçbir sayfada, düğmede ya da işlemde kullanılmıyor; açıp kapatmak hiçbir şeyi değiştirmez."
     ),
 }
 
@@ -94,56 +106,103 @@ def aksiyon_ek_notlari(menu, izin_kodlari):
     return sonuc
 
 
-def bagimlilik_notlari(menu, izin_kodlari, etiketler=None):
-    """Her izin kodu için, o izin tek başına sekme açmıyorsa nedenini anlatan not üretir.
+def _sayfalar_metni(sayfalar, cogul_eki="sayfalarının", tekil_eki="sayfasının"):
+    """["A"] -> "'A' sayfasının", ["A", "B"] -> "'A' ve 'B' sayfalarının"."""
+    sayfalar = list(dict.fromkeys(sayfalar))
+    return f"{_liste(sayfalar)} {tekil_eki if len(sayfalar) == 1 else cogul_eki}"
 
-    menu: main_window.MENU ([(bölüm, [sayfa sözlüğü])]); izin_kodlari: main_window.IZIN_KODLARI.
-    etiketler: {izin kodu: matriste görünen ad}; verilirse notlardaki izin adları matristekiyle aynı olur.
-    Dönüş: {izin kodu: not metni}. Kendi başına bir sayfayı açan izinler için not yoktur.
+
+def _neden(gorunme_sayfalari, veri_sayfalari):
+    """Gereken iznin nedeni: hangi sayfa görünsün diye, hangi pencere liste yüklesin diye."""
+    parcalar = []
+    if gorunme_sayfalari:
+        parcalar.append(f"{_sayfalar_metni(gorunme_sayfalari)} görünmesi için")
+    if veri_sayfalari:
+        parcalar.append(f"{_sayfalar_metni(veri_sayfalari, 'sayfalarındaki pencereler', 'sayfasındaki pencere')} bu listeyi yüklediği için")
+    return "; ".join(parcalar)
+
+
+def bagimlilik_notlari(menu, izin_kodlari, etiketler=None):
+    """Her izin kodu için, o izin başka izinlere bağlıysa sade bir açıklama üretir.
+
+    Metin üç kısımdan oluşur: (1) bu izin ne açar, (2) madde madde "Birlikte verilmesi gerekenler" ve her birinin nedeni,
+    (3) tek başına bir sayfa açan izinler için, başka bir sayfa için gereken ek uyarı. menu: main_window.MENU;
+    izin_kodlari: main_window.IZIN_KODLARI. etiketler: {izin kodu: matriste görünen ad}; verilirse notlardaki izin adları
+    matristekiyle aynı olur. Dönüş: {izin kodu: not metni}. Başka izne bağlı olmayan izinler için not yoktur.
     """
     adlar = {**_kod_adlari(izin_kodlari), **(etiketler or {})}
     sayfa_gerektirenler, birlikte_gerekenler, tek_basina_acanlar = _analiz(menu, izin_kodlari)
+    ek_notlari = aksiyon_ek_notlari(menu, izin_kodlari)
 
-    parcalar = {}                                         # izin kodu -> not cümleleri
-    for kod, sayfalar in sayfa_gerektirenler.items():
-        if kod in tek_basina_acanlar:
-            continue                                      # bu izin zaten başka bir sayfayı tek başına açıyor
-        benzersiz = list(dict.fromkeys(sayfalar))
-        sayfa_adlari = _liste([sayfa for sayfa, _ in benzersiz])
-        gerekenler = _liste(list(dict.fromkeys(" ve ".join(adlar.get(k, k) for k in kodlar) for _, kodlar in benzersiz)))
-        parcalar.setdefault(kod, []).append(
-            f"Bu izin tek başına yeni bir sekme açmaz; {sayfa_adlari} sayfasının içindeki düğmeleri açar. "
-            f"Kişinin o sayfayı görebilmesi için {gerekenler} izni de verilmelidir."
-        )
-    for kod, sayfalar in birlikte_gerekenler.items():
-        if kod in tek_basina_acanlar:
-            # Bu izin başka bir sayfayı tek başına açıyor, ama bazı sayfalar için diğer izinlerle BİRLİKTE de gerekiyor.
-            if len(sayfalar) == 1:
-                sayfa, digerleri = sayfalar[0]
-                parcalar.setdefault(kod, []).append(
-                    f"Ayrıca '{sayfa}' sayfasının görünmesi için bu izin, {_liste([adlar.get(k, k) for k in digerleri])} izni ile birlikte verilmelidir."
-                )
-            else:
-                parcalar.setdefault(kod, []).append(
-                    f"Ayrıca {_liste([sayfa for sayfa, _ in sayfalar])} sayfalarının görünmesi için bu izin, o sayfaların kendi izniyle birlikte verilmelidir."
-                )
-            continue
-        for sayfa, digerleri in sayfalar:
-            if not any(f"'{sayfa}'" in c for c in parcalar.get(kod, [])):
-                parcalar.setdefault(kod, []).append(
-                    f"'{sayfa}' sayfası, bu izin ile birlikte {_liste([adlar.get(k, k) for k in digerleri])} izni de verildiğinde "
-                    f"görünür. Tek başına sekme açmaz."
-                )
-    for kod, sayfalar in aksiyon_ek_notlari(menu, izin_kodlari).items():
-        for sayfa, gerekli in dict.fromkeys((s_, g) for s_, g in sayfalar):
-            parcalar.setdefault(kod, []).append(
-                f"'{sayfa}' sayfasındaki bu düğmenin açtığı pencere ek veri yükler; çalışması için ayrıca "
-                f"{_liste([adlar.get(k, k) for k in gerekli])} izni de verilmelidir."
+    def ad(kod):
+        return adlar.get(kod, kod)
+
+    notlar = {}
+    for kod in dict.fromkeys([*sayfa_gerektirenler, *birlikte_gerekenler, *ek_notlari]):
+        tek = kod in tek_basina_acanlar
+        dugme_sayfalari = [] if tek else list(dict.fromkeys(sayfa for sayfa, _ in sayfa_gerektirenler.get(kod, [])))
+        birlikte_sayfalari = list(dict.fromkeys(sayfa for sayfa, _ in birlikte_gerekenler.get(kod, [])))
+
+        gorunme = {}                                      # gereken izin kodu -> sayfalar (görünmesi için)
+        veri = {}                                         # gereken izin kodu -> sayfalar (pencere listeyi yüklesin diye)
+        if not tek:
+            for sayfa, kodlar in sayfa_gerektirenler.get(kod, []):
+                for k in kodlar:
+                    gorunme.setdefault(k, []).append(sayfa)
+            for sayfa, digerleri in birlikte_gerekenler.get(kod, []):
+                for k in digerleri:
+                    gorunme.setdefault(k, []).append(sayfa)
+        for sayfa, gerekli in ek_notlari.get(kod, []):
+            for k in gerekli:
+                veri.setdefault(k, []).append(sayfa)
+        gerekenler = [(ad(k), _neden(gorunme.get(k, []), veri.get(k, []))) for k in dict.fromkeys([*gorunme, *veri])]
+
+        cumleler = []
+        if dugme_sayfalari and birlikte_sayfalari:
+            cumleler.append(
+                f"Bu izin tek başına yeni bir sekme açmaz. {_sayfalar_metni(dugme_sayfalari, 'sayfalarındaki', 'sayfasındaki')} düğmeleri açar "
+                f"ve {_sayfalar_metni(birlikte_sayfalari, 'sayfalarını', 'sayfasını')} diğer izinlerle birlikte açar."
             )
-    notlar = {kod: " ".join(dict.fromkeys(cumleler)) for kod, cumleler in parcalar.items()}
+        elif dugme_sayfalari:
+            cumleler.append(
+                f"Bu izin tek başına yeni bir sekme açmaz. {_sayfalar_metni(dugme_sayfalari, 'sayfalarındaki', 'sayfasındaki')} düğmeleri açar."
+            )
+        elif not tek:
+            cumleler.append(
+                f"Bu izin tek başına yeni bir sekme açmaz. {_sayfalar_metni(birlikte_sayfalari, 'sayfalarını', 'sayfasını')} "
+                f"diğer izinlerle birlikte açar."
+            )
+        else:
+            kendi = _tek_basina_sayfalari(menu, izin_kodlari, kod)
+            if kendi:
+                cumleler.append(f"Bu izin {_sayfalar_metni(kendi, 'sayfalarını', 'sayfasını')} tek başına açar.")
+        if gerekenler:
+            baslik = "Bazı düğmelerin çalışması için ayrıca verilmelidir:" if tek else "Birlikte verilmesi gerekenler:"
+            cumleler.append(baslik + "\n" + "\n".join(f"  •  {k}: {neden}" for k, neden in gerekenler))
+        if tek:
+            for sayfa, digerleri in dict.fromkeys((s_, tuple(d_)) for s_, d_ in birlikte_gerekenler.get(kod, [])):
+                cumleler.append(
+                    f"'{sayfa}' sayfasının da görünmesi için bu izin {_liste([ad(k) for k in digerleri])} "
+                    f"{'izinleriyle' if len(digerleri) > 1 else 'izniyle'} birlikte verilmelidir."
+                )
+        if tek and not gerekenler and not birlikte_sayfalari:
+            continue                                      # kendi başına bir sayfayı açan ve bağımlılığı olmayan izin: not gerekmez
+        notlar[kod] = "\n\n".join(cumleler)
+
     for kod, metin in SABIT_NOTLAR.items():
         notlar.setdefault(kod, metin)
     return notlar
+
+
+def _tek_basina_sayfalari(menu, izin_kodlari, kod):
+    """Bu izin tek başına hangi sayfaları açıyor (kapı izni yalnızca bu koddan oluşan sayfalar)."""
+    sonuc = []
+    for _, ogeler in menu:
+        for oge in ogeler:
+            kapi = izin_kodlari.get(oge.get("izin"), ())
+            if tuple(kapi) == (kod,) and oge["ad"] not in sonuc:
+                sonuc.append(oge["ad"])
+    return sonuc
 
 
 # Menüden çıkarılamayan ön koşullar (izin kodu -> [(sayfa adı, (önce gereken izin kodları))]).
@@ -369,3 +428,38 @@ def izin_gruplarini_getir(kodlar):
     """Uygulamanın gerçek menüsüne göre matristeki izinlerin grupları: [(kod, grup_no | None)] yeni sırayla."""
     import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
     return izin_gruplari(kodlar, main_window.MENU, main_window.IZIN_KODLARI)
+
+
+# Yalnızca belirli role anlamlı izinler: izin kodu -> ({izinli rol adları (sunucudaki teknik ad)}, o rolün görünen adı).
+# main_window.IZIN_SADECE_ROL ile aynı kural (orada istemci rol anahtarıyla); test ikisinin tutarlı olduğunu denetler.
+ROL_KISITLI_IZINLER = {
+    "DANISMA_OTURUMU_YONET": ({"DANISMA_OGRENCISI"}, "Danışma Öğrencisi"),
+}
+
+
+def izin_kisiti(izin_kodu):
+    """Bu izin yalnızca belirli rollere anlamlıysa ({izinli teknik rol adları}, görünen rol adı); değilse None."""
+    return ROL_KISITLI_IZINLER.get(izin_kodu)
+
+
+def rol_icin_gecerli_mi(izin_kodu, rol_adi):
+    """İzin bu rolde anlamlı mı? Kısıtı olmayan izinler her rolde geçerlidir; ADMIN her zaman geçerli sayılır."""
+    kisit = izin_kisiti(izin_kodu)
+    adi = str(rol_adi or "").strip().upper()
+    return kisit is None or adi == "ADMIN" or adi in kisit[0]
+
+
+def gecersiz_atamalar(matris_verisi):
+    """Rolde olup o rol için anlamsız izinler: {rol_id: [izin kodları]} (ADMIN hariç). Örn. 'deneme' rolünde Danışma Oturumu Yönet."""
+    id_kod = {i["izin_id"]: i["izin_adi"] for i in matris_verisi.get("izinler", []) if i.get("izin_adi")}
+    roller = {r["rol_id"]: r for r in matris_verisi.get("roller", [])}
+    sonuc = {}
+    for rol_id_metni, izin_idleri in matris_verisi.get("rol_izin_map", {}).items():
+        rol = roller.get(int(rol_id_metni)) if str(rol_id_metni).lstrip("-").isdigit() else None
+        if not rol:
+            continue
+        for izin_id in izin_idleri:
+            kod = id_kod.get(izin_id)
+            if kod and not rol_icin_gecerli_mi(kod, rol.get("rol_adi")):
+                sonuc.setdefault(rol["rol_id"], []).append(kod)
+    return sonuc

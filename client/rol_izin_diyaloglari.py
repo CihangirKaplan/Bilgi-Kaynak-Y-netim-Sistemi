@@ -633,6 +633,15 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
             # Bu izin bu rolde var mı kontrol et
             verilmis = self.izin_bu_rolde_var_mi(rol_id, rol_izin_map)
             chk.setChecked(verilmis)
+            # Yalnızca belirli role anlamlı izin (örn. Danışma Oturumu Yönet): diğer roller kapalı; eski geçersiz atama kaydedince kalkar.
+            kisit = izin_bagimliliklari.izin_kisiti(self.secilen_izin["izin_adi"]) if self.secilen_izin else None
+            if kisit and not izin_bagimliliklari.rol_icin_gecerli_mi(self.secilen_izin["izin_adi"], rol_adi_teknik):
+                chk.setChecked(False)
+                chk.setEnabled(False)
+                chk.setText(f"{gorunen_rol_adi}   (yalnızca {kisit[1]} rolünde geçerli)")
+                chk.setToolTip(f"Bu izin yalnızca {kisit[1]} rolü için çalışır; bu role verilemez."
+                               + (" Rolde eski bir atama var, Kaydet'e basınca kaldırılır." if verilmis else ""))
+                chk.setStyleSheet(chk.styleSheet() + "QCheckBox { color: #94A3B8; font-weight: 600; }")
             
             self.rol_checkboxlar[rol_id] = chk
             self.grid_roller.addWidget(chk)

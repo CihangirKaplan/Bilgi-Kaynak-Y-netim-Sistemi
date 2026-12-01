@@ -21,10 +21,11 @@ def rol_etiketi(rol):
 
 # Birbirine bağlı izinler (aynı grup): aynı renkli nokta + çok açık aynı renk zemin. (nokta rengi, zemin rengi)
 GRUP_RENKLERI = [
-    ("#2563EB", "#EAF1FF"), ("#16A34A", "#E9F8EE"), ("#D97706", "#FFF3E0"),
-    ("#9333EA", "#F4EBFE"), ("#DB2777", "#FDEBF3"), ("#0891B2", "#E3F6FA"),
-]
-SATIR_RENKLERI = ("#FFFFFF", "#F3F7FF")        # bağımsız izinler: eski değişmeli satır renkleri
+    ("#2563EB", "#EEF4FF"), ("#16A34A", "#EEF9F1"), ("#D97706", "#FFF6E9"),
+    ("#7C3AED", "#F5F0FE"), ("#DB2777", "#FDF1F6"), ("#0891B2", "#EAF7FA"),
+]                                              # zeminler birbirine yakın yumuşaklıkta: hiçbir grup diğerlerinden baskın durmaz
+SATIR_RENKLERI = ("#FFFFFF", "#F6F7F9")        # bağımsız izinler: nötr beyaz / çok açık gri (hiçbir grup rengine benzemez)
+BOS_HUCRE_RENGI = "#B8C4D3"                    # "—" işareti: renkli zeminde de okunur
 
 
 def grup_noktasi(renk):
@@ -237,19 +238,22 @@ class RolIzinSayfasi(QWidget):
 
             for sutun, rol in enumerate(roller, start=1):
                 verilmis = izin_id in rol_izin_map.get(str(rol["rol_id"]), [])
+                kisit = izin_bagimliliklari.izin_kisiti(izin.get("izin_adi"))
+                gecersiz = bool(kisit) and not izin_bagimliliklari.rol_icin_gecerli_mi(izin.get("izin_adi"), rol.get("rol_adi"))
 
-                hucre = QTableWidgetItem("✔" if verilmis else "—")
+                hucre = QTableWidgetItem("⚠" if gecersiz and verilmis else "✔" if verilmis else "—")
                 hucre.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                hucre.setForeground(QColor("#1D4ED8" if verilmis else "#CBD5E1"))
+                hucre.setForeground(QColor("#B45309" if gecersiz and verilmis else "#1D4ED8" if verilmis else BOS_HUCRE_RENGI))
                 hucre.setBackground(zemin)
                 if verilmis:
                     yazi = hucre.font()
                     yazi.setBold(True)
                     hucre.setFont(yazi)
-                hucre.setToolTip(
-                    f"{rol.get('gorunen_ad') or rol['rol_adi']}: "
-                    f"{'izin verilmiş' if verilmis else 'izin verilmemiş'}"
-                )
+                durum = "izin verilmiş" if verilmis else "izin verilmemiş"
+                if gecersiz:
+                    durum = (f"GEÇERSİZ atama: bu izin yalnızca {kisit[1]} rolünde çalışır. İzin Düzenle'de açıp Kaydet'e basınca kaldırılır."
+                             if verilmis else f"bu izin yalnızca {kisit[1]} rolü için geçerli")
+                hucre.setToolTip(f"{rol.get('gorunen_ad') or rol['rol_adi']}: {durum}")
                 self.tablo.setItem(satir, sutun, hucre)
 
         baslik = self.tablo.horizontalHeader()
@@ -274,9 +278,24 @@ class RolIzinSayfasi(QWidget):
             for kod in eksik:
                 self.eksik_planlar.setdefault(kod, set()).add(rol["rol_id"])
             satirlar.append(f"{rol.get('gorunen_ad') or rol['rol_adi']} ({', '.join(etiketler.get(k, k) for k in sorted(eksik))})")
+        # Yalnızca belirli role anlamlı izin başka bir rolde işaretliyse (ör. 'deneme' rolünde Danışma Oturumu Yönet): hiçbir işe yaramaz.
+        gecersiz = izin_bagimliliklari.gecersiz_atamalar(matris_verisi)
+        rol_adlari = {r["rol_id"]: r.get("gorunen_ad") or r["rol_adi"] for r in matris_verisi["roller"]}
+        gecersiz_satirlar = [
+            f"{rol_adlari[rol_id]} → {', '.join(etiketler.get(k, k) for k in kodlar)}"
+            for rol_id, kodlar in gecersiz.items()
+        ]
+        metinler = []
         if satirlar:
-            self.lbl_eksik.setText("⚠ Eksik bağlı izni olan roller: " + "; ".join(satirlar))
-        self.eksik_paneli.setVisible(bool(satirlar))
+            metinler.append("⚠ Eksik bağlı izni olan roller: " + "; ".join(satirlar))
+        if gecersiz_satirlar:
+            metinler.append(
+                "⚠ Bu role anlamsız izin atamaları (hiçbir işe yaramaz): " + "; ".join(gecersiz_satirlar)
+                + ". Kaldırmak için İzin Düzenle'de o izni açıp Kaydet'e basın."
+            )
+        self.lbl_eksik.setText("\n".join(metinler))
+        self.btn_eksik_tamamla.setVisible(bool(satirlar))          # tek tuşla tamamlama yalnızca eksik bağlı izinler için
+        self.eksik_paneli.setVisible(bool(metinler))
 
     def eksikleri_tamamla(self, tiklandi=False):
         """Eksik bağlı izinleri onayla tamamlar (her rol için eksikleri sayar), sonra matrisi yeniler."""
