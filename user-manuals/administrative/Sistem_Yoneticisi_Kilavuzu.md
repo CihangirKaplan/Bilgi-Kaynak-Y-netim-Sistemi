@@ -58,6 +58,15 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
 - **Geniş yetkili** izinleri (kullanıcı oluşturma, rol atama, audit gibi) yalnızca güvendiğiniz rollere verin.
 - Çok yetkili bir izni kazara kaldırmamak için değişikliği **kaydetmeden önce** iki kez bakın; işlem denetim kaydına yazılır (hangi roller eklendi/çıkarıldı, önceki ve yeni durumla).
 - **Bağlı izinler:** Bazı izinler tek başına bir sayfa açmaz, başka bir iznin sayfasına bağlıdır (örneğin bir sayfadaki düğme izni). Bir izin kaldırılırsa rolde kalan **bağlı izinler kullanılamaz hale** gelebilir; sistem bu durumda **"Bağlı izinler etkilenecek"** uyarısıyla hangi izinlerin etkileneceğini listeler ve onay ister. Tek başına sayfa açmayan izinlerin yanında bu bilgiyi veren bir not görünür.
+- **Birlikte verilmesi gereken izinler:** Bazı sayfalar açılırken başka izinlerin gerektirdiği verileri de yükler. Bu izinler özel rolde eksikse sayfa **menüde görünmez** (yarım çalışan, kırmızı uyarılı bir sayfa açılmaz). Hazır roller (Psikolog, Memur, Müdür...) bunların hepsine zaten sahiptir; **özel rol** oluştururken şunlara dikkat edin (izinlerin yanındaki mavi **ⓘ** düğmesi de aynısını söyler):
+
+  | Sayfa | Görünmesi için birlikte verilmesi gereken izinler |
+  |---|---|
+  | Danışanlar | Randevu oluşturma + Randevu takvimini görüntüleme + Oda kullanım durumunu görüntüleme |
+  | Cihaz Envanteri | Cihaz envanterini yönetme + Cihaz uygunluğunu görüntüleme (cihaz listesini yüklemek için) |
+  | Cihaz Rezervasyonu, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları | Sayfa kendi izniyle açılır; ancak **yeni kayıt düğmesi** cihaz listesini yüklediği için o düğmenin görünmesi için ayrıca Cihaz uygunluğunu görüntüleme izni gerekir (izin yoksa düğme gizlenir) |
+
+  Ayrıca **Randevu oluşturma** izni, **Randevu takvimini görüntüleme** olmayan bir role verilemez (sistem uyarır). Sayfa açılırken bir izin sonradan alınırsa sayfada kırmızı ham uç adı yerine **hangi iznin eksik olduğu** yazar.
 - Pencerelerde **Enter** tuşu kaydeder; rol ve izin listelerinde satıra **çift tıklayarak** düzenleme açılır. Hata olursa teknik bir kod değil, okunur bir mesaj görürsünüz.
 
 ## 2.4 Faaliyet Birimleri

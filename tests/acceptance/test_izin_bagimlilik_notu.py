@@ -95,9 +95,11 @@ DUGME_IZINLERI = {
     "BAKIM_KAYITLARI_YONET", "KALIBRASYON_KAYITLARI_YONET",       # kayıt ekleme/düzenleme/silme düğmeleri; sayfa 'görüntüleme' izniyle açılır
 }
 SEKME_ACAN_IZINLER = {
-    "TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "KULLANICI_OLUSTUR", "CIHAZ_ENVANTER_YONET", "ROL_IZIN_YONET", "ODA_DURUMU_GORUNTULE",
-    "FAALIYET_KAYITLARI_DUZENLE", "AUDIT_KAYITLARI_INCELE", "BAKIM_KAYITLARI_GORUNTULE", "KALIBRASYON_KAYITLARI_GORUNTULE", "ARIZA_KAYITLARI_YONET",
+    "KULLANICI_OLUSTUR", "ROL_IZIN_YONET", "FAALIYET_KAYITLARI_DUZENLE", "AUDIT_KAYITLARI_INCELE", "BAKIM_KAYITLARI_GORUNTULE",
+    "KALIBRASYON_KAYITLARI_GORUNTULE",
 }
+# Sayfayı açan ama sayfanın yüklediği veri için başka izin de isteyen izinler: yalnızca "birlikte verilmelidir" notu alır, "tek başına sekme açmaz" demez
+EK_IZINLI_SEKME_ACANLAR = {"TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE", "CIHAZ_ENVANTER_YONET", "ARIZA_KAYITLARI_YONET"}
 
 
 def test_gercek_menude_dugme_izinlerinin_hepsi_not_alir():
@@ -108,6 +110,14 @@ def test_gercek_menude_dugme_izinlerinin_hepsi_not_alir():
 
 def test_gercek_menude_kendi_basina_sekme_acan_izinler_not_almaz():
     assert not (SEKME_ACAN_IZINLER & set(ib.izin_notlari()))
+
+
+def test_ek_izinli_sekme_acan_izinler_yalniz_birlikte_notu_alir():
+    notlar = ib.izin_notlari()
+    for kod in (EK_IZINLI_SEKME_ACANLAR - {"RANDEVU_OLUSTUR"}) & set(notlar):
+        assert "Ayrıca" in notlar[kod] or "ek veri yükler" in notlar[kod], kod
+    assert "'Danışanlar'" in notlar["RANDEVU_OLUSTUR"]            # düğme izni olduğu için "tek başına sekme açmaz" demesi doğru; ek bağı da yazar
+    assert "tek başına yeni bir sekme açmaz" not in notlar["TAKVIM_GORUNTULE"] and "tek başına yeni bir sekme açmaz" not in notlar["ODA_DURUMU_GORUNTULE"]
 
 
 def test_gercek_menude_oda_izinleri_birlikte_gerektigini_soyler_ve_menuden_cikmayanlar_sabit_not_alir():
@@ -135,13 +145,13 @@ def test_gercek_menu_degismezi_her_dugme_izni_ya_sekme_acar_ya_not_alir():
 def test_gercek_notlar_matristeki_gorunen_adla_yazilir():
     matris = {"izinler": [{"izin_adi": "KULLANICI_OLUSTUR", "gorunen_ad": "Kullanıcı oluşturma (özel ad)"}]}
     assert "'Kullanıcı oluşturma (özel ad)'" in ib.izin_notlari(matris)["KULLANICI_PASIFLESTIR"]
-    assert ib.not_getir("KULLANICI_PASIFLESTIR") and ib.not_getir("TAKVIM_GORUNTULE") is None
+    assert ib.not_getir("KULLANICI_PASIFLESTIR") and "tek başına yeni bir sekme açmaz" not in (ib.not_getir("ROL_IZIN_YONET") or "")
 
 
 # ================================================================ ekran: İzin Düzenle penceresi ve matris
 ROLLER = [{"rol_id": 1, "rol_adi": "PSIKOLOG", "gorunen_ad": "Psikolog"}, {"rol_id": 6, "rol_adi": "ADMIN", "gorunen_ad": "Sistem Admin"}]
 IZINLER = [
-    {"izin_id": 1, "izin_adi": "TAKVIM_GORUNTULE", "gorunen_ad": "Randevu takvimini görüntüleme"},
+    {"izin_id": 1, "izin_adi": "ROL_IZIN_YONET", "gorunen_ad": "Rol ve izin yönetimi"},
     {"izin_id": 2, "izin_adi": "ROL_ATAMA_DEGISTIRME", "gorunen_ad": "Rol atama veya değiştirme"},
     {"izin_id": 3, "izin_adi": "KULLANICI_OLUSTUR", "gorunen_ad": "Kullanıcı oluşturma"},
 ]
@@ -194,7 +204,7 @@ def matris_sayfasi(qt_app, matris=MATRIS):
 def test_matriste_notlu_izinlerin_yaninda_bilgi_dugmesi_ve_ipucu_vardir(qt_app):
     s = matris_sayfasi(qt_app)
     normal, notlu = s.tablo.item(0, 0), s.tablo.item(1, 0)
-    assert normal.text() == "Randevu takvimini görüntüleme" and normal.toolTip() == "TAKVIM_GORUNTULE"
+    assert normal.text() == "Rol ve izin yönetimi" and normal.toolTip() == "ROL_IZIN_YONET"
     assert notlu.text() == "Rol atama veya değiştirme"                              # ad metni değişmez; işaret düğmedir
     assert notlu.toolTip().startswith("ROL_ATAMA_DEGISTIRME\n\n") and "tek başına yeni bir sekme açmaz" in notlu.toolTip()
     assert s.tablo.cellWidget(0, 0) is None and s.tablo.cellWidget(1, 0).findChild(QToolButton, "bilgiDugmesi") is not None
