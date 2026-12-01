@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLab
                                QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 import client.izin_bagimliliklari as izin_bagimliliklari
-from client.onay_kutusu import onay_sor
+from client.onay_kutusu import bilgi_goster, onay_sor
 from client.api_yoneticisi import hata_detayi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
 from client.rol_izin_diyaloglari import BAGLANTI_HATASI_METNI, izinleri_ekle
 
@@ -337,7 +337,7 @@ class RolIzinSayfasi(QWidget):
         return kap
 
     def _notu_goster(self, izin_adi, izin_notu, tiklandi=False):
-        QMessageBox.information(self, "İzin Hakkında", f"{izin_adi}\n\n{izin_notu}")
+        bilgi_goster(self, "İzin Hakkında", izin_adi, izin_notu)
 
     def secili_izin_id(self):
         """Tabloda seçili satırdaki iznin ID'si; seçim yoksa None."""

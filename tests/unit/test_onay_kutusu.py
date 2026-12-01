@@ -82,3 +82,28 @@ def test_uzun_metinde_pencere_ekrana_yayilmaz_ikon_ve_metin_yan_yanadir(qt_app):
 def test_kutu_modal_bir_dialogdur(qt_app):
     k = ok.OnayKutusu(None, "b", "m", "Onayla", "Vazgeç", False)
     assert isinstance(k, QDialog) and k.isModal()
+
+
+# ---------------------------------------------------------------- bilgi kutusu (ⓘ penceresi)
+def test_bilgi_kutusu_tek_dugme_kalin_baslik_ve_ayni_stil(qt_app):
+    gorulen = {}
+
+    def sahte_exec(kutu):
+        kutu.show()
+        QApplication.processEvents()
+        gorulen["kutu"] = kutu
+        gorulen["genislik"] = kutu.width()
+        kutu.btn_onay.click()
+        return kutu.result()
+    with patch.object(ok.OnayKutusu, "exec", sahte_exec):
+        ok.bilgi_goster(None, "İzin Hakkında", "Randevu Düzenle", UZUN_METIN)
+    k = gorulen["kutu"]
+    assert k.windowTitle() == "İzin Hakkında" and k.lbl_baslik.text() == "Randevu Düzenle" and k.btn_onay.text() == "Tamam"
+    assert k.btn_vazgec.isHidden() and k.btn_onay.isDefault()                      # yalnız "Tamam"
+    assert k.lbl_metin.textInteractionFlags() == Qt.TextInteractionFlag.NoTextInteraction
+    assert gorulen["genislik"] <= ok.METIN_GENISLIGI + 44 + 16 + 26 * 2 + 4        # onay kutusu gibi ekrana yayılmaz
+
+
+def test_onay_kutusunda_baslik_etiketi_yoktur_bilgi_kutusunda_vardir(qt_app):
+    assert ok.OnayKutusu(None, "b", "m", "Onayla", "Vazgeç", False).lbl_baslik is None
+    assert ok.OnayKutusu(None, "b", "m", "Tamam", "", True, bilgi_basligi="Ad").lbl_baslik.text() == "Ad"

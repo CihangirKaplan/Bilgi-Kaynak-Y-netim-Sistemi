@@ -638,7 +638,7 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
             if kisit and not izin_bagimliliklari.rol_icin_gecerli_mi(self.secilen_izin["izin_adi"], rol_adi_teknik):
                 chk.setChecked(False)
                 chk.setEnabled(False)
-                chk.setText(f"{gorunen_rol_adi}   (yalnızca {kisit[1]} rolünde geçerli)")
+                chk.setText(f"{gorunen_rol_adi}   (geçerli değil)")          # nedeni yukarıdaki not ve ipucu söyler; her satırda tekrarlanmaz
                 chk.setToolTip(f"Bu izin yalnızca {kisit[1]} rolü için çalışır; bu role verilemez."
                                + (" Rolde eski bir atama var, Kaydet'e basınca kaldırılır." if verilmis else ""))
                 chk.setStyleSheet(chk.styleSheet() + "QCheckBox { color: #94A3B8; font-weight: 600; }")

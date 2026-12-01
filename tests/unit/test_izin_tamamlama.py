@@ -354,7 +354,8 @@ def test_izin_duzenle_diger_roller_kapali_ve_eski_atama_kaydedince_kalkar(qt_app
     ogrenci, deneme = d.rol_checkboxlar[1], d.rol_checkboxlar[2]
     assert ogrenci.isEnabled() and ogrenci.isChecked()
     assert not deneme.isEnabled() and not deneme.isChecked()                          # eski yanlış atama işaretsiz gelir
-    assert "yalnızca Danışma Öğrencisi rolünde geçerli" in deneme.text() and "Kaydet'e basınca kaldırılır" in deneme.toolTip()
+    assert "(geçerli değil)" in deneme.text() and "yalnızca Danışma Öğrencisi" not in deneme.text()     # kısa etiket; neden ipucunda
+    assert "yalnızca Danışma Öğrencisi" in deneme.toolTip() and "Kaydet'e basınca kaldırılır" in deneme.toolTip()
     # Kaydet: deneme artık gönderilen rol listesinde yok (atama kalkar), Danışma Öğrencisi ve Admin korunur
     from unittest.mock import MagicMock
     with patch.object(rid, "oturum_kontrollu_istek", return_value=MagicMock(status_code=200)) as put, \

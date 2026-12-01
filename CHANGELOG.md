@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Rol & İzin Yönetimi: ⓘ penceresi yeni stilli bilgi kutusuna taşındı (kalın izin adı, metin, tek "Tamam" düğmesi); tek başına çalışan izinlerin notu maddelendi ("Şu sayfaların görünmesi için de başka izinlerle birlikte verilmelidir:"); kapalı rol kutularında tekrar eden uzun parantez "(geçerli değil)" olarak kısaltıldı, neden ipucunda ve üstteki notta.
 - Yalnızca belirli role anlamlı izinler (Danışma Oturumu Yönet: yalnız Danışma Öğrencisi) artık başka rollere verilemez: İzin Düzenle'de diğer roller kapalı ve gerekçeli gelir, eski yanlış atama Kaydet'e basınca kalkar; matriste bu atamalar turuncu ⚠ ile işaretlenir ve üstteki bantta listelenir. Danışma Oturumu Yönet için açıklama notu eklendi.
 - Rol & İzin Yönetimi'ndeki ⓘ açıklamaları sadeleştirildi: önce izin ne açıyor (tek cümle), sonra madde madde "Birlikte verilmesi gerekenler" ve her birinin nedeni (sayfanın görünmesi için / pencere listeyi yüklediği için). Matris renkleri yumuşatıldı; bağımsız izinler nötr beyaz-gri satırlarla gruplardan net ayrılır.
 - Rol & İzin Yönetimi matrisinde birbirine bağlı izinler yan yana listelenir ve aynı renkli nokta ile çok açık aynı renk zeminle işaretlenir (Randevu/Oda, Cihaz, Kullanıcı, Rol & İzin, Faaliyet/Öğrenci gibi gruplar; temel izin önce, ona bağlı olanlar altında). Hiçbir izne bağlı olmayanlar renksiz ve en altta durur. Noktanın ipucu, birlikte çalışan izinleri listeler.
