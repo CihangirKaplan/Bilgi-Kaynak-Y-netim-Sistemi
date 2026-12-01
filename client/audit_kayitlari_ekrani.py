@@ -363,8 +363,11 @@ class AuditKayitlariEkrani(QWidget):
         self.rozet = BilgiRozeti(ROZET_METNI, ROZET_ACIKLAMASI)
         baslik_satiri.addWidget(self.rozet, 0, Qt.AlignBottom)
         baslik_satiri.addStretch()
+        # Başlık bloğu satırı doldurmasın, dikey ortalansın: kısa ekranda alt yazı gizlenince başlık satırı gerilip rozeti başlığın altına kaydırıyordu.
+        basliklar.addStretch(1)
         basliklar.addLayout(baslik_satiri)
         basliklar.addWidget(sayfa_alt)
+        basliklar.addStretch(1)
         self._sayfa_alt = sayfa_alt
         ust.addLayout(basliklar, 1)
 

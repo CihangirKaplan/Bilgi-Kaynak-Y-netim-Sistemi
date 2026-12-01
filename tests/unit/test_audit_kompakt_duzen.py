@@ -78,3 +78,18 @@ def test_cok_kisa_ekranda_ust_uste_binme_yerine_kaydirma_cikar(tkys_qapplication
     _boyutla(ekran, 1366, 300, tkys_qapplication)
     assert ekran._kaydirma.verticalScrollBar().maximum() > 0
     ekran.close()
+
+
+def test_baslik_ve_rozet_iki_duzende_de_ayni_hizada(tkys_qapplication):
+    """Kısa ekranda alt yazı gizlenince başlık satırı gerilip 'Görüntüleme sayfası' rozetini başlığın altına kaydırıyordu."""
+    from PySide6.QtWidgets import QLabel
+    ekran = _ekran()
+    baslik = next(e for e in ekran.findChildren(QLabel) if e.text() == "Denetim Kayıtları")
+    for yukseklik in (800, 650):
+        _boyutla(ekran, 1366, yukseklik, tkys_qapplication)
+        baslik_alt = baslik.mapTo(ekran, baslik.rect().bottomLeft()).y()
+        rozet_alt = ekran.rozet.mapTo(ekran, ekran.rozet.rect().bottomLeft()).y()
+        assert abs(baslik_alt - rozet_alt) <= 1, (yukseklik, baslik_alt, rozet_alt)
+        # Başlık etiketi gerilmemeli: gerilirse yazısı etiketin ortasında kalır, rozet ise altına yaslandığı için aşağı kayar.
+        assert baslik.height() <= baslik.sizeHint().height() + 1, (yukseklik, baslik.height(), baslik.sizeHint().height())
+    ekran.close()
