@@ -190,10 +190,11 @@ def bagimlilik_notlari(menu, izin_kodlari, etiketler=None):
             baslik = "Bazı düğmelerin çalışması için ayrıca verilmelidir:" if tek else "Birlikte verilmesi gerekenler:"
             cumleler.append(baslik + "\n" + "\n".join(f"  •  {k}: {neden}" for k, neden in gerekenler))
         if tek:
-            for sayfa, digerleri in dict.fromkeys((s_, tuple(d_)) for s_, d_ in birlikte_gerekenler.get(kod, [])):
+            ek_sayfalar = list(dict.fromkeys((s_, tuple(d_)) for s_, d_ in birlikte_gerekenler.get(kod, [])))
+            if ek_sayfalar:
                 cumleler.append(
-                    f"'{sayfa}' sayfasının da görünmesi için bu izin {_liste([ad(k) for k in digerleri])} "
-                    f"{'izinleriyle' if len(digerleri) > 1 else 'izniyle'} birlikte verilmelidir."
+                    "Şu sayfaların görünmesi için de başka izinlerle birlikte verilmelidir:\n"
+                    + "\n".join(f"  •  '{sayfa}' sayfası: {_liste([ad(k) for k in digerleri])} ile" for sayfa, digerleri in ek_sayfalar)
                 )
         if tek and not gerekenler and not birlikte_sayfalari:
             continue                                      # kendi başına bir sayfayı açan ve bağımlılığı olmayan izin: not gerekmez

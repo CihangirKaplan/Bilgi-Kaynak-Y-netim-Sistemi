@@ -13,6 +13,7 @@ DUGME_YUKSEKLIGI = 38
 STIL = """
 QDialog#onayKutusu { background-color: #F8FAFC; }
 QDialog#onayKutusu QLabel#onayMetni { color: #0A1F5C; font-size: 13px; }
+QDialog#onayKutusu QLabel#onayBasligi { color: #0A1F5C; font-size: 14px; font-weight: 800; }
 QDialog#onayKutusu QPushButton {
     border-radius: 8px; border: 1px solid #CBD5E1; background: white; color: #0A1F5C; font-weight: 700; padding: 0 16px;
 }
@@ -23,7 +24,8 @@ QDialog#onayKutusu QPushButton#onayDugmesi:hover { background: #1D4ED8; }
 
 
 class OnayKutusu(QDialog):
-    def __init__(self, ebeveyn, baslik, metin, onay_etiketi, vazgec_etiketi, onay_varsayilan):
+    def __init__(self, ebeveyn, baslik, metin, onay_etiketi, vazgec_etiketi, onay_varsayilan, bilgi_basligi=None):
+        """bilgi_basligi verilirse bu bir BİLGİ kutusudur: bilgi ikonu, kalın başlık, tek düğme (Vazgeç yok)."""
         super().__init__(ebeveyn)
         self.setObjectName("onayKutusu")
         self.setWindowTitle(baslik)
@@ -31,7 +33,8 @@ class OnayKutusu(QDialog):
         self.setStyleSheet(STIL)
 
         self.lbl_ikon = QLabel()
-        self.lbl_ikon.setPixmap(self.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxQuestion).pixmap(40, 40))
+        simge = QStyle.StandardPixmap.SP_MessageBoxInformation if bilgi_basligi else QStyle.StandardPixmap.SP_MessageBoxQuestion
+        self.lbl_ikon.setPixmap(self.style().standardIcon(simge).pixmap(40, 40))
         self.lbl_ikon.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.lbl_ikon.setFixedWidth(44)
 
@@ -48,15 +51,28 @@ class OnayKutusu(QDialog):
         for dugme in (self.btn_vazgec, self.btn_onay):
             dugme.setFixedSize(DUGME_GENISLIGI, DUGME_YUKSEKLIGI)
             dugme.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_vazgec.setVisible(not bilgi_basligi)                # bilgi kutusunda yalnız "Tamam" vardır
         self.btn_vazgec.clicked.connect(self.reject)                 # Esc ve pencereyi kapatma da reject'tir
         self.btn_onay.clicked.connect(self.accept)
         (self.btn_onay if onay_varsayilan else self.btn_vazgec).setDefault(True)
         (self.btn_onay if onay_varsayilan else self.btn_vazgec).setFocus()
 
+        metin_blogu = QVBoxLayout()
+        metin_blogu.setSpacing(8)
+        self.lbl_baslik = None
+        if bilgi_basligi:
+            self.lbl_baslik = QLabel(bilgi_basligi)
+            self.lbl_baslik.setObjectName("onayBasligi")
+            self.lbl_baslik.setWordWrap(True)
+            self.lbl_baslik.setFixedWidth(METIN_GENISLIGI)
+            self.lbl_baslik.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
+            metin_blogu.addWidget(self.lbl_baslik)
+        metin_blogu.addWidget(self.lbl_metin)
+
         ust = QHBoxLayout()
         ust.setSpacing(16)
         ust.addWidget(self.lbl_ikon, 0, Qt.AlignmentFlag.AlignTop)
-        ust.addWidget(self.lbl_metin, 1)
+        ust.addLayout(metin_blogu, 1)
 
         alt = QHBoxLayout()
         alt.setSpacing(14)
@@ -78,3 +94,9 @@ def onay_sor(ebeveyn, baslik, metin, onay_etiketi, vazgec_etiketi="Vazgeç", ona
     onay_varsayilan: Enter tuşunun hangi düğmeye basacağı. Geri alınması zor işlemlerde (silme, kaldırma) False (Vazgeç) bırakın."""
     kutu = OnayKutusu(ebeveyn, baslik, metin, onay_etiketi, vazgec_etiketi, onay_varsayilan)
     return kutu.exec() == QDialog.DialogCode.Accepted
+
+
+def bilgi_goster(ebeveyn, baslik, ust_baslik, metin, dugme="Tamam"):
+    """Tek düğmeli bilgi penceresi (yerel QMessageBox.information yerine): kalın başlık + metin + "Tamam"."""
+    kutu = OnayKutusu(ebeveyn, baslik, metin, dugme, "", True, bilgi_basligi=ust_baslik)
+    kutu.exec()

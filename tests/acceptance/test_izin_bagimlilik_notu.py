@@ -264,10 +264,11 @@ def test_matris_sayfasi_notlarda_ayni_gorunen_adi_kullanir(qt_app):
 def test_bilgi_dugmesine_tiklaninca_aciklama_penceresi_acilir(qt_app):
     s = matris_sayfasi(qt_app)
     dugme = s.tablo.cellWidget(1, 0).findChild(QToolButton, "bilgiDugmesi")
-    with patch.object(QMessageBox, "information") as bilgi:
+    with patch.object(sri, "bilgi_goster") as bilgi:
         dugme.click()
-    assert bilgi.call_args.args[1] == "İzin Hakkında"
-    assert "Rol atama veya değiştirme" in bilgi.call_args.args[2] and "tek başına yeni bir sekme açmaz" in bilgi.call_args.args[2]
+    ebeveyn, baslik, izin_adi, metin = bilgi.call_args.args
+    assert baslik == "İzin Hakkında" and izin_adi == "Rol atama veya değiştirme"        # ad kalın başlıkta, not metinde
+    assert "tek başına yeni bir sekme açmaz" in metin
 
 
 def test_bilgi_dugmesi_yuvarlak_mavi_tiklanabilir_gorunur(qt_app):
@@ -280,12 +281,12 @@ def test_bilgi_dugmesi_yuvarlak_mavi_tiklanabilir_gorunur(qt_app):
 def test_her_satirin_dugmesi_kendi_notunu_gosterir(qt_app):
     veri = {**MATRIS, "izinler": IZINLER + [{"izin_id": 4, "izin_adi": "CIHAZ_EKLE", "gorunen_ad": "Cihaz ekleme"}]}
     s = matris_sayfasi(qt_app, veri)
-    with patch.object(QMessageBox, "information") as bilgi:
+    with patch.object(sri, "bilgi_goster") as bilgi:
         s.tablo.cellWidget(3, 0).findChild(QToolButton).click()
         s.tablo.cellWidget(1, 0).findChild(QToolButton).click()
     ilk, ikinci = bilgi.call_args_list
-    assert "Cihaz ekleme" in ilk.args[2] and "'Cihaz Envanteri'" in ilk.args[2]
-    assert "Rol atama veya değiştirme" in ikinci.args[2] and "'Kullanıcı & Personel'" in ikinci.args[2]
+    assert ilk.args[2] == "Cihaz ekleme" and "'Cihaz Envanteri'" in ilk.args[3]
+    assert ikinci.args[2] == "Rol atama veya değiştirme" and "'Kullanıcı & Personel'" in ikinci.args[3]
 
 
 def test_bilgi_dugmesi_satir_secimini_ve_izin_kimligini_bozmaz(qt_app):
