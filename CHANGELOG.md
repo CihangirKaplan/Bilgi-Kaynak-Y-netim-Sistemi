@@ -144,10 +144,9 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 - **Ana panel ve zil 30 saniyede bir yenilenir** (eskiden 60 sn): başka kullanıcının yaptığı değişiklik (duyuru, görev, arıza) en geç yarım dakikada görünür; bağlantı yokken 15 sn'de bir
   yeniden denenir. Üst çubuğa her sayfada çalışan **Yenile** düğmesi eklendi (F5 ile aynı; açık sayfayı ve zili hemen yeniler); eskiden Ana Panel, Faaliyet Kayıtları, Danışma Masası ve
   Rol & İzin gibi sayfalarda yenile düğmesi yoktu.
-- **Ağ istekleri arka planda (deneysel, varsayılan kapalı):** `TKYS_ARKA_PLAN=1` ile ana panel, zil ve yetki denetiminin dakikada bir yaptığı sunucu istekleri ayrı Python iş parçacıklarında
-  yapılır; sunucu kapalı ya da yavaş olsa da ekran donmaz. İşçiler Qt'ye hiç dokunmaz (sonuçlar sıradan bir kuyruğa konur, arayüzdeki zamanlayıcı teslim eder) ve çöp toplayıcı yalnızca arayüz iş parçacığında çalışır (Windows'ta Python 3.14 + PySide6 ile görülen bellek bozulması çökmesine karşı). Windows'ta tam
-  doğrulanana dek varsayılan **kapalıdır**: bağlantı en çok 3 sn beklenir, sunucu yokken ana panelde "Sunucuya ulaşılamıyor" uyarısı çıkar ve zil bunu söyler; yalnızca istekler arayüzde yapıldığından
-  kısa takılma olabilir.
+- **Sunucuya ulaşılamadığında ekran uzun süre donmaz:** bağlantı için en çok 3 sn beklenir (tüm isteklerde); ana panelde ve zilde bir turda ilk ağ hatasından sonra kalan istekler denenmez
+  (eskiden her istek ayrı ayrı 10 sn beklediği için tek yenileme ~70 sn donduruyordu). Ana panelin üstünde "Sunucuya ulaşılamıyor" uyarısı çıkar, zil de bunu söyler; bağlantı gelince
+  kendiliğinden toparlanır. Sunucu yokken kısa (en çok birkaç sn) takılma olabilir.
 - **Veritabanı bağlantı havuzu** (`TKYS_DB_HAVUZ_BOYUTU`, varsayılan 10): Windows'ta her istek için yeni veritabanı bağlantısı açmanın maliyeti kalktı; kapatılan bağlantılar
   yeniden kullanılır, program ve sayfalar daha hızlı açılır. `0` havuzu kapatır (eski davranış). Eşzamanlı bağlantı sayısını sınırlamaz.
 - Yetki Raporu'nun "son giriş" sorgusu için denetim tablosunda kısmi indeks (`ix_denetim_login_kullanici_tarih`); 1 milyon denetim kaydında rapor 3,5 sn → 50 ms. Yeni migration: `d4a8b6c2e913` (`alembic upgrade head`).
