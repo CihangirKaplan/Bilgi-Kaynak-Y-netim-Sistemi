@@ -25,6 +25,12 @@ SABIT_NOTLAR = {
         "Birlikte verilmesi gerekenler:\n"
         "  •  Oda etkinliklerini görüntüleme: 'Oda Etkinlikleri' sayfasının görünmesi için"
     ),
+    "DANISMA_OTURUMU_YONET": (
+        "Bu izin 'Danışma Masası' sayfasını açar: danışma masasında nöbet tutan öğrencinin kendi vardiyasını başlatması, bitirmesi ve "
+        "geçmişini görmesi.\n\n"
+        "Yalnızca Danışma Öğrencisi rolü içindir. Bu panel kullanıcının kendi öğrenci kaydına bağlıdır; bu yüzden başka rollere "
+        "verilemez (verilse de sayfa açılmaz)."
+    ),
     "IZIN_TANIMLA": (
         "Bu izin şu an hiçbir sayfada, düğmede ya da işlemde kullanılmıyor; açıp kapatmak hiçbir şeyi değiştirmez."
     ),
@@ -422,3 +428,38 @@ def izin_gruplarini_getir(kodlar):
     """Uygulamanın gerçek menüsüne göre matristeki izinlerin grupları: [(kod, grup_no | None)] yeni sırayla."""
     import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
     return izin_gruplari(kodlar, main_window.MENU, main_window.IZIN_KODLARI)
+
+
+# Yalnızca belirli role anlamlı izinler: izin kodu -> ({izinli rol adları (sunucudaki teknik ad)}, o rolün görünen adı).
+# main_window.IZIN_SADECE_ROL ile aynı kural (orada istemci rol anahtarıyla); test ikisinin tutarlı olduğunu denetler.
+ROL_KISITLI_IZINLER = {
+    "DANISMA_OTURUMU_YONET": ({"DANISMA_OGRENCISI"}, "Danışma Öğrencisi"),
+}
+
+
+def izin_kisiti(izin_kodu):
+    """Bu izin yalnızca belirli rollere anlamlıysa ({izinli teknik rol adları}, görünen rol adı); değilse None."""
+    return ROL_KISITLI_IZINLER.get(izin_kodu)
+
+
+def rol_icin_gecerli_mi(izin_kodu, rol_adi):
+    """İzin bu rolde anlamlı mı? Kısıtı olmayan izinler her rolde geçerlidir; ADMIN her zaman geçerli sayılır."""
+    kisit = izin_kisiti(izin_kodu)
+    adi = str(rol_adi or "").strip().upper()
+    return kisit is None or adi == "ADMIN" or adi in kisit[0]
+
+
+def gecersiz_atamalar(matris_verisi):
+    """Rolde olup o rol için anlamsız izinler: {rol_id: [izin kodları]} (ADMIN hariç). Örn. 'deneme' rolünde Danışma Oturumu Yönet."""
+    id_kod = {i["izin_id"]: i["izin_adi"] for i in matris_verisi.get("izinler", []) if i.get("izin_adi")}
+    roller = {r["rol_id"]: r for r in matris_verisi.get("roller", [])}
+    sonuc = {}
+    for rol_id_metni, izin_idleri in matris_verisi.get("rol_izin_map", {}).items():
+        rol = roller.get(int(rol_id_metni)) if str(rol_id_metni).lstrip("-").isdigit() else None
+        if not rol:
+            continue
+        for izin_id in izin_idleri:
+            kod = id_kod.get(izin_id)
+            if kod and not rol_icin_gecerli_mi(kod, rol.get("rol_adi")):
+                sonuc.setdefault(rol["rol_id"], []).append(kod)
+    return sonuc
