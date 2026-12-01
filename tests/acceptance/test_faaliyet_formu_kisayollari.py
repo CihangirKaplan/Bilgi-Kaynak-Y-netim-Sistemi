@@ -60,7 +60,7 @@ def form(qt_app, **kw):
 def test_yetkili_kullanicida_uc_kisayol_da_gorunur(qt_app, sunucu):
     f = form(qt_app, birim_yonetebilir=True)
     assert not f.btn_yeni_ogrenci.isHidden() and not f.btn_yeni_faaliyet_turu.isHidden() and not f.btn_yeni_birim.isHidden()
-    assert f.btn_yeni_faaliyet_turu.text() == "➕ Yeni Faaliyet Türü" and f.btn_yeni_birim.text() == "➕ Yeni Birim Ekle"
+    assert f.btn_yeni_faaliyet_turu.text() == "+ Yeni faaliyet türü" and f.btn_yeni_birim.text() == "+ Yeni birim"
 
 
 def test_birim_izni_olmayanda_birim_dugmesi_gizli_tur_dugmesi_gorunur(qt_app, sunucu):
@@ -78,10 +78,10 @@ def test_duzenleme_modunda_butun_kisayollar_gizli(qt_app, sunucu):
     assert f.btn_yeni_ogrenci.isHidden() and f.btn_yeni_faaliyet_turu.isHidden() and f.btn_yeni_birim.isHidden()
 
 
-def test_kisayollar_ogrenci_dugmesiyle_ayni_yesil_stili_kullanir(qt_app, sunucu):
+def test_kisayollar_ayni_baglanti_stilini_kullanir(qt_app, sunucu):
     f = form(qt_app, birim_yonetebilir=True)
     assert f.btn_yeni_faaliyet_turu.objectName() == f.btn_yeni_birim.objectName() == "btnKisayol"
-    assert "btnKisayol" in f.styleSheet() and "#27AE60" in f.styleSheet()
+    assert "btnKisayol" in f.styleSheet() and f.btn_yeni_ogrenci.objectName() == "btnYeniOgr" and "btnYeniOgr" in f.styleSheet()
 
 
 def test_acilista_listeler_dolu_ve_duzenleme_secimi_korunur(qt_app, sunucu):
@@ -258,22 +258,33 @@ def test_duzenleme_formu_birim_iznini_istemez_ve_kisayol_gostermez():
     assert "FaaliyetEkleDialog(self.api_url, self.token, self, mevcut_veri=mevcut_veri)" in kaynak
 
 
-# ================================================================ hizalama
-def test_uc_dugme_ayni_sabit_genislikte(qt_app, sunucu):
+# ================================================================ yerleşim
+def test_kisayollar_alan_adinin_yaninda_ve_enter_ile_tetiklenmez(qt_app, sunucu):
     f = form(qt_app, birim_yonetebilir=True)
-    genislikler = {f.btn_yeni_ogrenci.width() or f.btn_yeni_ogrenci.minimumWidth(), f.btn_yeni_faaliyet_turu.minimumWidth(), f.btn_yeni_birim.minimumWidth()}
-    assert {b.minimumWidth() for b in (f.btn_yeni_ogrenci, f.btn_yeni_faaliyet_turu, f.btn_yeni_birim)} == {FaaliyetEkleDialog.KISAYOL_GENISLIGI}
-    assert {b.maximumWidth() for b in (f.btn_yeni_ogrenci, f.btn_yeni_faaliyet_turu, f.btn_yeni_birim)} == {FaaliyetEkleDialog.KISAYOL_GENISLIGI}
-    assert genislikler
+    for dugme in (f.btn_yeni_ogrenci, f.btn_yeni_faaliyet_turu, f.btn_yeni_birim, f.btn_kaydet, f.btn_vazgec):
+        assert not dugme.autoDefault()                                  # Enter tuşu yanlışlıkla düğmeye basmasın
 
 
-def test_yetkisizde_gizli_birim_dugmesi_yerini_korur_boylece_kutular_hizali_kalir(qt_app, sunucu):
+def test_yetkisizde_birim_baglantisi_yer_tutmaz(qt_app, sunucu):
     yetkisiz = form(qt_app, birim_yonetebilir=False)
-    assert yetkisiz.btn_yeni_birim.sizePolicy().retainSizeWhenHidden()
-    yetkili = form(qt_app, birim_yonetebilir=True)
-    assert not yetkili.btn_yeni_birim.sizePolicy().retainSizeWhenHidden()
+    assert yetkisiz.btn_yeni_birim.isHidden() and not yetkisiz.btn_yeni_birim.sizePolicy().retainSizeWhenHidden()
 
 
-def test_duzenleme_modunda_yer_ayrilmaz(qt_app, sunucu):
-    mevcut = {"takip_id": 1, "ogrenci_adi": "Ayşe", "faaliyet_adi": "Seminer", "miktar": "2", "birim_adi": "SAAT"}
-    assert not form(qt_app, mevcut_veri=mevcut).btn_yeni_birim.sizePolicy().retainSizeWhenHidden()
+def test_miktar_dugmeleri_kutuyu_artirir_azaltir_ve_siniri_asmaz(qt_app, sunucu):
+    f = form(qt_app)
+    f.btn_arti.click(); f.btn_arti.click()
+    assert f.sb_miktar.value() == 3
+    f.btn_eksi.click()
+    assert f.sb_miktar.value() == 2
+    for _ in range(5):
+        f.btn_eksi.click()
+    assert f.sb_miktar.value() == 1                                      # alt sınır 1
+
+
+def test_ozet_kutusu_secime_gore_puani_hesaplar(qt_app, sunucu):
+    f = form(qt_app)
+    assert "özet burada görünür" in f.lbl_ozet.text()
+    f.cb_ogrenci.setCurrentIndex(1); f.cb_faaliyet.setCurrentIndex(1); f.cb_birim.setCurrentIndex(1); f.sb_miktar.setValue(3)
+    assert f.lbl_ozet.text() == "Ayşe (1001)  ·  Seminer  ·  3 SAAT  ·  30 puan"
+    f.cb_faaliyet.setCurrentIndex(2)
+    assert "15 puan" in f.lbl_ozet.text()                                # Rehberlik 5 puan x 3

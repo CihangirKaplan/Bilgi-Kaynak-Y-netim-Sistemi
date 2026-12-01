@@ -99,6 +99,10 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
   dönmesini ve özet açıklamalarının 130 karakteri aşmasını engeller.
 - **Yeni Duyuru penceresi yenilendi:** Windows koyu temasında okunmayan alan adları düzeltildi (pencere her zaman açık renkli); karakter sayaçları, hazır süre
   seçenekleri (Süresiz / 1 gün / 1 hafta / 1 ay / Tarih seç) ve yazdıkça güncellenen önizleme eklendi; başlık ve metin dolmadan "Yayınla" pasif, Enter tuşu yanlışlıkla yayınlamaz.
+- **Faaliyet Kayıtları pencereleri yenilendi** (Öğrenci Faaliyet Kaydı, Faaliyet Türleri, Faaliyet Birimleri): diğer sayfalarla aynı açık renkli tasarım (Windows koyu temasında da okunur);
+  alan adları üstte, "+ Yeni öğrenci / faaliyet türü / birim" kısayolları alan adının yanında; miktar için eksi/artı düğmeleri (bozuk çizilen sayı okları kaldırıldı) ve seçime göre
+  "Kayıt özeti" (örn. Ayşe · Seminer · 3 SAAT · 30 puan). Türler ve birimler pencerelerinde koyu satır numarası şeridi kalktı; temiz liste, listenin altında "Yeni ... ekle" kartı,
+  satıra çift tıklayınca düzenleme, seçim yokken Düzenle/Sil pasif, birim silmede kırmızı onay düğmeli açık temalı onay kutusu. Enter tuşu yanlışlıkla işlem yapmaz; işlevler ve sunucu çağrıları değişmedi.
 - Ana panel: tıklanabilir özet kartları, bugünkü randevular, yaklaşan işlemler, günlük akış. **İptal edilen randevular ana panelde listelenmez** ve
   "Bugün planlanan seans" kartında sayılmaz (Randevu Yönetimi ve raporlar iptalleri eskisi gibi gösterir).
 - Uzun form pencerelerinde (ör. Kullanıcı Oluştur, bakım/kalibrasyon/rezervasyon formları) alanlar kaydırılır, **İptal / Kaydet düğmeleri altta sabit** kalır;
