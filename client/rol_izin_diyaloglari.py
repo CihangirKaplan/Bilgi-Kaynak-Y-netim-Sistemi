@@ -745,7 +745,8 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
         )
         return (
             f"'{etiketler.get(kod, kod)}' izni kaldırılırsa aşağıdaki izinler rolde kalsa da kullanılamaz hale gelir "
-            f"(bulundukları sayfa ya da düğme açılmaz):\n\n{satirlar}\n\nNe yapılsın?"
+            f"(bulundukları sayfa ya da düğme açılmaz):\n\n{satirlar}\n\n"
+            f"Tutarlı kalması için bu izinler de aynı rollerden birlikte kaldırılır. Devam edilsin mi?"
         )
 
     def kaldirma_etkisi(self):
@@ -754,18 +755,16 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
         return self.kaldirma_metni(plan) if plan else None
 
     def kaldirma_karari(self, metin):
-        """Üç seçenek: 'birlikte' (bağlı izinleri de kaldır), 'yalniz' (yalnız bunu kaldır), None (vazgeç)."""
+        """İki seçenek: 'birlikte' (bağlı izinlerle birlikte kaldır) ya da None (vazgeç). Bağlı izni rolde bırakan yarım seçenek yoktur."""
         kutu = QMessageBox(self)
         kutu.setIcon(QMessageBox.Question)
         kutu.setWindowTitle("Bağlı izinler etkilenecek")
         kutu.setText(metin)
-        birlikte = kutu.addButton("Bağlı izinleri de kaldır", QMessageBox.AcceptRole)
-        yalniz = kutu.addButton("Yalnız bunu kaldır", QMessageBox.DestructiveRole)
+        birlikte = kutu.addButton("Bağlı izinlerle birlikte kaldır", QMessageBox.AcceptRole)
         vazgec = kutu.addButton("Vazgeç", QMessageBox.RejectRole)
         kutu.setDefaultButton(vazgec)
         kutu.exec()
-        secilen = kutu.clickedButton()
-        return "birlikte" if secilen is birlikte else "yalniz" if secilen is yalniz else None
+        return "birlikte" if kutu.clickedButton() is birlikte else None
 
     def verileri_doldur(self):
         if self.secilen_izin:
@@ -784,19 +783,18 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
             if not self.eksik_izinleri_ekle(plan):
                 return
 
-        # 0b. Kaldırılan izin, rolün başka izinlerinin ön koşuluysa onları etkiler: bağlı izinleri de kaldırmayı ya da yalnız bunu kaldırmayı sor
+        # 0b. Kaldırılan izin, rolün başka izinlerinin ön koşuluysa onları etkiler: bağlı izinlerle birlikte kaldırmayı sor (yarım bırakma seçeneği yok)
         kaldirma = self.kaldirma_plani()
         if kaldirma:
             karar = self.kaldirma_karari(self.kaldirma_metni(kaldirma))
             if karar is None:
                 return                                             # vazgeçti: hiçbir şey kaydedilmez
-            if karar == "birlikte":
-                cikarmalar = {}
-                for rol_id, (_, kodlar) in kaldirma.items():
-                    for kod in kodlar:
-                        cikarmalar.setdefault(kod, set()).add(rol_id)
-                if not izinleri_cikar(self, self.api_url, self.token, self.matris_verisi, cikarmalar):
-                    return
+            cikarmalar = {}
+            for rol_id, (_, kodlar) in kaldirma.items():
+                for kod in kodlar:
+                    cikarmalar.setdefault(kod, set()).add(rol_id)
+            if not izinleri_cikar(self, self.api_url, self.token, self.matris_verisi, cikarmalar):
+                return                                             # bağlı izin kaldırılamadıysa asıl izin de kaldırılmaz
 
         # 1. Hangi rollerin tikli olduğunu bulalım
         verilen_rol_idleri = []

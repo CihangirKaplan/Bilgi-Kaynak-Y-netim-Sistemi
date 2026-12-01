@@ -479,17 +479,7 @@ def test_kaldirma_uyarisinda_vazgecilirse_sunucuya_hicbir_sey_gitmez(qt_app):
     isaretle(d)
     with patch.object(d, "kaldirma_karari", return_value=None) as karar, patch.object(rid, "oturum_kontrollu_istek") as put:
         d.kaydet()
-    assert karar.call_count == 1 and "Ne yapılsın?" in karar.call_args.args[0] and not put.called and d.result() == 0
-
-
-def test_kaldirmada_yalniz_bunu_kaldir_sadece_asil_izni_gonderir(qt_app):
-    d = dialog3(3, MATRIS_KALDIRMA)                                                # Kullanıcı oluşturma Memur'dan kalkıyor
-    isaretle(d)
-    with patch.object(d, "kaldirma_karari", return_value="yalniz"), patch.object(QMessageBox, "information"), \
-            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
-        d.kaydet()
-    assert put.call_count == 1 and put.call_args.args[1].endswith("/api/izinler/3")
-    assert sorted(put.call_args.kwargs["json"]["verilen_rol_idleri"]) == [6]       # Memur çıktı, Admin korundu
+    assert karar.call_count == 1 and "birlikte kaldırılır" in karar.call_args.args[0] and not put.called and d.result() == 0
 
 
 def test_kaldirmada_birlikte_secilirse_once_bagli_izin_sonra_asil_izin_kaldirilir(qt_app):
@@ -524,7 +514,7 @@ def test_kaldirma_karari_penceresinde_varsayilan_vazgectir(qt_app):
     with patch.object(QMessageBox, "exec", sahte_exec):
         assert d.kaldirma_karari("metin") is None
     assert gorulen["varsayilan"] == "Vazgeç"
-    assert sorted(gorulen["dugmeler"]) == sorted(["Bağlı izinleri de kaldır", "Yalnız bunu kaldır", "Vazgeç"])      # sırayı platform belirler
+    assert sorted(gorulen["dugmeler"]) == sorted(["Bağlı izinlerle birlikte kaldır", "Vazgeç"])      # yarım bırakan "yalnız bunu kaldır" seçeneği yok; sırayı platform belirler
 
 
 # ================================================================ Enter tuşu Kaydet'e basar (İptal'e değil)
