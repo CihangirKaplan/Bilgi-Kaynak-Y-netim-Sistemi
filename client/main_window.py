@@ -3,6 +3,7 @@ import base64
 import json
 import time
 from PySide6.QtCore import QTimer
+from client.dugme_ikonlari import SIMGE_OZELLIGI, etiket_tehlikeli_mi, ikonlu_dugme_yap, tehlike_stili_ayarla, uygulamaya_kur as dugme_ikonlarini_kur
 from client.api_yoneticisi import hata_detayi_metni, istek_hatasi_metni, oturum_olaylari
 from client.api_yoneticisi import (
     oturum_kontrollu_istek,
@@ -475,6 +476,10 @@ QLabel#rozetOkunur { background: #FEF3C7; color: #B45309; border-radius: 10px; f
 QPushButton#aksiyon { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1D4ED8, stop:1 #3B82F6); color: white; border: none; border-radius: 8px; padding: 7px 16px; font-size: 12px; font-weight: 700; }
 QPushButton#aksiyon:hover { background: #1E40AF; }
 QPushButton#aksiyon:pressed { background: #172554; }
+QPushButton#aksiyonTehlike { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #334155, stop:1 #64748B); color: white; border: none; border-radius: 8px; padding: 7px 16px; font-size: 12px; font-weight: 700; }
+QPushButton#aksiyonTehlike:hover { background: #1E293B; }
+QPushButton#aksiyonTehlike:pressed { background: #0F172A; }
+QPushButton#aksiyonTehlike:disabled { background: #CBD5E1; color: #F1F5F9; }
 QToolTip { background-color: #0A1F5C; color: white; border: 1px solid #426BA5; padding: 6px 10px; font-size: 12px; }
 QLabel#bos { font-size: 40px; }
 QLabel#bosBaslik { font-size: 16px; font-weight: 800; color: #0A1F5C; }
@@ -683,6 +688,7 @@ class AnaPencere(QMainWindow):
 
     def __init__(self, aktif_rol=None, kullanici_adi="", rol_onizleme=False, token="", kullanici_id=1):
         super().__init__()
+        dugme_ikonlarini_kur()                       # düğmelerin baştaki emoji/simgesi çizgi ikona çevrilir (uygulama genelinde, bir kez)
         if not isinstance(aktif_rol, str) or aktif_rol.lower() not in ROLLER:
             raise ValueError("Geçersiz kullanıcı rolü.")
 
@@ -2086,7 +2092,10 @@ QLabel {
         secili = tablo.selectionModel().selectedRows()
         durum = tablo.item(secili[0].row(), 3) if secili else None
         pasif = durum is not None and "Pasif" in durum.text()
-        dugme.setText(ODA_AKTIF_ET_ETIKETI if pasif else ODA_PASIFE_AL_ETIKETI)
+        etiket = ODA_AKTIF_ET_ETIKETI if pasif else ODA_PASIFE_AL_ETIKETI
+        tehlike_stili_ayarla(dugme, etiket_tehlikeli_mi(etiket))            # "Pasife Al" koyu gri-lacivert, "Aktif Et" mavi
+        dugme.setText(etiket)
+        ikonlu_dugme_yap(dugme)                                             # yazı her değiştiğinde baştaki simge yeniden çizgi ikona çevrilir
         AnaPencere.oda_sil_butonunu_guncelle(self, secili_var=bool(secili), pasif=pasif)
 
     def oda_sil_butonunu_guncelle(self, secili_var=False, pasif=False):
@@ -2298,7 +2307,8 @@ QLabel {
             return False
         for dugme in sayfa.findChildren(QPushButton):
             metin = dugme.text().strip()
-            if metin[:1] in ("＋", "+") and dugme.isVisibleTo(sayfa) and dugme.isEnabled():
+            artili = metin[:1] in ("＋", "+") or dugme.property(SIMGE_OZELLIGI) in ("＋", "+")      # simge çizgi ikona çevrilmişse özelliğe bakılır
+            if artili and dugme.isVisibleTo(sayfa) and dugme.isEnabled():
                 dugme.click()
                 return True
         return False
@@ -2604,7 +2614,7 @@ QLabel {
             ab.addStretch()
             for etiket, izin_kodu in yetkili:
                 btn = QPushButton(etiket)
-                btn.setObjectName("aksiyon")
+                btn.setObjectName("aksiyonTehlike" if etiket_tehlikeli_mi(etiket) else "aksiyon")     # silme/iptal: koyu gri-lacivert
                 btn.setCursor(Qt.PointingHandCursor)
 
                 # İzin koduna veya etikete bakarak ilgili fonksiyonları bağla

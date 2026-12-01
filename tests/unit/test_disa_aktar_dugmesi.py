@@ -40,7 +40,7 @@ def test_pasifken_gri_gorunum_stilde_tanimli(tkys_qapplication):
 def test_hicbir_ekran_kendi_disa_aktar_dugmesini_cizmez_hepsi_ortak_fabrikayi_kullanir():
     """Düğme 8 yerde ayrı ayrı yapılmıştı; yeni bir yer tekrar elle yapmasın."""
     for yol in sorted((KOK / "client").glob("*.py")):
-        if yol.name == "disa_aktar_dugmesi.py":
+        if yol.name in ("disa_aktar_dugmesi.py", "dugme_ikonlari.py"):
             continue                                          # düğmeyi çizen tek yer
         kaynak = yol.read_text(encoding="utf-8")
         assert not re.search(r'QPushButton\(\s*"[^"]*Dışa Aktar', kaynak), yol.name

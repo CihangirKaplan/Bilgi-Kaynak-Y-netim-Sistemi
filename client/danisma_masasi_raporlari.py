@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import requests
+from client.ogrenci_gorunen_ad import gorunen_adlar
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.danisma_rapor_excel import excel_dosyasi_olustur
 from client.donem_ipucu import donem_ipucu_etiketi
@@ -536,12 +537,10 @@ class DanismaMasasiRaporlari(QWidget):
 
         # İlk yüklemede öğrenci filtresini oluştur.
         if not self._ogrenciler_yuklendi:
-            for ogrenci in ogrenciler:
-                self.ogrenci_sec.addItem(
-                    f"{ogrenci['ad_soyad']} - "
-                    f"{ogrenci['ogrenci_numarasi']}",
-                    ogrenci["ogrenci_id"]
-                )
+            gorunenler = gorunen_adlar((o["ad_soyad"], o["ogrenci_numarasi"]) for o in ogrenciler)   # yalnızca ad; aynı adlılarda numaranın son 4 hanesi
+            for ogrenci, gorunen in zip(ogrenciler, gorunenler):
+                self.ogrenci_sec.addItem(gorunen, ogrenci["ogrenci_id"])
+                self.ogrenci_sec.setItemData(self.ogrenci_sec.count() - 1, f"{ogrenci['ad_soyad']} - {ogrenci['ogrenci_numarasi']}", Qt.ToolTipRole)
             self._ogrenciler_yuklendi = True
 
         self.ogrenci_tablo.setRowCount(len(ogrenciler))

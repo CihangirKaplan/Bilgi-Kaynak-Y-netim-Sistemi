@@ -112,6 +112,9 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 - Bildirim merkezi (bakım/kalibrasyon, parola talepleri, onay bekleyen görevler).
 - **Dışa Aktar düğmesi** tüm liste ve rapor sayfalarında aynı görünümde: beyaz zemin, yumuşak pembe çerçeve, "indir" ikonu; rapor gelene dek gri (tek ortak bileşen: `client/disa_aktar_dugmesi.py`).
 - **Faaliyet Kayıtları** penceresinde öğrenci kutusu yalnızca adı gösterir; numara ve tür fare üstüne gelince ipucunda görünür (aynı adlı iki öğrenci varsa yalnızca o durumda numaranın son 4 hanesi eklenir).
+- **Düğme ikonları:** sayfa üstündeki eylem düğmelerinde ve diğer ekranlardaki düğmelerde (Yenile, Yeni ..., Düzenle, Onayla, Geri Al vb.) renkli emoji yerine yan menüyle aynı çizgi ikonlar kullanılır
+  (düğme gösterilince otomatik; `client/dugme_ikonlari.py`). Silme, iptal ve pasife alma düğmeleri koyu gri-lacivert görünür.
+- Danışma Masası'nda (görev ekleme, görev düzenleme, rapor süzgeci) öğrenci yalnızca adıyla görünür; numara ve tür fare üstüne gelince ipucunda çıkar.
 - Kısa başarı bildirimleri (ör. "Randevu iptal edildi.") pencerenin altında, sol menü hariç sağdaki içerik alanının ortasında görünür.
 - Sol menüde raporlar grupların sonunda toplanır (Öğrenci & Faaliyet Yönetimi'nde dört rapor, Yönetim & Denetim'de Yönetim Raporları en altta; Oda Yönetimi grubun başında).
 - Yönetim Raporları: dönem karşılaştırması (önceki dönem kuralıyla), grafikler (sütun/çizgi/pasta), PDF/Excel;

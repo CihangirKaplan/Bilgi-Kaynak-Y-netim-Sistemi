@@ -106,17 +106,22 @@ def test_sayfalarda_buyuk_baslik_karti_yok(pencere_ac):
     assert not adlar & {"modulBaslik", "modulAlt", "modulIkon", "rozetYetki", "rozetOkunur"}
 
 
+def _aksiyon_dugmeleri(sayfa):
+    """Sayfa üstündeki eylem düğmeleri: normal (mavi) ve silme/iptal (koyu gri-lacivert) türü."""
+    return [d for d in sayfa.findChildren(QPushButton) if d.objectName() in ("aksiyon", "aksiyonTehlike")]
+
+
 def test_salt_okunur_etiketi_yok_islem_yetkisi_olmayan_sayfada_dugme_cikmaz(pencere_ac):
     ana = pencere_ac(["TAKVIM_GORUNTULE"])                    # görüntüleyebilir, işlem yetkisi yok
     sayfaya_git(ana, "Randevu Yönetimi")
     assert not hasattr(ana, "ust_salt_okunur")                # üst çubukta "salt okunur" etiketi hiçbir sayfada yok
-    assert not ana.stack.currentWidget().findChildren(QPushButton, "aksiyon")
+    assert not _aksiyon_dugmeleri(ana.stack.currentWidget())
 
 
 def test_islem_yetkisi_olan_sayfada_dugmeler_var(pencere_ac):
     ana = pencere_ac(["TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR"])
     sayfaya_git(ana, "Randevu Yönetimi")
-    etiketler = [b.text() for b in ana.stack.currentWidget().findChildren(QPushButton, "aksiyon")]
+    etiketler = [b.text() for b in _aksiyon_dugmeleri(ana.stack.currentWidget())]
     assert any("Yeni Randevu" in e for e in etiketler)
 
 
@@ -125,7 +130,7 @@ def test_islem_dugmeleri_kucuk_ve_sag_yaslidir(pencere_ac):
     ana = pencere_ac(["TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "RANDEVU_DUZENLE", "RANDEVU_IPTAL"])
     sayfaya_git(ana, "Randevu Yönetimi")
     sayfa = ana.stack.currentWidget()
-    dugmeler = sayfa.findChildren(QPushButton, "aksiyon")
+    dugmeler = _aksiyon_dugmeleri(sayfa)
     assert len(dugmeler) == 3            # Yeni Randevu, Düzenle, İptal Et (Tamamlandı/Gelmedi durum rozetinden)
     sag = max(d.mapTo(sayfa, d.rect().topRight()).x() for d in dugmeler)
     sol = min(d.mapTo(sayfa, d.rect().topLeft()).x() for d in dugmeler)
