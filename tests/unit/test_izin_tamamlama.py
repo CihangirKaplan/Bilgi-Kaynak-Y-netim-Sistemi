@@ -116,7 +116,7 @@ def test_tam_roller_icin_uyari_bandi_gizlidir(qt_app):
 
 def test_tamamla_onayla_eksik_izinleri_rolle_birlikte_gonderir(qt_app):
     s = sayfa(qt_app, {"1": [2], "6": [1, 2, 3]})
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), \
+    with patch.object(sri, "onay_sor", return_value=True), \
             patch.object(sri, "izinleri_ekle", return_value=True) as ekle, patch.object(s, "verileri_yukle") as yenile:
         s.eksikleri_tamamla()
     assert ekle.call_args.args[4] == {"TAKVIM_GORUNTULE": {1}, "ODA_DURUMU_GORUNTULE": {1}}
@@ -125,7 +125,7 @@ def test_tamamla_onayla_eksik_izinleri_rolle_birlikte_gonderir(qt_app):
 
 def test_tamamla_hayir_denirse_hicbir_sey_gonderilmez(qt_app):
     s = sayfa(qt_app, {"1": [2], "6": [1, 2, 3]})
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.No), patch.object(sri, "izinleri_ekle") as ekle:
+    with patch.object(sri, "onay_sor", return_value=False), patch.object(sri, "izinleri_ekle") as ekle:
         s.eksikleri_tamamla()
     assert not ekle.called
 

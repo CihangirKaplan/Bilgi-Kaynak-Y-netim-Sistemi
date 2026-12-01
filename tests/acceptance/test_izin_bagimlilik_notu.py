@@ -412,7 +412,7 @@ def _yanit(durum=200):
 def test_kaydet_eksik_izin_varsa_sorar_hayir_denirse_hicbir_sey_gitmez(qt_app):
     d = dialog3(2)
     isaretle(d, 1)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.No) as soru, patch.object(rid, "oturum_kontrollu_istek") as put:
+    with patch.object(rid, "onay_sor", return_value=False) as soru, patch.object(rid, "oturum_kontrollu_istek") as put:
         d.kaydet()
     assert soru.call_args.args[1] == "Bağlı izinler de verilsin mi?" and "Kullanıcı oluşturma" in soru.call_args.args[2]
     assert not put.called and d.result() == 0
@@ -421,7 +421,7 @@ def test_kaydet_eksik_izin_varsa_sorar_hayir_denirse_hicbir_sey_gitmez(qt_app):
 def test_kaydet_onaylanirsa_once_eksik_izin_sonra_asil_izin_gonderilir(qt_app):
     d = dialog3(2)
     isaretle(d, 1)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), patch.object(QMessageBox, "information"), \
+    with patch.object(rid, "onay_sor", return_value=True), patch.object(QMessageBox, "information"), \
             patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
         d.kaydet()
     assert put.call_count == 2
@@ -434,7 +434,7 @@ def test_kaydet_onaylanirsa_once_eksik_izin_sonra_asil_izin_gonderilir(qt_app):
 def test_kaydet_eksik_izin_eklenemezse_asil_izin_kaydedilmez(qt_app):
     d = dialog3(2)
     isaretle(d, 1)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), patch.object(QMessageBox, "warning") as uyari, \
+    with patch.object(rid, "onay_sor", return_value=True), patch.object(QMessageBox, "warning") as uyari, \
             patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit(500)) as put:
         d.kaydet()
     assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Değiştirilemedi" and d.result() == 0
@@ -443,7 +443,7 @@ def test_kaydet_eksik_izin_eklenemezse_asil_izin_kaydedilmez(qt_app):
 def test_kaydet_eksik_yoksa_soru_cikmaz_normal_kaydeder(qt_app):
     d = dialog3(2)
     isaretle(d, 2)
-    with patch.object(QMessageBox, "question") as soru, patch.object(QMessageBox, "information"), \
+    with patch.object(rid, "onay_sor") as soru, patch.object(QMessageBox, "information"), \
             patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
         d.kaydet()
     assert not soru.called and put.call_count == 1

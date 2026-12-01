@@ -10,6 +10,7 @@ from client.api_yoneticisi import hata_detayi_metni, oturum_hatasi_mi, oturum_ko
 from client.bildirim_toast import basari_bildirimi
 
 import client.izin_bagimliliklari as izin_bagimliliklari
+from client.onay_kutusu import onay_sor
 
 BAGLANTI_HATASI_METNI = (
     "Sunucuya ulaşılamadı. Sunucunun açık olduğunu ve ağ bağlantınızı kontrol edip tekrar deneyin."
@@ -755,16 +756,8 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
         return self.kaldirma_metni(plan) if plan else None
 
     def kaldirma_karari(self, metin):
-        """İki seçenek: 'birlikte' (bağlı izinlerle birlikte kaldır) ya da None (vazgeç). Bağlı izni rolde bırakan yarım seçenek yoktur."""
-        kutu = QMessageBox(self)
-        kutu.setIcon(QMessageBox.Question)
-        kutu.setWindowTitle("Bağlı izinler etkilenecek")
-        kutu.setText(metin)
-        birlikte = kutu.addButton("Bağlı izinlerle birlikte kaldır", QMessageBox.AcceptRole)
-        vazgec = kutu.addButton("Vazgeç", QMessageBox.RejectRole)
-        kutu.setDefaultButton(vazgec)
-        kutu.exec()
-        return "birlikte" if kutu.clickedButton() is birlikte else None
+        """'birlikte' (bağlı izinlerle birlikte kaldır) ya da None (vazgeç). Bağlı izni rolde bırakan yarım seçenek yoktur."""
+        return "birlikte" if onay_sor(self, "Bağlı izinler etkilenecek", metin, "Bağlı izinlerle birlikte kaldır") else None
 
     def verileri_doldur(self):
         if self.secilen_izin:
@@ -775,10 +768,8 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
         # 0. İzin, rolde olmayan başka izinlere bağlıysa (ör. Randevu oluştur: takvim ve oda listesi) önce sor, onaylanırsa birlikte ver
         plan = self.tamamlama_plani()
         if plan:
-            if QMessageBox.question(
-                self, "Bağlı izinler de verilsin mi?", self.tamamlama_metni(plan),
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
-            ) != QMessageBox.Yes:
+            if not onay_sor(self, "Bağlı izinler de verilsin mi?", self.tamamlama_metni(plan),
+                            "Bağlı izinleri de ver", onay_varsayilan=True):
                 return                                             # vazgeçti: hiçbir şey kaydedilmez
             if not self.eksik_izinleri_ekle(plan):
                 return

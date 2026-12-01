@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLab
                                QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 import client.izin_bagimliliklari as izin_bagimliliklari
+from client.onay_kutusu import onay_sor
 from client.api_yoneticisi import hata_detayi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
 from client.rol_izin_diyaloglari import BAGLANTI_HATASI_METNI, izinleri_ekle
 
@@ -230,11 +231,9 @@ class RolIzinSayfasi(QWidget):
             f"  •  {etiketler.get(kod, kod)} → " + ", ".join(sorted(rol_adlari.get(r, str(r)) for r in roller))
             for kod, roller in sorted(self.eksik_planlar.items())
         )
-        if QMessageBox.question(
-            self, "Eksik izinler tamamlansın mı?",
-            f"Aşağıdaki izinler ilgili rollere verilecek:\n\n{satirlar}\n\nOnaylıyor musunuz?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
-        ) != QMessageBox.Yes:
+        if not onay_sor(self, "Eksik izinler tamamlansın mı?",
+                        f"Aşağıdaki izinler ilgili rollere verilecek:\n\n{satirlar}\n\nOnaylıyor musunuz?",
+                        "Eksik izinleri ver", onay_varsayilan=True):
             return
         if izinleri_ekle(self, self.api_url, self.token, self.matris_verisi, self.eksik_planlar):
             self.verileri_yukle()
