@@ -248,8 +248,9 @@ def gercek_pencere(qt_app):
 
 def test_gercek_pencere_izin_eklenince_yeni_sekmeler_kendiliginden_gelir(gercek_pencere):
     ana, durum, bilgi = gercek_pencere
-    assert list(ana.nav_btnler) == ["Ana Kontrol Paneli", "Oda Kullanımı", "Randevu Yönetimi", "Randevu Raporları"]
-    durum["izinler"] += ["CIHAZ_ENVANTER_YONET", "CIHAZ_UYGUNLUK_GORUNTULE", "BAKIM_KAYITLARI_GORUNTULE", "BAKIM_KAYITLARI_YONET"]
+    assert list(ana.nav_btnler) == ["Ana Kontrol Paneli", "Oda Kullanımı", "Randevu Yönetimi"]      # takvim izni rapor açmaz (ayrı rapor izni)
+    durum["izinler"] += ["CIHAZ_ENVANTER_YONET", "CIHAZ_UYGUNLUK_GORUNTULE", "BAKIM_KAYITLARI_GORUNTULE", "BAKIM_KAYITLARI_YONET",
+                         "CIHAZ_RAPORLARI_GORUNTULE"]
     ana._yetkileri_denetle()                                                       # zamanlayıcının bir turu
     assert {"Cihaz Envanteri", "Bakım Kayıtları", "Bakım Planları", "Cihaz Raporları"} <= set(ana.nav_btnler)
     assert bilgi.call_args.args[1] == "Yetkileriniz Güncellendi"
@@ -259,7 +260,7 @@ def test_gercek_pencere_izin_kaldirilinca_sekmeler_kendiliginden_kaybolur(gercek
     ana, durum, _ = gercek_pencere
     durum["izinler"] = ["TAKVIM_GORUNTULE"]
     ana._yetkileri_denetle()
-    assert list(ana.nav_btnler) == ["Ana Kontrol Paneli", "Randevu Yönetimi", "Randevu Raporları"]
+    assert list(ana.nav_btnler) == ["Ana Kontrol Paneli", "Randevu Yönetimi"]
 
 
 def test_gercek_pencere_degisiklik_yoksa_menu_ve_sayfalar_yeniden_olusmaz(gercek_pencere):

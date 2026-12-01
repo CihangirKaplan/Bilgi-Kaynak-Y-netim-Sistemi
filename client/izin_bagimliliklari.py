@@ -34,6 +34,16 @@ SABIT_NOTLAR = {
     "IZIN_TANIMLA": (
         "Bu izin şu an hiçbir sayfada, düğmede ya da işlemde kullanılmıyor; açıp kapatmak hiçbir şeyi değiştirmez."
     ),
+    "RANDEVU_RAPORU_KENDI": (
+        "Bu izin 'Randevu Raporları' sayfasını açar; rapor yalnızca kişinin KENDİ randevularını gösterir (psikolog için).\n\n"
+        "Aynı rolde 'Rapor: Tüm Randevular' da varsa kişi tüm psikologların randevularını görür. İkisi de yoksa sayfa görünmez."
+    ),
+    "RANDEVU_RAPORU_TUMU": (
+        "Bu izin 'Randevu Raporları' sayfasını açar ve TÜM psikologların randevularını gösterir: danışan kodu, yaş grubu, terapi türü, "
+        "iptal nedeni ve Excel/PDF aktarımı dahil.\n\n"
+        "Klinik bilgi içerdiği için yalnızca bu bilgileri izlemesi gereken rollere verin (varsayılan: Memur, Müdür, Sistem Admin). "
+        "Kendi randevularını görmesi yeterli olan roller için 'Rapor: Kendi Randevuları' iznini kullanın."
+    ),
 }
 
 
@@ -216,6 +226,8 @@ SABIT_ONKOSULLAR = {
 # SABIT_ONKOSULLAR'a (hangi sayfaya bağlı olduğu) ya da buraya (neden bağımsız olduğu) yazılmalıdır; test bunu denetler.
 BAGIMSIZ_IZINLER = {
     "DUYURU_YONET": "Ana paneldeki duyuru düğmeleri; ana panel her role açıktır, başka izin gerekmez.",
+    "RANDEVU_RAPORU_KENDI": "Randevu Raporları sayfasını iki rapor izninden biri açar (menüde birleşik izin); başka izin gerekmez.",
+    "RANDEVU_RAPORU_TUMU": "Randevu Raporları sayfasını iki rapor izninden biri açar (menüde birleşik izin); başka izin gerekmez.",
 }
 
 

@@ -17,21 +17,39 @@ from server.vt_baglanti import vt_baglan
 from server.yetki_baglama import yetkiyle_bagla
 
 
+# Randevu raporu izinleri. Kapsam rol adına değil izne bağlıdır: TUMU olan herkesin randevularını, yalnız KENDI olan yalnız kendi randevularını raporlar.
+RANDEVU_RAPORU_TUMU = "RANDEVU_RAPORU_TUMU"
+RANDEVU_RAPORU_KENDI = "RANDEVU_RAPORU_KENDI"
+
+
+def _tum_randevulari_raporlar(cursor, kullanici_id) -> bool:
+    """Kullanıcının rolünde 'Tüm Randevu Raporları' izni varsa True; yoksa rapor yalnız kendi randevularıyla sınırlanır."""
+    cursor.execute(
+        """
+        SELECT COALESCE(MAX(ri.izin_var), 0) FROM kullanicilar k
+        JOIN rol_izinleri ri ON ri.rol_id = k.rol_id
+        JOIN izinler i ON i.izin_id = ri.izin_id
+        WHERE k.kullanici_id = %s AND i.izin_adi = %s;
+        """,
+        (kullanici_id, RANDEVU_RAPORU_TUMU),
+    )
+    satir = cursor.fetchone()
+    return bool(satir and satir[0] == 1)
+
+
 def randevu_raporu_secenekleri(
     psikolog_id: int | None = None,
     kullanici_id: int | None = None,
 ):
     """Randevu raporu süzgeç listeleri: aktif psikologlar ve onların aktif odaları, ayrıca randevu geçmişi olan pasif/eski psikologlar
     ve odalar ("(pasif)" etiketiyle); böylece geçmiş kayıtlar da süzülebilir. psikolog_id verilirse odalar o psikologa daralır.
-    Psikolog yalnızca kendisini ve kendi odalarını görür."""
+    'Tüm Randevu Raporları' izni olmayan kullanıcı yalnızca kendisini ve kendi odalarını görür."""
     conn = None
     cursor = None
     try:
         conn = vt_baglan(VT_AYARLARI)
         cursor = conn.cursor()
-        cursor.execute("SELECT r.rol_adi FROM kullanicilar k JOIN roller r ON k.rol_id = r.rol_id WHERE k.kullanici_id = %s;", (kullanici_id,))
-        rol = cursor.fetchone()
-        psikolog_mu = rol is not None and psikolog_rolu_mu(rol[0])
+        psikolog_mu = not _tum_randevulari_raporlar(cursor, kullanici_id)   # adı tarihsel: "yalnız kendi randevuları"
 
         kosullar, parametreler = [], []
         if psikolog_mu:
@@ -219,7 +237,7 @@ def randevu_raporu(
     kullanici_id: int | None = None,
 ):
     """Randevu raporu: seçilen dönemde (randevunun başlangıç günü) durum sayıları, psikolog bazlı döküm, iptal nedenleri ve
-    görüşme tipi / terapi türü / yaş grubu dağılımı. Psikolog yalnızca kendi randevularını görür. detay=true ise tek tek
+    görüşme tipi / terapi türü / yaş grubu dağılımı. 'Tüm Randevu Raporları' izni olmayan (yalnız 'Kendi Randevu Raporu' olan) kullanıcı yalnızca kendi randevularını görür. detay=true ise tek tek
     randevular da döner (Excel için). Danışanlar yalnızca kodla görünür (kişisel veri yok)."""
     if baslangic is not None and bitis is not None and baslangic > bitis:
         raise HTTPException(status_code=422, detail="Başlangıç tarihi bitişten büyük olamaz.")
@@ -229,9 +247,7 @@ def randevu_raporu(
     try:
         conn = vt_baglan(VT_AYARLARI)
         cursor = conn.cursor()
-        cursor.execute("SELECT r.rol_adi FROM kullanicilar k JOIN roller r ON k.rol_id = r.rol_id WHERE k.kullanici_id = %s;", (kullanici_id,))
-        rol = cursor.fetchone()
-        psikolog_mu = rol is not None and psikolog_rolu_mu(rol[0])
+        psikolog_mu = not _tum_randevulari_raporlar(cursor, kullanici_id)   # adı tarihsel: "yalnız kendi randevuları"
 
         kosullar, parametreler = [], []
         if baslangic is not None:
@@ -296,16 +312,23 @@ def randevu_raporu(
 
 # (yol, uç fonksiyonu, yetki parametresi, gereken izin): yetki bağımlılığı kayıt sırasında eklenir.
 # İzin None ise yalnızca oturum açmış olmak yeter (kimlik bağımlılığı).
+# İzin bir demet ise izinlerden biri yeter (izin_kontrol_biri).
 UCLAR = [
-    ("/api/randevu-raporu/secenekler", randevu_raporu_secenekleri, "kullanici_id", "TAKVIM_GORUNTULE"),
+    ("/api/randevu-raporu/secenekler", randevu_raporu_secenekleri, "kullanici_id", (RANDEVU_RAPORU_TUMU, RANDEVU_RAPORU_KENDI)),
     ("/api/oda-kullanimi", oda_kullanimi, "kullanici_id", "ODA_DURUMU_GORUNTULE"),
-    ("/api/randevu-raporu", randevu_raporu, "kullanici_id", "TAKVIM_GORUNTULE"),
+    ("/api/randevu-raporu", randevu_raporu, "kullanici_id", (RANDEVU_RAPORU_TUMU, RANDEVU_RAPORU_KENDI)),
 ]
 
 
-def router_olustur(izin_kontrol) -> APIRouter:
-    """`izin_kontrol`: `server.sunucu.izin_kontrol`."""
+def router_olustur(izin_kontrol, izin_kontrol_biri=None) -> APIRouter:
+    """`izin_kontrol` / `izin_kontrol_biri`: `server.sunucu` içindeki kimlik doğrulama + izin bağımlılığı üreticileri."""
     router = APIRouter()
     for yol, fonksiyon, parametre, izin in UCLAR:
-        router.add_api_route(yol, yetkiyle_bagla(fonksiyon, parametre, izin_kontrol(izin)), methods=["GET"])
+        if isinstance(izin, tuple):
+            if izin_kontrol_biri is None:
+                raise ValueError(f"{yol}: birden fazla izin için izin_kontrol_biri verilmelidir")
+            bagimlilik = izin_kontrol_biri(*izin)
+        else:
+            bagimlilik = izin_kontrol(izin)
+        router.add_api_route(yol, yetkiyle_bagla(fonksiyon, parametre, bagimlilik), methods=["GET"])
     return router

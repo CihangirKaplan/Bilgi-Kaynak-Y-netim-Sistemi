@@ -100,7 +100,9 @@ SEKME_ACAN_IZINLER = {
     "KALIBRASYON_KAYITLARI_GORUNTULE",
 }
 # Sayfayı açan ama sayfanın yüklediği veri için başka izin de isteyen izinler: yalnızca "birlikte verilmelidir" notu alır, "tek başına sekme açmaz" demez
-EK_IZINLI_SEKME_ACANLAR = {"TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE", "CIHAZ_ENVANTER_YONET", "ARIZA_KAYITLARI_YONET"}
+EK_IZINLI_SEKME_ACANLAR = {"TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE", "ARIZA_KAYITLARI_YONET"}
+# Sekmesini yalnızca başka bir izinle birlikte açan izinler (Cihaz Envanteri ve Cihaz Raporları cihaz listesini Cihaz uygunluğu izniyle yükler).
+BIRLIKTE_SEKME_ACANLAR = {"CIHAZ_ENVANTER_YONET", "CIHAZ_RAPORLARI_GORUNTULE"}
 
 
 def test_gercek_menude_dugme_izinlerinin_hepsi_not_alir():
@@ -119,6 +121,12 @@ def test_ek_izinli_sekme_acan_izinler_yalniz_birlikte_notu_alir():
         assert "birlikte verilmelidir" in notlar[kod] or "ayrıca verilmelidir" in notlar[kod], kod
     assert "'Danışanlar'" in notlar["RANDEVU_OLUSTUR"]            # düğme izni olduğu için "tek başına sekme açmaz" demesi doğru; ek bağı da yazar
     assert "tek başına yeni bir sekme açmaz" not in notlar["TAKVIM_GORUNTULE"] and "tek başına yeni bir sekme açmaz" not in notlar["ODA_DURUMU_GORUNTULE"]
+
+
+def test_cihaz_sayfalari_uygunluk_izniyle_birlikte_acilir():
+    notlar = ib.izin_notlari()
+    for kod in BIRLIKTE_SEKME_ACANLAR:
+        assert "diğer izinlerle birlikte açar" in notlar[kod] and "Cihaz uygunluğunu görüntüleme" in notlar[kod], kod
 
 
 def test_gercek_menude_oda_izinleri_birlikte_gerektigini_soyler_ve_menuden_cikmayanlar_sabit_not_alir():

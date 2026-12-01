@@ -33,6 +33,11 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 - İzin tabanlı erişim: her API ucu bir izinle korunur; menüler sunucudan gelen yetkilere göre oluşur ve oturum açıkken yenilenir.
 - Rol & İzin Yönetimi ekranı: rol oluşturma/düzenleme/pasife alma, izin matrisi, izin ön koşulu uyarıları.
 - Rol hiyerarşisi: kullanıcı kendi seviyesindeki ya da üstündeki rolü yönetemez (kullanıcı ve personel işlemlerinde).
+- **Rapor izinleri ayrıldı (migration `a4c8e2f61d93`):** raporlar artık operasyon izinlerinden ayrı "Rapor: ..." izinleriyle açılır. Önceden Randevu Raporu
+  "Takvim Görüntüle" izniyle herkese açıktı; Danışma Öğrencisi ve Proje Asistanı tüm psikologların ayrıntılı randevu raporunu (danışan kodu, yaş grubu, terapi türü,
+  iptal nedeni) görüp Excel'e aktarabiliyordu. Yeni varsayılanlar: **Rapor: Tüm Randevular** Memur, Müdür, Admin; **Rapor: Kendi Randevuları** Psikolog, Admin
+  (yalnızca kendi randevuları); **Rapor: Öğrenci ve Faaliyet** (Puan/Öğrenci/Faaliyet raporları) ve **Rapor: Cihaz** bugünkü erişimi korur. Kapsam rol adına değil
+  izne bağlıdır: yeni açılan rol izin verilmedikçe hiçbir raporu görmez. Takvim ve randevu ekranları değişmedi (Danışma Öğrencisi randevu vermeye devam eder).
 - **Rol adları tekil:** sistem rolleriyle ya da birbiriyle aynı adda rol açılamaz; büyük/küçük harf, Türkçe harf (ı/i, ü/u, ş/s…), alt çizgi ve fazla boşluk farkı
   ayrı ad sayılmaz (önceden "Müdür", "Proje Asistanı", "Danışma Öğrencisi" adlarıyla ikinci bir rol, "İdari" ile "idari" iki ayrı rol açılabiliyordu). Rol Düzenle'de ad
   boşluklarla boşaltılamaz ve başka rolün adı verilemez (sunucu da denetler). Kullanıcı Oluştur / Rol Ata listesinde yalnızca işlemi yapanın atayabileceği roller görünür
