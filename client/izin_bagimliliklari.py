@@ -216,24 +216,29 @@ def tamamlama_tablosu(menu, izin_kodlari):
 
     onkosul: izni çalıştıran sayfanın izinleri (seçeneklerden biri yeter; yoksa ilki eklenir).
     ek:      düğmenin açtığı pencerenin yüklediği veriler için gereken izinler (aksiyon_ek_izin).
-    es:      birden çok izin isteyen sayfada karşılıklı gereken izinler (örn. Oda ekleme + Oda düzenleme).
-    En az yetki ilkesi: tek başına bir sayfayı açan görüntüleme izinleri (ör. Randevu takvimini görüntüleme) hiçbir şey eklemez; yalnızca
-    düğme izinleri ve birden çok izinle açılan sayfaların izinleri kendi gereklerini getirir (eklenenler salt-okunur liste izinleridir)."""
-    _, birlikte, tek_basina = _analiz(menu, izin_kodlari)
+    es:      sayfanın KENDİ kapı izinleri için: kapıdaki diğer izinler ve sayfanın açılışta yüklediği veriler için gereken `ek_izin`ler
+             (örn. Oda ekleme ↔ Oda düzenleme + Oda listesi; Cihaz envanterini yönetme → Cihaz uygunluğunu görüntüleme).
+    En az yetki ilkesi: yalnızca sayfanın kapı iznine ve düğme izinlerine bir şey eklenir. Başka bir sayfa için yüklenen veri izinleri
+    (ör. Randevu takvimini görüntüleme, Oda kullanım durumunu görüntüleme) tek başına çalışır, kendiliğinden başka izin getirmez."""
     tablo = {}
+
+    def satir(kod):
+        return tablo.setdefault(kod, {"onkosul": [], "ek": set(), "es": set()})
+
     for kod, secenekler in onkosullar(menu, izin_kodlari).items():
-        tablo.setdefault(kod, {"onkosul": [], "ek": set(), "es": set()})["onkosul"] = secenekler
+        satir(kod)["onkosul"] = secenekler
     for kod, sayfalar in aksiyon_ek_notlari(menu, izin_kodlari).items():
-        satir = tablo.setdefault(kod, {"onkosul": [], "ek": set(), "es": set()})
         for _, gerekli in sayfalar:
-            satir["ek"].update(gerekli)
-    for kod, sayfalar in birlikte.items():
-        if kod in tek_basina:
-            continue
-        satir = tablo.setdefault(kod, {"onkosul": [], "ek": set(), "es": set()})
-        for _, digerleri in sayfalar:
-            satir["es"].update(digerleri)
-    return tablo
+            satir(kod)["ek"].update(gerekli)
+    for _, ogeler in menu:
+        for oge in ogeler:
+            kapi = tuple(izin_kodlari.get(oge.get("izin"), ()))
+            if not kapi:
+                continue                                  # izinsiz ya da birleşik (sanal) izinli sayfa
+            ek = tuple(kod for ad in oge.get("ek_izin", ()) for kod in izin_kodlari.get(ad, ()))
+            for kod in kapi:
+                satir(kod)["es"].update((set(kapi) - {kod}) | set(ek))
+    return {kod: v for kod, v in tablo.items() if v["onkosul"] or v["ek"] or v["es"]}
 
 
 def eksik_izinler(izin_kodu, rolun_izin_kodlari, tablo, tanimli=None):
@@ -270,3 +275,21 @@ def rol_eksikleri(rolun_izin_kodlari, tablo, tanimli=None):
     for kod in rolun_izin_kodlari:
         eksik |= eksik_izinler(kod, rolun_izin_kodlari, tablo, tanimli)
     return eksik
+
+
+def etkilenen_izinler(kaldirilan, rolun_izin_kodlari, tablo):
+    """`kaldirilan` izin rolden alınırsa, kaldırmadan ÖNCE çalışan ama SONRA işe yaramaz hale gelecek izinler (zincirleme).
+
+    Zaten eksik olan (eski tutarsızlık) izinlere dokunulmaz; yalnızca bu kaldırma yüzünden bozulanlar döner."""
+    sahip = set(rolun_izin_kodlari)
+    kalan = sahip - {kaldirilan}
+    etkilenen = set()
+    degisti = True
+    while degisti:
+        degisti = False
+        for kod in sorted(kalan):
+            if not eksik_izinler(kod, sahip, tablo) and eksik_izinler(kod, kalan, tablo):
+                kalan.discard(kod)
+                etkilenen.add(kod)
+                degisti = True
+    return etkilenen

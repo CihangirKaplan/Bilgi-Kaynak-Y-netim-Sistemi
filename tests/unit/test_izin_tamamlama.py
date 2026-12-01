@@ -24,7 +24,7 @@ def test_randevu_olusturma_takvim_ve_oda_izinlerini_getirir():
     assert eksik("RANDEVU_OLUSTUR", {"TAKVIM_GORUNTULE", "ODA_DURUMU_GORUNTULE"}) == set()
 
 
-@pytest.mark.parametrize("kod", ["TAKVIM_GORUNTULE", "ODA_DURUMU_GORUNTULE", "CIHAZ_UYGUNLUK_GORUNTULE", "CIHAZ_ENVANTER_YONET", "AUDIT_KAYITLARI_INCELE",
+@pytest.mark.parametrize("kod", ["TAKVIM_GORUNTULE", "ODA_DURUMU_GORUNTULE", "CIHAZ_UYGUNLUK_GORUNTULE", "AUDIT_KAYITLARI_INCELE",
                                  "FAALIYET_KAYITLARI_DUZENLE", "YONETIM_RAPORLARI_GORUNTULE"])
 def test_tek_basina_calisan_goruntuleme_izinleri_yetki_sismesi_yapmaz(kod):
     assert eksik(kod) == set()
@@ -39,6 +39,7 @@ def test_oda_yonetimi_izinleri_birbirini_ve_oda_listesini_getirir():
 
 
 @pytest.mark.parametrize("kod,beklenen", [
+    ("CIHAZ_ENVANTER_YONET", {"CIHAZ_UYGUNLUK_GORUNTULE"}),                          # Cihaz Envanteri sayfası cihaz listesini yükler
     ("CIHAZ_EKLE", {"CIHAZ_ENVANTER_YONET", "CIHAZ_UYGUNLUK_GORUNTULE"}),
     ("BAKIM_KAYITLARI_YONET", {"BAKIM_KAYITLARI_GORUNTULE", "CIHAZ_UYGUNLUK_GORUNTULE"}),
     ("ARIZA_KAYITLARI_YONET", {"CIHAZ_UYGUNLUK_GORUNTULE"}),
@@ -127,3 +128,54 @@ def test_tamamla_hayir_denirse_hicbir_sey_gonderilmez(qt_app):
     with patch.object(QMessageBox, "question", return_value=QMessageBox.No), patch.object(sri, "izinleri_ekle") as ekle:
         s.eksikleri_tamamla()
     assert not ekle.called
+
+
+# ---------------------------------------------------------------- her izin tek tek: ekleme ve kaldırma tutarlılığı
+TUM_KODLAR = sorted({k for kodlar in IZIN_KODLARI.values() for k in kodlar})
+
+
+def test_tum_izinler_bir_arada_tutarlidir():
+    assert ib.rol_eksikleri(set(TUM_KODLAR), TABLO) == set()
+
+
+@pytest.mark.parametrize("kod", TUM_KODLAR)
+def test_her_izin_verilince_tamamlananla_birlikte_tutarli_rol_olusur(kod):
+    """İzin + önerilen tamamlayıcılar = eksiksiz rol (ikinci bir tamamlama gerekmez, zincirleme dahil)."""
+    rol = {kod} | eksik(kod)
+    assert ib.rol_eksikleri(rol, TABLO) == set(), kod
+
+
+@pytest.mark.parametrize("kod", TUM_KODLAR)
+def test_her_izin_kaldirilinca_bagli_izinler_de_kalkarsa_rol_tutarli_kalir(kod):
+    tum = set(TUM_KODLAR)
+    kalan = tum - {kod} - ib.etkilenen_izinler(kod, tum, TABLO)
+    assert ib.rol_eksikleri(kalan, TABLO) == set(), kod
+
+
+def test_kaldirma_etkisi_cihaz_envanterini_de_kapsar():
+    """Ekran görüntüsündeki durum: 'Cihaz uygunluğunu görüntüleme' kalkarsa 'Cihaz envanterini yönetme' (sayfa) ve cihaz düğmeleri etkilenir."""
+    etkilenen = ib.etkilenen_izinler("CIHAZ_UYGUNLUK_GORUNTULE", set(TUM_KODLAR), TABLO)
+    assert {"CIHAZ_ENVANTER_YONET", "CIHAZ_EKLE", "BAKIM_KAYITLARI_YONET", "ARIZA_KAYITLARI_YONET", "CIHAZ_REZERVASYON"} <= etkilenen
+    assert "TAKVIM_GORUNTULE" not in etkilenen
+
+
+def test_eski_tutarsizlik_kaldirmada_etkilenen_sayilmaz():
+    """Rolde zaten eksik olan izin (eski hata) kaldırma yüzünden bozulmuş sayılmaz; kullanıcı gereksiz yere uyarılmaz."""
+    rol = {"RANDEVU_OLUSTUR", "CIHAZ_UYGUNLUK_GORUNTULE"}                          # RANDEVU_OLUSTUR zaten takvimsiz
+    assert "RANDEVU_OLUSTUR" not in ib.etkilenen_izinler("CIHAZ_UYGUNLUK_GORUNTULE", rol, TABLO)
+
+
+@pytest.mark.parametrize("oge", [o for _, og in MENU for o in og if o["izin"] and IZIN_KODLARI.get(o["izin"])
+                                    and o["izin"] not in mw.IZIN_SADECE_ROL], ids=lambda o: o["ad"])      # Danışma masası oturumu yalnız Danışma Öğrencisi rolüne tanımlı
+def test_her_sayfa_kapi_izni_ve_tamamlananla_gorunur_ve_dugmeleri_acilir(oge):
+    """Sayfanın kapı izinleri + önerilen tamamlayıcılar verilince sayfa görünür; düğme izni + tamamlayıcılar verilince düğme açılır."""
+    kapi = set(IZIN_KODLARI[oge["izin"]])
+    rol = _rol(*(kapi | {k for kod in kapi for k in eksik(kod)}))
+    assert sayfa_izni_var(rol, oge), oge["ad"]
+    for etiket, izin in oge["aksiyon"]:
+        kodlar = set(IZIN_KODLARI.get(izin, ()))
+        if not kodlar:
+            continue
+        rol = _rol(*(kodlar | {k for kod in kodlar for k in eksik(kod)}))
+        assert sayfa_izni_var(rol, oge), (oge["ad"], etiket)
+        assert izin_var(rol, izin) and all(izin_var(rol, e) for e in mw.aksiyon_ek_izinleri(oge, etiket)), (oge["ad"], etiket)

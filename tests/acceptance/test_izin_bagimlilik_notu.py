@@ -437,7 +437,7 @@ def test_kaydet_eksik_izin_eklenemezse_asil_izin_kaydedilmez(qt_app):
     with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), patch.object(QMessageBox, "warning") as uyari, \
             patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit(500)) as put:
         d.kaydet()
-    assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Eklenemedi" and d.result() == 0
+    assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Değiştirilemedi" and d.result() == 0
 
 
 def test_kaydet_eksik_yoksa_soru_cikmaz_normal_kaydeder(qt_app):
@@ -474,12 +474,57 @@ def test_etkilenen_izin_yoksa_ya_da_degisiklik_yoksa_kaldirma_uyarisi_cikmaz(qt_
     assert d.kaldirma_etkisi() is None
 
 
-def test_kaldirma_uyarisinda_hayir_denirse_sunucuya_hicbir_sey_gitmez(qt_app):
+def test_kaldirma_uyarisinda_vazgecilirse_sunucuya_hicbir_sey_gitmez(qt_app):
     d = dialog3(3, MATRIS_KALDIRMA)
     isaretle(d)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.No) as soru, patch.object(rid, "oturum_kontrollu_istek") as put:
+    with patch.object(d, "kaldirma_karari", return_value=None) as karar, patch.object(rid, "oturum_kontrollu_istek") as put:
         d.kaydet()
-    assert soru.call_count == 1 and not put.called and d.result() == 0
+    assert karar.call_count == 1 and "Ne yapılsın?" in karar.call_args.args[0] and not put.called and d.result() == 0
+
+
+def test_kaldirmada_yalniz_bunu_kaldir_sadece_asil_izni_gonderir(qt_app):
+    d = dialog3(3, MATRIS_KALDIRMA)                                                # Kullanıcı oluşturma Memur'dan kalkıyor
+    isaretle(d)
+    with patch.object(d, "kaldirma_karari", return_value="yalniz"), patch.object(QMessageBox, "information"), \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
+        d.kaydet()
+    assert put.call_count == 1 and put.call_args.args[1].endswith("/api/izinler/3")
+    assert sorted(put.call_args.kwargs["json"]["verilen_rol_idleri"]) == [6]       # Memur çıktı, Admin korundu
+
+
+def test_kaldirmada_birlikte_secilirse_once_bagli_izin_sonra_asil_izin_kaldirilir(qt_app):
+    d = dialog3(3, MATRIS_KALDIRMA)
+    isaretle(d)
+    with patch.object(d, "kaldirma_karari", return_value="birlikte"), patch.object(QMessageBox, "information"), \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
+        d.kaydet()
+    assert put.call_count == 2
+    ilk, ikinci = put.call_args_list
+    assert ilk.args[1].endswith("/api/izinler/2") and sorted(ilk.kwargs["json"]["verilen_rol_idleri"]) == [6]      # Rol atama Memur'dan da çıktı
+    assert ikinci.args[1].endswith("/api/izinler/3") and sorted(ikinci.kwargs["json"]["verilen_rol_idleri"]) == [6]
+
+
+def test_kaldirmada_bagli_izin_cikarilamazsa_asil_izin_kaldirilmaz(qt_app):
+    d = dialog3(3, MATRIS_KALDIRMA)
+    isaretle(d)
+    with patch.object(d, "kaldirma_karari", return_value="birlikte"), patch.object(QMessageBox, "warning") as uyari, \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit(500)) as put:
+        d.kaydet()
+    assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Değiştirilemedi" and d.result() == 0
+
+
+def test_kaldirma_karari_penceresinde_varsayilan_vazgectir(qt_app):
+    d = dialog3(3, MATRIS_KALDIRMA)
+    gorulen = {}
+
+    def sahte_exec(kutu):
+        gorulen["varsayilan"] = kutu.defaultButton().text()
+        gorulen["dugmeler"] = [b.text() for b in kutu.buttons()]
+        return 0
+    with patch.object(QMessageBox, "exec", sahte_exec):
+        assert d.kaldirma_karari("metin") is None
+    assert gorulen["varsayilan"] == "Vazgeç"
+    assert sorted(gorulen["dugmeler"]) == sorted(["Bağlı izinleri de kaldır", "Yalnız bunu kaldır", "Vazgeç"])      # sırayı platform belirler
 
 
 # ================================================================ Enter tuşu Kaydet'e basar (İptal'e değil)
