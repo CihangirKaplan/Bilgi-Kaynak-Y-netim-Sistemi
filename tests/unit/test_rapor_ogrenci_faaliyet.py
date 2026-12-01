@@ -87,7 +87,7 @@ def test_faaliyet_raporu_sayfasi_kartlar_tablolar_ve_excel(tmp_path):
 def test_yeni_sayfalar_menude_ve_izinleri_tanimli():
     adlar = {o["ad"]: o for _, grup in ana.MENU for o in grup}
     for ad in ("Öğrenci Raporu", "Faaliyet Raporu"):
-        assert adlar[ad]["izin"] == "Faaliyet kayıtlarını düzenleme" and adlar[ad]["izin"] in ana.IZIN_KODLARI
+        assert adlar[ad]["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" and adlar[ad]["izin"] in ana.IZIN_KODLARI
         assert ad in ana.AnaPencere.SAYFA_YENILEME
 
 

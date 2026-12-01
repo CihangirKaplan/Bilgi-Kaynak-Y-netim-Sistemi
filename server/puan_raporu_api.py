@@ -181,7 +181,7 @@ def puan_raporu(
 # (yol, uç fonksiyonu, yetki parametresi, gereken izin): yetki bağımlılığı kayıt sırasında eklenir.
 # İzin None ise yalnızca oturum açmış olmak yeter (kimlik bağımlılığı).
 UCLAR = [
-    ("/api/puan-raporu", puan_raporu, "yetkili_id", "FAALIYET_KAYITLARI_DUZENLE"),
+    ("/api/puan-raporu", puan_raporu, "yetkili_id", "OGRENCI_FAALIYET_RAPORLARI"),
 ]
 
 

@@ -66,6 +66,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
   |---|---|
   | Danışanlar | Randevu oluşturma + Randevu takvimini görüntüleme + Oda kullanım durumunu görüntüleme |
   | Cihaz Envanteri | Cihaz envanterini yönetme + Cihaz uygunluğunu görüntüleme (cihaz listesini yüklemek için) |
+  | Cihaz Raporları | Rapor: Cihaz + Cihaz uygunluğunu görüntüleme (rapor süzgecinin cihaz listesi için) |
   | Randevu Yönetimi (Yeni Randevu ve Randevu Düzenle düğmeleri) | Randevu oluşturma/düzenleme + Oda kullanım durumunu görüntüleme (randevu penceresi oda listesini yükler; izin yoksa düğme gizlenir) |
   | Cihaz Rezervasyonu, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları | Sayfa kendi izniyle açılır; ancak **yeni kayıt düğmesi** cihaz listesini yüklediği için o düğmenin görünmesi için ayrıca Cihaz uygunluğunu görüntüleme izni gerekir (izin yoksa düğme gizlenir) |
 
@@ -81,6 +82,20 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
 
   Ayrıca **Randevu oluşturma** izni, **Randevu takvimini görüntüleme** olmayan bir role verilemez (sistem uyarır). Sayfa açılırken bir izin sonradan alınırsa sayfada kırmızı ham uç adı yerine **hangi iznin eksik olduğu** yazar.
 - Pencerelerde **Enter** tuşu kaydeder; rol ve izin listelerinde satıra **çift tıklayarak** düzenleme açılır. Hata olursa teknik bir kod değil, okunur bir mesaj görürsünüz.
+
+- **Rapor izinleri ("Rapor: ..."):** Raporlar, kayıt düzenleme ve takvim izinlerinden **ayrı** izinlerle açılır. Böylece birine kayıt düzenleme yetkisi vermeden
+  yalnızca rapor gösterebilir ya da tersini yapabilirsiniz. Menüde izni olmayan rapor görünmez; doğrudan istek de sunucuda reddedilir.
+
+  | İzin | Açtığı rapor | Varsayılan |
+  |---|---|---|
+  | Rapor: Kendi Randevuları | Randevu Raporları, **yalnızca kişinin kendi** randevuları | Psikolog, Admin |
+  | Rapor: Tüm Randevular | Randevu Raporları, **tüm psikologlar** (danışan kodu, yaş grubu, terapi türü, iptal nedeni, Excel) | Memur, Müdür, Admin |
+  | Rapor: Öğrenci ve Faaliyet | Puan Raporu, Öğrenci Raporu, Faaliyet Raporu | Memur, Müdür, Proje Asistanı, Admin |
+  | Rapor: Cihaz | Cihaz Raporları (bakım, kalibrasyon, arıza, cihaz rezervasyonu, geciken bakım planları) | Memur, Müdür, Admin |
+  | Rapor: Yönetim | Yönetim Raporları ve İstatistikler, Oda Kullanım Raporu | Müdür, Admin |
+
+  Danışma Masası Raporları *Danışma Oturumu Görüntüle*, Yetki Raporu *Audit Kayıtları İncele* izniyle açılır. **Tüm randevu raporu klinik bilgi içerir**; yalnızca
+  bu bilgileri izlemesi gereken rollere verin. Bir rolde hem "Kendi" hem "Tüm" izni varsa tümü geçerlidir. **Yeni oluşturduğunuz rol hiçbir raporu görmez**; gerekenleri siz verirsiniz.
 
 ## 2.4 Faaliyet Birimleri
 **Faaliyet Kayıtları** sayfasındaki **🏢 Faaliyet Birimleri** düğmesiyle (*Kişi, Saat* gibi) birimleri **eklersiniz, düzenlersiniz, silersiniz**. **Geçmiş faaliyet kayıtlarında kullanılmış** bir birim **silinemez** (sistem bunu uyarır); adını düzenleyebilirsiniz.

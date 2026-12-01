@@ -7,7 +7,7 @@ from server.vt_ayarlari import VT_AYARLARI
 from server.vt_baglanti import vt_baglan
 from server.yetki_baglama import yetkiyle_bagla
 
-IZIN_ADI = "CIHAZ_ENVANTER_YONET"
+IZIN_ADI = "CIHAZ_RAPORLARI_GORUNTULE"          # rapor görüntüleme izni (envanter yönetiminden ayrı)
 
 
 def ariza_metni(baslik, aciklama):

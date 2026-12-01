@@ -99,7 +99,7 @@ def _cagir(istemci, sorgu="", rol="ADMIN"):
     detay = "detay=true" in sorgu
     bugun = datetime.now().date()
     if detay:
-        c.fetchone.side_effect = [(1,), (rol,)]                                           # izin denetimi, rol
+        c.fetchone.side_effect = [(1,), (0,) if rol == "PSIKOLOG" else (1,)]                     # izin denetimi; "Tüm Randevu Raporları" izni (psikologda yok)
         c.fetchall.return_value = [
             (r["randevu_id"], r["danisan_kod_id"], r["psikolog_id"], r["psikolog_adi"], r["oda_id"], r["oda_adi"], r["baslangic_zamani"],
              r["bitis_zamani"], r["durum"], r["iptal_nedeni"], r["gorusme_tipi"], r["terapi_turu"], r["yas_grubu"]) for r in ORNEK
@@ -111,7 +111,7 @@ def _cagir(istemci, sorgu="", rol="ADMIN"):
             anahtar = (r["psikolog_id"], r["psikolog_adi"], r["durum"], r["iptal_nedeni"], r["gorusme_tipi"], r["terapi_turu"], r["yas_grubu"],
                        r["baslangic_zamani"].date() < bugun)
             gruplar[anahtar] = gruplar.get(anahtar, 0) + 1
-        c.fetchone.side_effect = [(1,), (rol,), (len({r["danisan_kod_id"] for r in ORNEK}),)]    # izin, rol, benzersiz danışan sayısı
+        c.fetchone.side_effect = [(1,), (0,) if rol == "PSIKOLOG" else (1,), (len({r["danisan_kod_id"] for r in ORNEK}),)]    # izin, tümü izni, benzersiz danışan sayısı
         c.fetchall.return_value = [(*k, adet) for k, adet in gruplar.items()]
     with patch("server.sunucu.psycopg2.connect", return_value=conn):
         yanit = istemci.get("/api/randevu-raporu" + sorgu)
@@ -153,7 +153,7 @@ def test_gecersiz_girdi_reddedilir(istemci, sorgu):
 def _secenekler(istemci, sorgu="", rol="ADMIN"):
     conn = MagicMock()
     c = conn.cursor.return_value
-    c.fetchone.side_effect = [(1,), (rol,)]
+    c.fetchone.side_effect = [(1,), (0,) if rol == "PSIKOLOG" else (1,)]                     # izin denetimi; "Tüm Randevu Raporları" izni
     c.fetchall.side_effect = [[(3, "Ayşe", True), (7, "Fatma", True), (9, "Eski", False)], [(2, "Oda-2", True), (4, "Oda-4", False)]]
     with patch("server.sunucu.psycopg2.connect", return_value=conn):
         yanit = istemci.get("/api/randevu-raporu/secenekler" + sorgu)
@@ -330,6 +330,6 @@ def test_yuzde_metni():
 def test_menude_randevu_raporlari_mevcut_izinle_ve_simgeli():
     sayfalar = {oge["ad"]: oge for _, ogeler in main_window.MENU for oge in ogeler}
     oge = sayfalar["Randevu Raporları"]
-    assert oge["izin"] == "Randevu takvimini görüntüleme"
+    assert oge["izin"] == "Randevu raporlarını görüntüleme"        # Kendi ya da Tüm randevu raporu izinlerinden biri
     assert "Randevu Raporları" in tkys_sidebar_refined.PAGE_ICONS
     assert "Randevu Raporları" in main_window.AnaPencere.SAYFA_YENILEME

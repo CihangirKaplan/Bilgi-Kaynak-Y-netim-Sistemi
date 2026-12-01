@@ -31,7 +31,7 @@ yetkileri değiştirebilir; bu durumda menünüz farklı olabilir. Menüde göre
 | Danışanlar | ✔ | ✔ | – | – | – | ✔ |
 | Oda Kullanımı | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Oda Etkinlikleri | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| Randevu Raporları | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Randevu Raporları | ✔ (kendi) | – | – | ✔ (tümü) | ✔ (tümü) | ✔ (tümü) |
 | Oda Kullanım Raporu | – | – | – | – | ✔ | ✔ |
 | Öğrenciler | – | – | ✔ | ✔ | ✔ | ✔ |
 | Faaliyet Kayıtları | – | – | ✔ | ✔ | ✔ | ✔ |
@@ -43,6 +43,10 @@ yetkileri değiştirebilir; bu durumda menünüz farklı olabilir. Menüde göre
 | Cihaz Envanteri | – | – | – | ✔ | ✔ | ✔ |
 | Cihaz Rezervasyonu | – | – | ✔ | ✔ | – | ✔ |
 | Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları | – | – | – | ✔ | ✔ | ✔ |
+
+> **Raporlar ayrı izinlerle açılır** (Rol & İzin Yönetimi'nde "Rapor: ..." ile başlayan izinler): *Rapor: Kendi Randevuları*, *Rapor: Tüm Randevular*,
+> *Rapor: Öğrenci ve Faaliyet*, *Rapor: Cihaz*, *Rapor: Yönetim*. Kayıt düzenleme izni rapor açmaz; rapor izni de kayıt düzenletmez. Tüm randevu raporu danışan kodu,
+> yaş grubu, terapi türü ve iptal nedeni içerdiği için varsayılan olarak yalnızca Memur, Müdür ve Admin'de açıktır; Psikolog yalnızca kendi randevularını raporlar.
 
 > **Not:** Bakım Kayıtları ve Kalibrasyon sayfaları iki ayrı izinle çalışır: **görüntüleme** (sayfayı açar, kayıtları gösterir, Excel'e aktarır) ve **yönetme** (kayıt ekleme, düzenleme, silme). Yalnızca görüntüleme izni olan kullanıcı düzenle/sil düğmelerini görmez. Mevcut Memur, Müdür ve Admin rollerinde ikisi de açıktır; yönetici **Rol-İzin** ekranından başka bir role yalnızca görüntüleme verebilir.
 | Cihaz Raporları (beş sekme: Bakım Geçmişi, Kalibrasyon, Arızalar, Cihaz Rezervasyonu, Geciken Bakım Planları) | – | – | – | ✔ | ✔ | ✔ |

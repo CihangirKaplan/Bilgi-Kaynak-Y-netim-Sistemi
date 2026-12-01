@@ -86,7 +86,7 @@ IZIN_LISTESI = [
     ("Cihaz envanterini yönetme",            "Cihaz Yönetimi",    "HEEHHE"),
     ("Cihaz rezervasyonu yapma",             "Cihaz Yönetimi",    "HEHHEE"),
     ("Cihaz ekleme",                         "Cihaz Yönetimi",    "HEEHHE"),
-    ("Cihaz raporlarını görüntüleme",        "Cihaz Yönetimi",    "HEEHHE"),
+    ("Cihaz raporlarını görüntüleme",        "Raporlar",          "HEEHHE"),
 
     ("Bakım kayıtlarını görüntüleme",        "Kayıt & Bakım",     "HEEHHE"),
     ("Bakım kayıtlarını yönetme",            "Kayıt & Bakım",     "HEEHHE"),
@@ -101,10 +101,13 @@ IZIN_LISTESI = [
     ("Kullanıcı pasifleştirme",              "Kullanıcı & Denetim","HHEHHE"),
     ("Rol atama/değiştirme",                 "Kullanıcı & Denetim","HHEHHE"),
     ("Audit kayıtlarını inceleme",           "Kullanıcı & Denetim","HHEHHE"),
-    ("Yönetim raporlarını görüntüleme",      "Kullanıcı & Denetim","HHEHHE"),
+    ("Yönetim raporlarını görüntüleme",      "Raporlar",          "HHEHHE"),
+    ("Kendi randevu raporunu görüntüleme",   "Raporlar",          "EHHHHE"),     # yalnız kendi randevuları
+    ("Tüm randevu raporlarını görüntüleme",  "Raporlar",          "HEEHHE"),     # tüm psikologların randevuları
+    ("Öğrenci ve faaliyet raporlarını görüntüleme", "Raporlar",   "HEEHEE"),     # puan, öğrenci ve faaliyet raporları
     ("Danışma masası oturumunu yönetme",     "Kullanıcı & Denetim","HHHEHH"),
     ("Danışma masası yönetimi",               "Kullanıcı & Denetim","HEHHHE"),
-    ("Danışma masası raporlarını görüntüleme", "Kullanıcı & Denetim","HEEHHE"),
+    ("Danışma masası raporlarını görüntüleme", "Raporlar",        "HEEHHE"),
     ("Duyuruları yönetme",                   "Kullanıcı & Denetim","EEEHEE"),     # Danışma Öğrencisi dışında herkes
     ("İzin düzenleme",                       "Sistem Yönetimi",   "HHHHHE"),
     ("Rol-izin yönetme",                     "Sistem Yönetimi",   "HHHHHE"),
@@ -171,7 +174,7 @@ IZIN_KODLARI = {
     "Cihaz envanterini yönetme": ("CIHAZ_ENVANTER_YONET",),
     "Cihaz rezervasyonu yapma": ("CIHAZ_REZERVASYON",),
     "Cihaz ekleme": ("CIHAZ_EKLE",),
-    "Cihaz raporlarını görüntüleme": ("CIHAZ_ENVANTER_YONET",),
+    "Cihaz raporlarını görüntüleme": ("CIHAZ_RAPORLARI_GORUNTULE",),
     "Bakım kayıtlarını görüntüleme": ("BAKIM_KAYITLARI_GORUNTULE",),
     "Bakım kayıtlarını yönetme": ("BAKIM_KAYITLARI_YONET",),
     "Kalibrasyon kayıtlarını görüntüleme": ("KALIBRASYON_KAYITLARI_GORUNTULE",),
@@ -185,6 +188,9 @@ IZIN_KODLARI = {
     "Rol atama/değiştirme": ("ROL_ATAMA_DEGISTIRME",),
     "Audit kayıtlarını inceleme": ("AUDIT_KAYITLARI_INCELE",),
     "Yönetim raporlarını görüntüleme": ("YONETIM_RAPORLARI_GORUNTULE",),
+    "Kendi randevu raporunu görüntüleme": ("RANDEVU_RAPORU_KENDI",),
+    "Tüm randevu raporlarını görüntüleme": ("RANDEVU_RAPORU_TUMU",),
+    "Öğrenci ve faaliyet raporlarını görüntüleme": ("OGRENCI_FAALIYET_RAPORLARI",),
     "Danışma masası oturumunu yönetme": ("DANISMA_OTURUMU_YONET",),
     "Danışma masası yönetimi": ("DANISMA_OTURUMU_YONETIM",),
     "Danışma masası raporlarını görüntüleme": ("DANISMA_OTURUMU_GORUNTULE",),
@@ -253,6 +259,9 @@ def izin_var(rol, izin_adi):
         return any(izin_var(rol, ad) for ad in (
             "Bakım kayıtlarını görüntüleme", "Bakım kayıtlarını yönetme",
             "Kalibrasyon kayıtlarını görüntüleme", "Kalibrasyon kayıtlarını yönetme"))
+    if izin_adi == "Randevu raporlarını görüntüleme":
+        # Randevu Raporları sayfası iki izinden biriyle açılır; hangisi olduğu kapsamı belirler (tümü / yalnız kendi randevuları).
+        return izin_var(rol, "Tüm randevu raporlarını görüntüleme") or izin_var(rol, "Kendi randevu raporunu görüntüleme")
     if izin_adi not in IZIN:
         return False
     kodlar = _SUNUCU_YETKILERI.get(rol)
@@ -318,7 +327,7 @@ MENU = [
              ek_izin=("Randevu takvimini görüntüleme", "Oda kullanım durumunu görüntüleme"),
              aciklama="Psikologlara göre danışanlar, bilgileri, randevu özeti ve geçmişi",
              aksiyon=[("＋  Yeni Danışan", "Randevu oluşturma")]),
-        dict(ikon="📈", ad="Randevu Raporları", izin="Randevu takvimini görüntüleme",
+        dict(ikon="📈", ad="Randevu Raporları", izin="Randevu raporlarını görüntüleme",
              aciklama="Randevu sayıları, durumlar, iptal nedenleri, dağılımlar ve Excel raporu", aksiyon=[]),
     ]),
     ("ÖĞRENCİ & FAALİYET YÖNETİMİ", [
@@ -354,13 +363,13 @@ MENU = [
         dict(
             ikon="🏆",
             ad="Puan Raporu",
-            izin="Faaliyet kayıtlarını düzenleme",
+            izin="Öğrenci ve faaliyet raporlarını görüntüleme",
             aciklama="Öğrencilerin faaliyet puanlarına göre sıralaması ve Excel raporu",
             aksiyon=[]
         ),
-        dict(ikon="👥", ad="Öğrenci Raporu", izin="Faaliyet kayıtlarını düzenleme",
+        dict(ikon="👥", ad="Öğrenci Raporu", izin="Öğrenci ve faaliyet raporlarını görüntüleme",
              aciklama="Öğrenci mevcudu, tür/bölüm dağılımı, kayıt saklama süresi ve Excel raporu", aksiyon=[]),
-        dict(ikon="📈", ad="Faaliyet Raporu", izin="Faaliyet kayıtlarını düzenleme",
+        dict(ikon="📈", ad="Faaliyet Raporu", izin="Öğrenci ve faaliyet raporlarını görüntüleme",
              aciklama="Faaliyet türü, birim ve onay durumuna göre dönemsel rapor ve Excel", aksiyon=[]),
         dict(ikon="📊", ad="Danışma Masası Raporları",
              izin="Danışma masası raporlarını görüntüleme",
@@ -391,6 +400,7 @@ MENU = [
              aciklama="Arıza bildirimi ve takibi",
              aksiyon=[("＋  Arıza Kaydı", "Arıza kayıtlarını yönetme")]),
         dict(ikon="📈", ad="Cihaz Raporları", izin="Cihaz raporlarını görüntüleme",
+             ek_izin=("Cihaz uygunluğunu görüntüleme",),                     # rapor sayfalarının cihaz süzgeci cihaz listesini bu izinle yükler
              aciklama="Bakım, kalibrasyon, arıza, cihaz rezervasyonu ve geciken bakım planı raporları", aksiyon=[]),
 
     ]),
@@ -2934,7 +2944,7 @@ QLabel {
 
             from client.randevu_raporlari_ekrani import RandevuRaporlariEkrani
             self.randevu_raporu_ekrani = RandevuRaporlariEkrani(
-                api_url=self.api_url, token=self.token, psikolog_mu=str(self.aktif_rol).lower() == "psikolog",
+                api_url=self.api_url, token=self.token, psikolog_mu=not izin_var(self.aktif_rol, "Tüm randevu raporlarını görüntüleme"),   # yalnız kendi randevuları
             )
             il.addWidget(self.randevu_raporu_ekrani)
 
