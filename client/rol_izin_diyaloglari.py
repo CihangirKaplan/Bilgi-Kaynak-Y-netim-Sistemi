@@ -42,11 +42,11 @@ class OkluAcilirKutu(QComboBox):
         p.end()
 
 
-def izinleri_ekle(ebeveyn, api_url, token, matris_verisi, eklemeler):
-    """Her izin kodunu, verilen rollere (mevcut rolleri koruyarak) ekler. eklemeler: {izin kodu: {rol_id, ...}}.
+def _izin_rollerini_degistir(ebeveyn, api_url, token, matris_verisi, degisiklikler, ekle):
+    """Her izin kodu için rol listesini günceller: ekle=True ise rollere eklenir, False ise rollerden çıkarılır.
 
-    Sunucu her izin için tam rol listesini bekler: mevcut roller + yeni roller + ADMIN. Bir istek başarısız olursa durur,
-    kullanıcıya nedenini söyler ve False döner (kısmen eklenenler zararsız salt-okunur izinlerdir). Hepsi eklenirse True."""
+    Sunucu her izin için tam rol listesini bekler: mevcut roller (±) değişiklik + ADMIN (ADMIN her zaman korunur). Bir istek başarısız
+    olursa durur, kullanıcıya nedenini söyler ve False döner. degisiklikler: {izin kodu: {rol_id, ...}}."""
     izinler = {i["izin_adi"]: i for i in matris_verisi.get("izinler", [])}
     harita = matris_verisi.get("rol_izin_map", {})
     adminler = {
@@ -54,14 +54,16 @@ def izinleri_ekle(ebeveyn, api_url, token, matris_verisi, eklemeler):
         if str(r.get("rol_adi", "")).strip().upper() == "ADMIN"
     }
     headers = {"Authorization": f"Bearer {token}"}
-    for kod, yeni_roller in eklemeler.items():
+    for kod, roller in degisiklikler.items():
         izin = izinler.get(kod)
         if not izin:
-            continue                                           # sistemde tanımsız izin eklenemez
+            continue                                           # sistemde tanımsız izin değiştirilemez
         mevcut = {int(rid) for rid, idler in harita.items() if izin["izin_id"] in idler}
+        roller = {int(r) for r in roller}
+        yeni = (mevcut | roller) if ekle else (mevcut - roller)
         payload = {
             "gorunen_ad": izin.get("gorunen_ad") or izin["izin_adi"],
-            "verilen_rol_idleri": sorted(mevcut | {int(r) for r in yeni_roller} | adminler),
+            "verilen_rol_idleri": sorted(yeni | adminler),
         }
         try:
             yanit = oturum_kontrollu_istek("PUT", f"{api_url}/api/izinler/{izin['izin_id']}", json=payload, headers=headers, timeout=15)
@@ -71,10 +73,20 @@ def izinleri_ekle(ebeveyn, api_url, token, matris_verisi, eklemeler):
         if oturum_hatasi_mi(yanit):
             return False
         if yanit.status_code != 200:
-            QMessageBox.warning(ebeveyn, "Bağlı İzin Eklenemedi",
-                                hata_detayi_metni(yanit, f"'{payload['gorunen_ad']}' izni eklenemedi; hiçbir şey kaydedilmedi."))
+            QMessageBox.warning(ebeveyn, "Bağlı İzin Değiştirilemedi",
+                                hata_detayi_metni(yanit, f"'{payload['gorunen_ad']}' izni güncellenemedi; asıl izin kaydedilmedi."))
             return False
     return True
+
+
+def izinleri_ekle(ebeveyn, api_url, token, matris_verisi, eklemeler):
+    """eklemeler: {izin kodu: {rol_id}} (mevcut roller korunur). Hepsi eklenirse True."""
+    return _izin_rollerini_degistir(ebeveyn, api_url, token, matris_verisi, eklemeler, True)
+
+
+def izinleri_cikar(ebeveyn, api_url, token, matris_verisi, cikarmalar):
+    """cikarmalar: {izin kodu: {rol_id}} (ADMIN'den hiçbir zaman çıkarılmaz). Hepsi çıkarılırsa True."""
+    return _izin_rollerini_degistir(ebeveyn, api_url, token, matris_verisi, cikarmalar, False)
 
 
 class RolOlusturDialog(QDialog):
@@ -704,44 +716,56 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
                 eklemeler.setdefault(kod, set()).add(rol_id)
         return izinleri_ekle(self, self.api_url, self.token, self.matris_verisi, eklemeler)
 
-    def kaldirma_etkisi(self):
-        """Bu izin bir rolden kaldırılınca o rolde işe yaramaz hale gelecek diğer izinler; sorun yoksa None.
+    def kaldirma_plani(self):
+        """Bu kayıtta izni KALDIRILAN rollerde, bu yüzden işe yaramaz hale gelecek diğer izinler: {rol_id: (rol adı, [izin kodları])}.
 
-        Örnek: 'Kullanıcı Oluştur' kaldırılırsa 'Kullanıcı & Personel' sayfası açılmaz; o sayfadaki 'Rol Atama',
-        'Kullanıcı Pasifleştir' gibi izinler rolde kalsa da kullanılamaz."""
+        Örnek: 'Cihaz uygunluğunu görüntüleme' kaldırılırsa 'Cihaz envanterini yönetme' (Cihaz Envanteri sayfası) ve cihaz düğmeleri çalışmaz.
+        Zaten eksik olanlara dokunulmaz; zincirleme hesaplanır."""
         if not self.secilen_izin:
-            return None
+            return {}
         kod = self.secilen_izin["izin_adi"]
-        tablo = izin_bagimliliklari.onkosullari_getir()
-        etiketler = izin_bagimliliklari.etiketler_matristen(self.matris_verisi)
+        tablo = izin_bagimliliklari.tamamlama_tablosunu_getir()
         harita = self.matris_verisi.get("rol_izin_map", {})
-
-        satirlar = []
+        plan = {}
         for rol in self.roller:
             rol_id = rol["rol_id"]
             kutu = self.rol_checkboxlar.get(rol_id)
             if kutu is None or kutu.isChecked() or not self.izin_bu_rolde_var_mi(rol_id, harita):
                 continue                                           # yalnızca bu kayıtta kaldırılan roller
-            sahip = self._rolun_izin_kodlari(rol_id)
-            kalan = sahip - {kod}
-            etkilenen = [
-                etiketler.get(diger, diger) for diger in sorted(sahip)
-                if diger != kod
-                and not izin_bagimliliklari.eksik_onkosullar(diger, sahip, tablo)
-                and izin_bagimliliklari.eksik_onkosullar(diger, kalan, tablo)
-            ]
+            etkilenen = izin_bagimliliklari.etkilenen_izinler(kod, self._rolun_izin_kodlari(rol_id), tablo)
             if etkilenen:
-                ad = rol.get("gorunen_ad") or rol["rol_adi"]
-                satirlar.append(f"  •  {ad}: " + ", ".join(f"'{e}'" for e in etkilenen))
+                plan[rol_id] = (rol.get("gorunen_ad") or rol["rol_adi"], sorted(etkilenen))
+        return plan
 
-        if not satirlar:
-            return None
-        izin_adi = etiketler.get(kod, kod)
-        return (
-            f"'{izin_adi}' izni kaldırılırsa aşağıdaki izinler rolde kalsa da kullanılamaz hale gelir "
-            f"(bulundukları sayfa açılmaz):\n\n" + "\n".join(satirlar) +
-            "\n\nYine de kaldırmak istiyor musunuz?"
+    def kaldirma_metni(self, plan):
+        etiketler = izin_bagimliliklari.etiketler_matristen(self.matris_verisi)
+        kod = self.secilen_izin["izin_adi"]
+        satirlar = "\n".join(
+            f"  •  {ad}: " + ", ".join(f"'{etiketler.get(k, k)}'" for k in kodlar) for ad, kodlar in plan.values()
         )
+        return (
+            f"'{etiketler.get(kod, kod)}' izni kaldırılırsa aşağıdaki izinler rolde kalsa da kullanılamaz hale gelir "
+            f"(bulundukları sayfa ya da düğme açılmaz):\n\n{satirlar}\n\nNe yapılsın?"
+        )
+
+    def kaldirma_etkisi(self):
+        """Uyarı metni (görüntüleme/test için); etkilenen izin yoksa None."""
+        plan = self.kaldirma_plani()
+        return self.kaldirma_metni(plan) if plan else None
+
+    def kaldirma_karari(self, metin):
+        """Üç seçenek: 'birlikte' (bağlı izinleri de kaldır), 'yalniz' (yalnız bunu kaldır), None (vazgeç)."""
+        kutu = QMessageBox(self)
+        kutu.setIcon(QMessageBox.Question)
+        kutu.setWindowTitle("Bağlı izinler etkilenecek")
+        kutu.setText(metin)
+        birlikte = kutu.addButton("Bağlı izinleri de kaldır", QMessageBox.AcceptRole)
+        yalniz = kutu.addButton("Yalnız bunu kaldır", QMessageBox.DestructiveRole)
+        vazgec = kutu.addButton("Vazgeç", QMessageBox.RejectRole)
+        kutu.setDefaultButton(vazgec)
+        kutu.exec()
+        secilen = kutu.clickedButton()
+        return "birlikte" if secilen is birlikte else "yalniz" if secilen is yalniz else None
 
     def verileri_doldur(self):
         if self.secilen_izin:
@@ -760,12 +784,19 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
             if not self.eksik_izinleri_ekle(plan):
                 return
 
-        # 0b. Kaldırılan izin, rolün başka izinlerinin ön koşuluysa onları etkiler: kaydetmeden önce sor
-        etki = self.kaldirma_etkisi()
-        if etki and QMessageBox.question(
-            self, "Bağlı izinler etkilenecek", etki, QMessageBox.Yes | QMessageBox.No, QMessageBox.No
-        ) != QMessageBox.Yes:
-            return
+        # 0b. Kaldırılan izin, rolün başka izinlerinin ön koşuluysa onları etkiler: bağlı izinleri de kaldırmayı ya da yalnız bunu kaldırmayı sor
+        kaldirma = self.kaldirma_plani()
+        if kaldirma:
+            karar = self.kaldirma_karari(self.kaldirma_metni(kaldirma))
+            if karar is None:
+                return                                             # vazgeçti: hiçbir şey kaydedilmez
+            if karar == "birlikte":
+                cikarmalar = {}
+                for rol_id, (_, kodlar) in kaldirma.items():
+                    for kod in kodlar:
+                        cikarmalar.setdefault(kod, set()).add(rol_id)
+                if not izinleri_cikar(self, self.api_url, self.token, self.matris_verisi, cikarmalar):
+                    return
 
         # 1. Hangi rollerin tikli olduğunu bulalım
         verilen_rol_idleri = []
