@@ -4,6 +4,8 @@ Kurallar: en az 10 karakter, en az bir harf ve bir rakam, kullanıcı adını i�
 Üst sınır bcrypt'in 72 bayt sınırıdır (ayrıca denetlenir).
 """
 
+from server.kullanici_adi_kurali import kullanici_iskeleti
+
 EN_AZ_UZUNLUK = 10
 
 # Küçük harfe çevrilmiş, sık kullanılan zayıf parolalar. Tam eşleşme ya da "yalnızca bu + rakam/noktalama" durumunda reddedilir.
@@ -29,7 +31,8 @@ def parola_ihlalleri(parola: str, kullanici_adi: str | None = None) -> list[str]
     if not any(c.isdigit() for c in parola):
         ihlaller.append("Şifre en az bir rakam içermelidir.")
     kucuk = parola.lower()
-    if kullanici_adi and len(kullanici_adi.strip()) >= 3 and kullanici_adi.strip().lower() in kucuk:
+    # Kullanıcı adı denetimi Türkçe harflere ve büyük/küçük harfe bakmaz: 'Yardımcı' kullanıcısının parolası 'yardimci123' da olamaz.
+    if kullanici_adi and len(kullanici_adi.strip()) >= 3 and kullanici_iskeleti(kullanici_adi.strip()) in kullanici_iskeleti(parola):
         ihlaller.append("Şifre kullanıcı adınızı içeremez.")
     harf_kismi = _sadece_harf_kismi(parola)
     yaygin = kucuk in YAYGIN_PAROLALAR or (harf_kismi in YAYGIN_PAROLALAR and len(harf_kismi) >= 4)

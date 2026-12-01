@@ -54,6 +54,7 @@ from server.modeller import (
     IzinDuzenleModeli,
     RolGorunenAdModeli
 )
+from server.kullanici_adi_kurali import iskelet_sql
 from server.guvenlik import (
     parola_hashle,
     parola_dogrula,
@@ -383,13 +384,13 @@ def giris_yap(giris: GirisModeli, request: Request = None):
         conn = vt_baglan(VT_AYARLARI)
         cursor = conn.cursor()
         cursor.execute(
-            """
+            f"""
             SELECT k.kullanici_id, k.kullanici_adi, k.parola_hash, k.rol_id, k.aktif_mi,
                    k.basarisiz_giris_sayisi, k.kilit_bitis_zamani, k.ilk_giris_mi, r.rol_adi, k.gecici_parola_bitis,
                    COALESCE(r.aktif_mi, TRUE), k.token_surumu
             FROM kullanicilar k
             LEFT JOIN roller r ON k.rol_id = r.rol_id
-            WHERE LOWER(k.kullanici_adi) = LOWER(%s)
+            WHERE {iskelet_sql('k.kullanici_adi')} = {iskelet_sql('%s')}
             ORDER BY (k.kullanici_adi = %s) DESC
             LIMIT 1;
             """, (giris.kullanici_adi, giris.kullanici_adi)

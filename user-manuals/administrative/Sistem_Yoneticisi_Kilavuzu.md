@@ -68,7 +68,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
 # 3. Kullanıcı ve oda yönetimi
 
 Ayrıntı: [Müdür Kılavuzu → Kullanıcı & Personel](../director/Mudur_Kilavuzu.md). Kısa hatırlatma:
-- Kullanıcı adı **yalnızca İngilizce harf, rakam ve `. _ -`** içerebilir; **büyük/küçük harf fark etmez** (`Ayse` ile `ayse` aynı hesaptır).
+- Kullanıcı adı **harf (Türkçe harfler dahil: `ç ğ ı ö ş ü İ`), rakam ve `. _ -`** içerebilir; boşluk ve başka dillerin harfleri (Kiril, Yunan) kullanılamaz. **Büyük/küçük harf ve Türkçe harf farkı gözetilmez**: `Ayşe`, `ayse` ve `AYŞE` aynı hesaptır; `yardımcı` varsa `yardimci` açılamaz. Kullanıcı Türkçe klavyesiz de İngilizce karşılığını yazarak girebilir.
 - **Rol hiyerarşisi:** Kullanıcı yönetimi yetkisi olan biri **kendi seviyesindeki ya da daha yüksek** bir rolü veremez ve o roldeki kullanıcıları yönetemez. Sıra: **Sistem Admin › Müdür › Memur › Psikolog › Proje Asistanı › Danışma Öğrencisi**; sonradan eklenen roller en altta sayılır. Sistem Admin bu kurala takılmaz; bu yüzden **başka bir Müdür açmak ya da pasife almak yalnızca sizdedir.** Ayrıntı: [Müdür Kılavuzu → Rol hiyerarşisi](../director/Mudur_Kilavuzu.md).
 - **Psikologun en az bir odası** olmalıdır (**Oda Yetkileri**).
 - Bir psikoloğu pasife alırken planlı randevusu, atanmış odası ve danışanları kontrol edilir.

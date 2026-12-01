@@ -1,4 +1,6 @@
 import logging
+import re
+import unicodedata
 from client.api_yoneticisi import hata_detayi_metni, istek_hatasi_metni, api_hata_mesaji
 import requests
 from client.gecici_parola_dialog import GeciciParolaDialog
@@ -766,13 +768,49 @@ def ogrenci_bilgisi_dogrula(ogrenci):
     return None
 
 
-_TR_HARITA = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
+# Kullanıcı adı kuralı sunucudakiyle aynıdır (server/kullanici_adi_kurali.py; test ikisinin aynı kaldığını denetler):
+# İngilizce harf, rakam, . _ - ve 12 Türkçe harf (ç ğ ı ö ş ü Ç Ğ İ Ö Ş Ü); başı ve sonu harf ya da rakam; 3-100 karakter.
+TURKCE_HARFLER = "çğıöşüÇĞİÖŞÜ"
+_HARF_SINIFI = "A-Za-z0-9" + TURKCE_HARFLER
+KULLANICI_ADI_DESENI = re.compile(rf"^[{_HARF_SINIFI}](?:[{_HARF_SINIFI}._-]*[{_HARF_SINIFI}])?$")
+
+
+def turkce_kucuk(metin):
+    """Türkçe kurallarıyla küçük harfe çevirir ('I' → 'ı', 'İ' → 'i')."""
+    return metin.replace("İ", "i").replace("I", "ı").lower()
+
+
+def _kullanici_adi_temizle(metin, bosluk="_"):
+    """Boşlukları verilen karakterle değiştirir, izin verilmeyen karakterleri atar, başı/sonu temizler."""
+    metin = unicodedata.normalize("NFC", metin.strip()).replace(" ", bosluk)
+    metin = "".join(c for c in metin if (c.isalnum() and (c.isascii() or c in TURKCE_HARFLER)) or c in "._-")
+    return metin.strip("._-")
+
+
+def kullanici_adi_hatasi(ad):
+    """Kullanıcı adı kurala uymuyorsa (metin, öneri) döndürür; uygunsa None. Öneri uygun bir ad üretilebildiyse doludur."""
+    ad = unicodedata.normalize("NFC", ad)
+    if 3 <= len(ad) <= 100 and KULLANICI_ADI_DESENI.fullmatch(ad):
+        return None
+    oneri = _kullanici_adi_temizle(ad)
+    # Başka dillerin harfleri (Kiril, Yunan...) atılarak öneri yapılmaz: 'аli' -> 'li' gibi adı sessizce bozan bir öneri yanıltıcı olur.
+    if any(c.isalpha() and not (c.isascii() or c in TURKCE_HARFLER) for c in ad):
+        oneri = None
+    metin = (
+        "Kullanıcı adı 3-100 karakter olmalı; harf (Türkçe harfler dahil), rakam, nokta, alt çizgi ve tire içerebilir. "
+        "Başı ve sonu harf ya da rakam olmalıdır. Boşluk ve başka dillerin harfleri (Kiril, Yunan vb.) kullanılamaz."
+    )
+    if oneri and oneri != ad and 3 <= len(oneri) <= 100 and KULLANICI_ADI_DESENI.fullmatch(oneri):
+        metin += f"\n\nÖnerilen ad: {oneri}\n(Kutuya yazdım; uygunsa tekrar Kaydet'e basın.)"
+    else:
+        oneri = None
+    return metin, oneri
 
 
 def kullanici_adi_oner(ad_soyad):
-    """Ad soyaddan kullanıcı adı önerir: 'Veli Kaya' -> 'veli.kaya'."""
-    metin = ad_soyad.translate(_TR_HARITA).lower()
-    metin = "".join(c if (c.isascii() and c.isalnum()) else " " for c in metin)
+    """Ad soyaddan kullanıcı adı önerir: 'Veli Kaya' -> 'veli.kaya', 'Ayşe Yılmaz' -> 'ayşe.yılmaz' (Türkçe harfler korunur)."""
+    metin = turkce_kucuk(unicodedata.normalize("NFC", ad_soyad))
+    metin = "".join(c if (c.isalnum() and (c.isascii() or c in TURKCE_HARFLER)) else " " for c in metin)
     return ".".join(metin.split())
 
 
@@ -1225,6 +1263,14 @@ class KullaniciOlusturFormu(KaydirmaliDiyalog):
             QMessageBox.warning(self, "Uyarı", "Kullanıcı adı boş bırakılamaz.")
             return
 
+        hata = kullanici_adi_hatasi(kullanici_adi)
+        if hata:
+            metin, oneri = hata
+            if oneri:
+                self.input_kullanici_adi.setText(oneri)
+            QMessageBox.warning(self, "Kullanıcı Adı Uygun Değil", metin)
+            return
+
         headers = {"Authorization": f"Bearer {self.token}"}
 
         istek_verisi = {
@@ -1317,7 +1363,10 @@ class KullaniciOlusturFormu(KaydirmaliDiyalog):
                     ),
                 )
             else:
-                 QMessageBox.critical(self, "Hata", f"Sunucu hatası: Kod {cevap.status_code}")
+                 QMessageBox.critical(
+                     self, "Hata",
+                     sunucu_hata_mesaji(cevap, f"Sunucu hatası: Kod {cevap.status_code}"),    # 422 gibi durumlarda sunucunun gerekçesi gösterilir
+                 )
 
         except Exception as e:
             QMessageBox.critical(self, "Hata", f"Bağlantı hatası:\n{istek_hatasi_metni(e)}")

@@ -25,12 +25,14 @@ from server.sunucu import (
 
 
 # ------------------------------------------------------------------ kullanıcı adı deseni
-@pytest.mark.parametrize("ad", ["ali", "ayse.yilmaz", "Mehmet_K-2", "a1b", "x" * 100])
+@pytest.mark.parametrize("ad", ["ali", "ayse.yilmaz", "Mehmet_K-2", "a1b", "x" * 100,
+                                "çağrı", "Işık.Çelik", "ÖMER_ÜSTÜN", "sec_psikolog_yardımcısı", "İpek-Ğümüş", "ş1ü"])
 def test_gecerli_kullanici_adlari_kabul_edilir(ad):
     assert KullaniciOlusturModeli(kullanici_adi=ad, rol_id=2).kullanici_adi == ad
 
 
-@pytest.mark.parametrize("ad", ["   ", "al", "ali veli", "a\tb\n", "аli", "ali​veli", "ali.", ".ali", "ali@x", "ali/veli", "x" * 101, "çağrı", "ali\x00"])
+@pytest.mark.parametrize("ad", ["   ", "al", "ali veli", "a\tb\n", "аli", "ali​veli", "ali.", ".ali", "ali@x", "ali/veli", "x" * 101, "ali\x00",
+                                "ɑli", "alι", "аli", "ali\u0307", "ʻali"])      # Latin alfa, Yunan iota, Kiril a, nokta işareti, kesme: Türkçe harf olmayan taklitler
 def test_gecersiz_kullanici_adlari_reddedilir(ad):
     with pytest.raises(ValidationError):
         KullaniciOlusturModeli(kullanici_adi=ad, rol_id=2)
