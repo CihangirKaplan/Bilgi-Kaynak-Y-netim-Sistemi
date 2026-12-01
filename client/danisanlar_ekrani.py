@@ -177,8 +177,8 @@ class DanisanlarEkrani(QWidget):
         self.bolucu.setChildrenCollapsible(False)
         self.bolucu.addWidget(self._liste_paneli())
         self.bolucu.addWidget(self._detay_paneli())
-        self.bolucu.setStretchFactor(0, 3)
-        self.bolucu.setStretchFactor(1, 2)
+        self.bolucu.setStretchFactor(0, 1)           # eskiden 3:2 idi: dar ekranda randevu geçmişi tablosunda oda adı sıkışıp kısalıyordu
+        self.bolucu.setStretchFactor(1, 1)
         kok.addWidget(self.bolucu, 1)
 
         self.setStyleSheet(SAYFA_STILI)
@@ -240,7 +240,7 @@ class DanisanlarEkrani(QWidget):
     def _detay_paneli(self):
         kutu = QFrame()
         kutu.setObjectName("detay_kutusu")
-        kutu.setMinimumWidth(400)
+        kutu.setMinimumWidth(470)
         yerlesim = QVBoxLayout(kutu)
         yerlesim.setContentsMargins(14, 14, 14, 14)
         yerlesim.setSpacing(10)
@@ -717,8 +717,32 @@ class DanisanlarEkrani(QWidget):
             oda = self.oda_adlari.get(r.get("oda_id"), f"Oda #{r.get('oda_id')}")
             durum_hucresi = self._hucre("")
             durum_hucresi.setToolTip(DURUM_ETIKETLERI.get(r.get("durum"), str(r.get("durum") or "")))
-            for sutun, oge in enumerate((self._hucre(tarih), self._hucre(saat), self._hucre(oda), durum_hucresi)):
+            oda_hucresi = self._hucre(oda)
+            oda_hucresi.setToolTip(oda)                       # dar panelde oda adı kısalırsa tamamı üzerine gelince görünür
+            for sutun, oge in enumerate((self._hucre(tarih), self._hucre(saat), oda_hucresi, durum_hucresi)):
                 self.gecmis_tablosu.setItem(satir, sutun, oge)
             kap, _ = RandevuAnaEkrani._durum_rozeti(r.get("durum"))
+            kap.layout().setContentsMargins(6, 0, 6, 0)        # tablo stilinin hücre iç boşluğundan sonra rozete dikeyde de yer kalsın (alt kenarı kesiliyordu)
             self.gecmis_tablosu.setCellWidget(satir, 3, kap)
             self.gecmis_tablosu.setRowHeight(satir, 36)
+        self._durum_sutununu_sigdir()
+
+    def _durum_sutununu_sigdir(self):
+        """Durum sütunu en geniş rozete göre ayarlanır. Hücre bileşenini ölçmeyen otomatik boyut, "Tamamlandı" gibi uzun durumları
+        iki yandan kırpıyordu; kalan yeri oda adı alır."""
+        tablo = self.gecmis_tablosu
+        genislik = 0
+        for satir in range(tablo.rowCount()):
+            kap = tablo.cellWidget(satir, 3)
+            if kap is not None:
+                genislik = max(genislik, kap.layout().sizeHint().width())
+        baslik = tablo.horizontalHeader()
+        baslik.setSectionResizeMode(3, QHeaderView.Fixed)
+        tablo.setColumnWidth(3, genislik + 40)
+        tablo.doItemsLayout()                                   # hücre bileşenleri yeni sütun genişliğine hemen uyar
+        # Tablo stili hücreye iç boşluk koyar (sütun, hücre bileşeninden geniştir): farkı ölçüp sütunu tam gereken genişliğe indiriyoruz.
+        ilk = next((tablo.cellWidget(s, 3) for s in range(tablo.rowCount()) if tablo.cellWidget(s, 3) is not None), None)
+        if ilk is not None:
+            ic_bosluk = max(0, tablo.columnWidth(3) - ilk.width())
+            tablo.setColumnWidth(3, max(genislik + ic_bosluk, baslik.sectionSizeHint(3)))
+            tablo.doItemsLayout()
