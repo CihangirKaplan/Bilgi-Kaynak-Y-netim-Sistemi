@@ -22,6 +22,7 @@ from client.api_yoneticisi import (
     oturum_hatasi_mi,
 )
 from client.tablo_siralama import siralama_durumunu_al, siralamayi_geri_yukle, siralanabilir_yap
+from client.kisa_ekran import KompaktDuzen, kaydirmali_icerik
 from client.sayfa_tema import (
     DurumRozetiDelegate, TABLO_STILI, dialog_stili, kart_olustur, liste_sayfasi_stili, ozet_karti_olustur,
 )
@@ -582,7 +583,9 @@ class OdaEtkinlikleriEkrani(QWidget):
 
         self.setStyleSheet(liste_sayfasi_stili())
 
-        ana = QVBoxLayout(self)
+        # Ekran kısaysa bölümler üst üste binmesin: içerik, sığmadığında kayan bir alana konur (yeterli ekranda kaydırma çubuğu çıkmaz).
+        icerik, self._kaydirma = kaydirmali_icerik(self, "odaEtkinlikIcerik")
+        ana = QVBoxLayout(icerik)
         ana.setContentsMargins(24, 20, 24, 18)
         ana.setSpacing(16)
 
@@ -595,8 +598,10 @@ class OdaEtkinlikleriEkrani(QWidget):
         baslik.setObjectName("baslik")
         aciklama = QLabel("Odalardaki etkinlikleri görüntüleyin ve yetkiniz varsa yönetin.")
         aciklama.setObjectName("altBaslik")
+        basliklar.addStretch(1)
         basliklar.addWidget(baslik)
         basliklar.addWidget(aciklama)
+        basliklar.addStretch(1)
         ust.addLayout(basliklar, 1)
 
         self.ekle_btn = QPushButton("＋  Yeni Etkinlik")
@@ -688,6 +693,8 @@ class OdaEtkinlikleriEkrani(QWidget):
             kartlar.addWidget(kart, 0, sutun)
             kartlar.setColumnStretch(sutun, 1)
             self.ozet_degerleri[anahtar] = deger
+        self._ozet_kartlari = [kartlar.itemAt(i).widget() for i in range(kartlar.count())]
+        self._ozet_renkleri = {anahtar: renk for anahtar, _yazi, renk in ozetler}
         ana.addLayout(kartlar)
 
         # Ana liste kartı
@@ -753,6 +760,10 @@ class OdaEtkinlikleriEkrani(QWidget):
         self.durum.setObjectName("altBilgi")
         liste_duzen.addWidget(self.durum)
         ana.addWidget(liste_karti, 1)
+
+        self._kompakt_duzen = KompaktDuzen(
+            ana, aciklama, filtre_duzen, self._ozet_kartlari, self.ozet_degerleri, self._ozet_renkleri, self.tablo,
+        )
 
         # Sinyaller
         self.ekle_btn.clicked.connect(self.ekle)
@@ -888,6 +899,14 @@ class OdaEtkinlikleriEkrani(QWidget):
         return "Planlandı"
 
 
+
+    def resizeEvent(self, olay):
+        super().resizeEvent(olay)
+        self._kompakt_duzen.guncelle(self.height())
+
+    def showEvent(self, olay):
+        super().showEvent(olay)
+        self._kompakt_duzen.guncelle(self.height())
 
     def satir_cift_tiklandi(self, *_):
         self.oturumlari_goster()
