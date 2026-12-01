@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QStyle,
 )
 
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import (
     api_hata_mesaji,
     hata_detayi_metni,
@@ -472,7 +473,7 @@ class OgrenciYonetimEkrani(QWidget):
         liste_ust.addWidget(self.sayac_rozeti)
         liste_ust.addStretch()
 
-        self.excel_btn = buton_olustur("⬇  Dışa Aktar", self.excele_aktar, "hayalet")
+        self.excel_btn = disa_aktar_dugmesi_olustur(self.excele_aktar)
         self.aktiflik_btn = buton_olustur("Aktiflik Düzenle", self.aktiflik_duzenle, "hayalet")
         self.detay_btn = buton_olustur("Detay / Puanlar", self.detay_ac, "hayalet")
         self.sure_btn = buton_olustur("Süresi Dolan Kayıtlar", self.suresi_dolan_ac, "uyari")

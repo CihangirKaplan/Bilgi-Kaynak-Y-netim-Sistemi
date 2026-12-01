@@ -7,6 +7,7 @@ Danışanlar yalnızca kodla tutulduğundan rapor kişisel veri içermez (FR-008
 from datetime import datetime
 
 import requests
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
 from client.randevu_rapor_excel import excel_dosyasi_olustur
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
@@ -151,12 +152,7 @@ class RandevuRaporlariEkrani(QWidget):
         satir.addWidget(self.oda_sec)
         satir.addStretch(1)
         # Rapor süzgeç değişince kendiliğinden yenilenir; ayrı bir "Raporu Getir" düğmesi yoktur.
-        self.excel_btn = QPushButton("⬇ Dışa Aktar")
-        self.excel_btn.setMinimumWidth(150)
-        self.excel_btn.setEnabled(False)
-        self.excel_btn.setStyleSheet(
-            "QPushButton { background: #16803C; } QPushButton:hover { background: #126A31; } QPushButton:disabled { background: #AEB9CC; }"
-        )
+        self.excel_btn = disa_aktar_dugmesi_olustur(pasif=True, min_genislik=150)
         satir.addWidget(self.excel_btn)
         ana.addLayout(satir)
 

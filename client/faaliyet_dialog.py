@@ -2,6 +2,8 @@
 
 from client.diyalog_tabani import KaydirmaliDiyalog
 import logging
+import re
+from collections import Counter
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSpinBox, QVBoxLayout
 from client.api_yoneticisi import (
@@ -16,6 +18,15 @@ from client.tablo_tasarimi import FORM_STIL
 logger = logging.getLogger(__name__)
 
 PUAN_ROLU = Qt.UserRole + 1          # faaliyet türü satırında puanı taşır (özet kutusu için)
+TAM_METIN_ROLU = Qt.UserRole + 2     # öğrenci satırında sunucunun verdiği tam metin ("Ad - [no] (tür)"): ipucu ve eski kayıt eşleştirmesi için
+
+
+def ogrenci_ad_ve_no(metin):
+    """Sunucunun öğrenci metninden ("Ad Soyad - [numara] (tür)") ad ve numarayı ayırır; biçim tanınmazsa metnin kendisi ad sayılır."""
+    eslesme = re.match(r"^(.*) - \[([^\]]*)\](?: \([^)]*\))?$", str(metin or "").strip())
+    if eslesme:
+        return eslesme.group(1).strip(), eslesme.group(2).strip()
+    return str(metin or "").strip(), ""
 
 FAALIYET_STIL = FORM_STIL + """
     QSpinBox { background: white; color: #0F2552; border: 1px solid #C7D9FB; border-radius: 10px; padding: 0px 10px;
@@ -228,8 +239,16 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
                 return
             if res_ogr.status_code == 200:
                 self.cb_ogrenci.addItem("Öğrenci Seçiniz...", None)
-                for ogr in res_ogr.json():
-                    self.cb_ogrenci.addItem(ogr["metin"], ogr["id"])
+                liste = res_ogr.json()
+                adlar = [ogrenci_ad_ve_no(ogr["metin"]) for ogr in liste]
+                tekrar = {ad for ad, sayi in Counter(ad for ad, _ in adlar).items() if sayi > 1}
+                for ogr, (ad, no) in zip(liste, adlar):
+                    # Listede yalnızca ad görünür; aynı adı taşıyan iki öğrenci karışmasın diye yalnızca o durumda numaranın son 4 hanesi eklenir.
+                    gorunen = f"{ad} (…{no[-4:]})" if ad in tekrar and no else ad
+                    self.cb_ogrenci.addItem(gorunen, ogr["id"])
+                    indeks = self.cb_ogrenci.count() - 1
+                    self.cb_ogrenci.setItemData(indeks, ogr["metin"], TAM_METIN_ROLU)
+                    self.cb_ogrenci.setItemData(indeks, ogr["metin"], Qt.ToolTipRole)
         except Exception as e:
             logger.warning("Öğrenci listesi yüklenemedi: %s", e)
 
@@ -309,7 +328,7 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
             self._mevcut_degeri_sec(
                 self.cb_ogrenci, veri.get("ogrenci_id"),
                 lambda metin: f"{veri.get('ogrenci_adi', '')} - [{veri.get('ogrenci_no', '')}]" in metin,
-                yedek_metin=f"{veri.get('ogrenci_adi', '')} - [{veri.get('ogrenci_no', '')}] (pasif)",
+                yedek_metin=f"{veri.get('ogrenci_adi', '')} (pasif)",
             )
             self._mevcut_degeri_sec(
                 self.cb_faaliyet, veri.get("faaliyet_id"),
@@ -333,11 +352,12 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
             if indeks < 0 and yedek_metin:
                 combo.addItem(yedek_metin, kimlik)
                 indeks = combo.count() - 1
+                combo.setItemData(indeks, yedek_metin, TAM_METIN_ROLU)
             if indeks >= 0:
                 combo.setCurrentIndex(indeks)
             return
         for i in range(combo.count()):
-            if combo.itemData(i) is not None and ada_uyar(combo.itemText(i)):
+            if combo.itemData(i) is not None and ada_uyar(combo.itemData(i, TAM_METIN_ROLU) or combo.itemText(i)):
                 combo.setCurrentIndex(i)
                 return
 

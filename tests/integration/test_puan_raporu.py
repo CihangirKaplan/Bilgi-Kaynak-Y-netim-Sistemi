@@ -608,7 +608,7 @@ def test_oturum_hatasinda_ekran_degismez(qt_app):
 
 # ---- Excel düğmesi
 def test_excel_dugmesi_rapor_gelince_acilir(qt_app):
-    assert ekran_ac(qt_app).excel_btn.isEnabled() and ekran_ac(qt_app).excel_btn.text() == "⬇ Dışa Aktar"
+    assert ekran_ac(qt_app).excel_btn.isEnabled() and ekran_ac(qt_app).excel_btn.text() == "Dışa Aktar"
 
 
 def test_excel_aktar_ayrintili_veriyi_ayni_filtrelerle_ister_ve_dosyayi_yazar(qt_app, tmp_path):

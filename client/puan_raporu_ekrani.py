@@ -7,6 +7,7 @@ sıralama gösterir. Pasif öğrenciler de listelenir ("Durum" sütununda belirt
 from datetime import datetime
 
 import requests
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import (
     istek_hatasi_metni,
     oturum_kontrollu_istek,
@@ -180,14 +181,7 @@ class PuanRaporuEkrani(QWidget):
         self.yenile_btn = QPushButton("↻ Raporu Getir")
         satir2.addWidget(self.yenile_btn)
 
-        self.excel_btn = QPushButton("⬇ Dışa Aktar")
-        self.excel_btn.setEnabled(False)
-        self.excel_btn.setToolTip("Raporu dört sayfalı bir Excel dosyası olarak kaydeder.")
-        self.excel_btn.setStyleSheet(
-            "QPushButton { background: #16803C; } "
-            "QPushButton:hover { background: #126A31; } "
-            "QPushButton:disabled { background: #AEB9CC; }"
-        )
+        self.excel_btn = disa_aktar_dugmesi_olustur(ipucu="Raporu dört sayfalı bir Excel dosyası olarak kaydeder.", pasif=True)
         satir2.addWidget(self.excel_btn)
         ana.addLayout(satir2)
 

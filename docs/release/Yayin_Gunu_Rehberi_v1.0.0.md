@@ -112,7 +112,7 @@ Proje klasöründe (yerelde):
 - [ ] **Benim Günüm → Bekleyen işlerim:** danışma öğrencisinde açık görevi, memur/yöneticide onay bekleyen danışma masası oturumunu ve açık arızayı gösteriyor; bekleyen yoksa satır yok.
 - [ ] **Duyurular:** bir test duyurusu yayınla → başka rolle **Okudum** de → duyuru o kullanıcıda gizleniyor, diğerinde duruyor; zil sayısı buna göre azalıyor.
 - [ ] **🔔 Zil:** günlük bilgi ve okunmamış duyurular her rolde görünüyor (memur/yöneticide süresi dolan öğrenci kaydı, sonucu girilmemiş randevu, yedek uyarısı da).
-- [ ] **Dışa aktarma:** bir rapor sayfasında (örn. Randevu Raporları) **⬇ Dışa Aktar** → önce *Excel mi PDF mi* sorusu çıkıyor → **PDF** seçip kaydet → dosya açılıyor, Türkçe karakterler (ğ ü ş ı ö ç İ) doğru, tablo başlığı ve sayfa numarası var.
+- [ ] **Dışa aktarma:** bir rapor sayfasında (örn. Randevu Raporları) **Dışa Aktar** → önce *Excel mi PDF mi* sorusu çıkıyor → **PDF** seçip kaydet → dosya açılıyor, Türkçe karakterler (ğ ü ş ı ö ç İ) doğru, tablo başlığı ve sayfa numarası var.
       Aynı işlemi **Excel** için ve bir liste sayfasından (örn. Cihaz Envanteri) tekrarlayın; Denetim Kayıtları'nda aktarımın "Dışa Aktarım (Excel/PDF)" olarak göründüğünü doğrulayın.
 - [ ] Randevu oluştur → düzenle → iptal; cihaz rezervasyonu oluştur → iptal.
 - [ ] Yönetici → Denetim Kayıtları: bu işlemler görünüyor. Yönetici → Sistem Durumu: yeşil.

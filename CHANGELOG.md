@@ -109,6 +109,8 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 - Uzun form pencerelerinde (ör. Kullanıcı Oluştur, bakım/kalibrasyon/rezervasyon formları) alanlar kaydırılır, **İptal / Kaydet düğmeleri altta sabit** kalır;
   küçük ekranda ve yüksek Windows ekran ölçeğinde düğmeler ekranın dışında kalmaz. İçerik sığıyorsa kaydırma çubuğu çıkmaz.
 - Bildirim merkezi (bakım/kalibrasyon, parola talepleri, onay bekleyen görevler).
+- **Dışa Aktar düğmesi** tüm liste ve rapor sayfalarında aynı görünümde: beyaz zemin, yumuşak pembe çerçeve, "indir" ikonu; rapor gelene dek gri (tek ortak bileşen: `client/disa_aktar_dugmesi.py`).
+- **Faaliyet Kayıtları** penceresinde öğrenci kutusu yalnızca adı gösterir; numara ve tür fare üstüne gelince ipucunda görünür (aynı adlı iki öğrenci varsa yalnızca o durumda numaranın son 4 hanesi eklenir).
 - Kısa başarı bildirimleri (ör. "Randevu iptal edildi.") pencerenin altında, sol menü hariç sağdaki içerik alanının ortasında görünür.
 - Sol menüde raporlar grupların sonunda toplanır (Öğrenci & Faaliyet Yönetimi'nde dört rapor, Yönetim & Denetim'de Yönetim Raporları en altta; Oda Yönetimi grubun başında).
 - Yönetim Raporları: dönem karşılaştırması (önceki dönem kuralıyla), grafikler (sütun/çizgi/pasta), PDF/Excel;

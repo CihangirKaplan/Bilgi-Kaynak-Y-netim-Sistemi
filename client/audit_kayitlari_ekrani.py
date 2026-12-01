@@ -1,5 +1,6 @@
 from datetime import datetime
 import requests
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_kontrollu_istek, oturum_hatasi_mi
 
 from PySide6.QtCore import Qt, QDate, QRectF
@@ -361,10 +362,7 @@ class AuditKayitlariEkrani(QWidget):
         self._sayfa_alt = sayfa_alt
         ust.addLayout(basliklar, 1)
 
-        self.excel_btn = QPushButton("⬇  Dışa Aktar")
-        self.excel_btn.setObjectName("yesil")
-        self.excel_btn.setMinimumHeight(40)
-        self.excel_btn.setToolTip("Listedeki kayıtları (silinen bilgiyle birlikte) Excel ya da PDF dosyasına yazar")
+        self.excel_btn = disa_aktar_dugmesi_olustur(ipucu="Listedeki kayıtları (silinen bilgiyle birlikte) Excel ya da PDF dosyasına yazar")
         self.excel_btn.clicked.connect(self.excel_aktar)
         ust.addWidget(self.excel_btn, 0, Qt.AlignTop)
         ana.addLayout(ust)

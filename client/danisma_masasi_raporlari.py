@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import requests
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.danisma_rapor_excel import excel_dosyasi_olustur
 from client.donem_ipucu import donem_ipucu_etiketi
 from client.sayfa_tema import ACILIR_OK_STILI
@@ -220,13 +221,7 @@ class DanismaMasasiRaporlari(QWidget):
         filtre_satiri.addWidget(yenile_btn)
 
         # Cihaz raporlarındaki düğmeyle aynı görünüm ve davranış.
-        self.excel_btn = QPushButton("⬇ Dışa Aktar")
-        self.excel_btn.setEnabled(False)
-        self.excel_btn.setStyleSheet(
-            "QPushButton { background: #16803C; } "
-            "QPushButton:hover { background: #126A31; } "
-            "QPushButton:disabled { background: #AEB9CC; }"
-        )
+        self.excel_btn = disa_aktar_dugmesi_olustur(pasif=True)
         self.excel_btn.clicked.connect(self.excel_aktar)
 
         ana.addLayout(filtre_satiri)
