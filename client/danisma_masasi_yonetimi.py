@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import requests
+from client.ogrenci_gorunen_ad import gorunen_adlar
 from client.api_yoneticisi import (
     hata_detayi_metni,
     oturum_kontrollu_istek,
@@ -735,14 +736,13 @@ class DanismaMasasiYonetimi(QWidget):
         )
 
         ogrenci_sec = QComboBox()
-        for ogrenci in ogrenciler:
-            metin = (
-                f"{ogrenci['ad_soyad']} - "
-                f"{ogrenci['ogrenci_numarasi']}"
-            )
+        gorunenler = gorunen_adlar((o["ad_soyad"], o["ogrenci_numarasi"]) for o in ogrenciler)      # yalnızca ad; aynı adlılarda numaranın son 4 hanesi
+        for ogrenci, gorunen in zip(ogrenciler, gorunenler):
+            ayrinti = f"{ogrenci['ad_soyad']} - {ogrenci['ogrenci_numarasi']}"
             if ogrenci.get("tur_etiketi"):
-                metin += f" ({ogrenci['tur_etiketi']})"
-            ogrenci_sec.addItem(metin, ogrenci["ogrenci_id"])
+                ayrinti += f" ({ogrenci['tur_etiketi']})"
+            ogrenci_sec.addItem(gorunen, ogrenci["ogrenci_id"])
+            ogrenci_sec.setItemData(ogrenci_sec.count() - 1, ayrinti, Qt.ToolTipRole)               # numara ve tür fare üstüne gelince görünür
 
         def dakikaya_yuvarla(zaman):
             """Saat kutusu saniyeyi göstermediği için varsayılan zamanın saniyesi sıfırlanır (görünmeyen saniye kaydedilmesin)."""
@@ -884,10 +884,8 @@ class DanismaMasasiYonetimi(QWidget):
             f"Bir görev en fazla {GOREV_EN_UZUN_SAAT} saat olabilir."
         )
 
-        ogrenci = QLabel(
-            f"{oturum.get('ad_soyad', '')} - "
-            f"{oturum.get('ogrenci_numarasi', '')}"
-        )
+        ogrenci = QLabel(oturum.get("ad_soyad", ""))
+        ogrenci.setToolTip(f"{oturum.get('ad_soyad', '')} - {oturum.get('ogrenci_numarasi', '')}")
         ogrenci.setObjectName("gorevOgrenci")
         ogrenci.setWordWrap(True)
 

@@ -1,9 +1,8 @@
 """Öğrenci faaliyet kaydı penceresi (yeni kayıt ve düzenleme)."""
 
 from client.diyalog_tabani import KaydirmaliDiyalog
+from client.ogrenci_gorunen_ad import gorunen_adlar, ogrenci_ad_ve_no      # ogrenci_ad_ve_no: eski içe aktarmalar için burada da erişilebilir
 import logging
-import re
-from collections import Counter
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSpinBox, QVBoxLayout
 from client.api_yoneticisi import (
@@ -21,12 +20,7 @@ PUAN_ROLU = Qt.UserRole + 1          # faaliyet türü satırında puanı taşı
 TAM_METIN_ROLU = Qt.UserRole + 2     # öğrenci satırında sunucunun verdiği tam metin ("Ad - [no] (tür)"): ipucu ve eski kayıt eşleştirmesi için
 
 
-def ogrenci_ad_ve_no(metin):
-    """Sunucunun öğrenci metninden ("Ad Soyad - [numara] (tür)") ad ve numarayı ayırır; biçim tanınmazsa metnin kendisi ad sayılır."""
-    eslesme = re.match(r"^(.*) - \[([^\]]*)\](?: \([^)]*\))?$", str(metin or "").strip())
-    if eslesme:
-        return eslesme.group(1).strip(), eslesme.group(2).strip()
-    return str(metin or "").strip(), ""
+
 
 FAALIYET_STIL = FORM_STIL + """
     QSpinBox { background: white; color: #0F2552; border: 1px solid #C7D9FB; border-radius: 10px; padding: 0px 10px;
@@ -240,11 +234,8 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
             if res_ogr.status_code == 200:
                 self.cb_ogrenci.addItem("Öğrenci Seçiniz...", None)
                 liste = res_ogr.json()
-                adlar = [ogrenci_ad_ve_no(ogr["metin"]) for ogr in liste]
-                tekrar = {ad for ad, sayi in Counter(ad for ad, _ in adlar).items() if sayi > 1}
-                for ogr, (ad, no) in zip(liste, adlar):
-                    # Listede yalnızca ad görünür; aynı adı taşıyan iki öğrenci karışmasın diye yalnızca o durumda numaranın son 4 hanesi eklenir.
-                    gorunen = f"{ad} (…{no[-4:]})" if ad in tekrar and no else ad
+                gorunenler = gorunen_adlar(ogrenci_ad_ve_no(ogr["metin"]) for ogr in liste)    # yalnızca ad; aynı adlılarda numaranın son 4 hanesi
+                for ogr, gorunen in zip(liste, gorunenler):
                     self.cb_ogrenci.addItem(gorunen, ogr["id"])
                     indeks = self.cb_ogrenci.count() - 1
                     self.cb_ogrenci.setItemData(indeks, ogr["metin"], TAM_METIN_ROLU)

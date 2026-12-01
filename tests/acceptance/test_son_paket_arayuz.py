@@ -75,7 +75,8 @@ def test_f5_sayfayi_throttle_sinirina_takilmadan_yeniler(pencere_ac):
 def test_f1_ve_soru_isareti_hakkinda_penceresini_acar(pencere_ac):
     ana = pencere_ac(["TAKVIM_GORUNTULE"])
     assert ana.btn_yardim.toolTip().endswith("(F1)")
-    assert ana.btn_yardim.text() == "ⓘ  Yardım"                       # soru işareti yerine açık etiket
+    assert ana.btn_yardim.property("tkysSimge") == "ⓘ" or ana.btn_yardim.text() == "ⓘ  Yardım"      # simge gösterilince çizgi ikona çevrilir
+    assert ana.btn_yardim.text() in ("Yardım", "ⓘ  Yardım")                                        # soru işareti yerine açık etiket
     with patch.object(mw, "QMessageBox"), patch("client.hakkinda_dialog.HakkindaDialog.exec") as exec_:
         ana.yardim_ac()
     exec_.assert_called_once()

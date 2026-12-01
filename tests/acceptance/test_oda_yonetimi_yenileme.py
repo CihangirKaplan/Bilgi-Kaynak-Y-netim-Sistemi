@@ -256,16 +256,22 @@ def _durum_penceresi(durum, secili=True):
     return ana, dugme
 
 
+def _yazi(etiket):
+    """Düğme yazısı, simge çizgi ikona çevrildiği için etiketten simge çıkarılmış hâlidir ("✓  Odayı Aktif Et" -> "Odayı Aktif Et")."""
+    from client.dugme_ikonlari import simge_ve_yazi
+    return simge_ve_yazi(etiket)[1]
+
+
 def test_dugme_pasif_odada_aktif_et_aktif_odada_pasife_al_olur(tkys_qapplication):
     ana, dugme = _durum_penceresi("Pasif")
     mw.AnaPencere.oda_durum_butonunu_guncelle(ana)
-    assert dugme.text() == mw.ODA_AKTIF_ET_ETIKETI
+    assert dugme.text() == _yazi(mw.ODA_AKTIF_ET_ETIKETI) and not dugme.icon().isNull()
     ana.oda_tablosu.selectRow(0)
     mw.AnaPencere.oda_durum_butonunu_guncelle(ana)
-    assert dugme.text() == mw.ODA_PASIFE_AL_ETIKETI
+    assert dugme.text() == _yazi(mw.ODA_PASIFE_AL_ETIKETI) and not dugme.icon().isNull()
     ana.oda_tablosu.clearSelection()
     mw.AnaPencere.oda_durum_butonunu_guncelle(ana)
-    assert dugme.text() == mw.ODA_PASIFE_AL_ETIKETI
+    assert dugme.text() == _yazi(mw.ODA_PASIFE_AL_ETIKETI) and not dugme.icon().isNull()
 
 
 def _durumu_degistir(ana, onay=True):
