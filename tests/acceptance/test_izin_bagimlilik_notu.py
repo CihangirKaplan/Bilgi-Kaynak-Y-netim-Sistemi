@@ -352,83 +352,108 @@ def isaretle(d, *rol_idleri):
         kutu.setChecked(rol_id in rol_idleri)
 
 
-def test_onkosulu_olmayan_role_bagli_izin_verilmek_istenirse_aciklayici_uyari_olusur(qt_app):
+def test_onkosulu_olmayan_role_bagli_izin_verilmek_istenirse_tamamlama_plani_olusur(qt_app):
     d = dialog3(2)
     isaretle(d, 1)                                                                # Psikolog: Kullanıcı oluşturma yok
-    mesaj = d.onkosul_engeli()
-    assert "önce 'Kullanıcı oluşturma' izninin olması gerekiyor" in mesaj
-    assert "'Kullanıcı & Personel' sayfasının içinde çalışır" in mesaj and "•  Psikolog" in mesaj
-    assert "Memur" not in mesaj and "sonra bu izni verebilirsiniz" in mesaj
+    plan = d.tamamlama_plani()
+    assert plan == {1: ("Psikolog", ["KULLANICI_OLUSTUR"])}
+    metni = d.tamamlama_metni(plan)
+    assert "'Rol atama veya değiştirme' izninin çalışması için" in metni and "•  Psikolog: 'Kullanıcı oluşturma'" in metni
+    assert "Memur" not in metni and "verilsin mi" in metni
 
 
-def test_onkosulu_olan_role_verilirken_uyari_cikmaz(qt_app):
+def test_onkosulu_olan_role_verilirken_plan_bos_kalir(qt_app):
     d = dialog3(2)
     isaretle(d, 2)                                                                # Memur: Kullanıcı oluşturma var
-    assert d.onkosul_engeli() is None
+    assert d.tamamlama_plani() == {}
 
 
-def test_birden_cok_role_verilirken_yalnizca_onkosulu_olmayanlar_listelenir(qt_app):
+def test_birden_cok_role_verilirken_yalnizca_eksigi_olanlar_planlanir(qt_app):
     d = dialog3(2)
     isaretle(d, 1, 2)
-    mesaj = d.onkosul_engeli()
-    assert "•  Psikolog" in mesaj and "•  Memur" not in mesaj
+    assert list(d.tamamlama_plani()) == [1]
 
 
-def test_zaten_verilmis_olan_izne_dokunulmaz_eski_tutarsizlik_yeni_kaydi_engellemez(qt_app):
+def test_zaten_verilmis_olan_izne_dokunulmaz_eski_tutarsizlik_plani_olusturmaz(qt_app):
     matris = {**MATRIS3, "rol_izin_map": {"1": [1, 2], "2": [1, 3], "6": [1, 2, 3]}}      # Psikolog'da rol atama zaten var
     d = dialog3(2, matris)
     assert d.rol_checkboxlar[1].isChecked()
-    assert d.onkosul_engeli() is None
+    assert d.tamamlama_plani() == {}
 
 
-def test_onkosulu_olmayan_izinler_hicbir_zaman_engellenmez(qt_app):
-    d = dialog3(1)                                                                # Takvim: sekme açan izin
+def test_tek_basina_calisan_izinler_hicbir_sey_eklemez(qt_app):
+    d = dialog3(1)                                                                # sekme açan izin: yetki şişmesi olmaz
     isaretle(d, 1, 2)
-    assert d.onkosul_engeli() is None
+    assert d.tamamlama_plani() == {}
 
 
-def test_onkosul_izni_sistemde_tanimsizsa_engellenmez(qt_app):
+def test_tamamlanacak_izin_sistemde_tanimsizsa_eklenmez(qt_app):
     matris = {**MATRIS3, "izinler": [IZINLER[0], IZINLER[1]]}                      # KULLANICI_OLUSTUR listede yok
     d = dialog3(2, matris)
     isaretle(d, 1)
-    assert d.onkosul_engeli() is None
+    assert d.tamamlama_plani() == {}
 
 
-def test_bilinmeyen_izinde_onkosul_engeli_yoktur(qt_app):
-    assert dialog3(999).onkosul_engeli() is None
+def test_bilinmeyen_izinde_plan_bos(qt_app):
+    assert dialog3(999).tamamlama_plani() == {}
 
 
-def test_uyarida_gorunen_ad_matristeki_adla_yazilir(qt_app):
+def test_tamamlama_metninde_gorunen_ad_matristeki_adla_yazilir(qt_app):
     ozel = {**MATRIS3, "izinler": [IZINLER[0], IZINLER[1], {"izin_id": 3, "izin_adi": "KULLANICI_OLUSTUR", "gorunen_ad": "Yeni kullanıcı kaydı açma"}]}
     d = dialog3(2, ozel)
     isaretle(d, 1)
-    assert "'Yeni kullanıcı kaydı açma'" in d.onkosul_engeli()
+    assert "'Yeni kullanıcı kaydı açma'" in d.tamamlama_metni(d.tamamlama_plani())
 
 
-def test_kaydet_onkosul_eksikse_uyari_verir_ve_sunucuya_hicbir_sey_gondermez(qt_app):
+def _yanit(durum=200):
+    return MagicMock(status_code=durum)
+
+
+def test_kaydet_eksik_izin_varsa_sorar_hayir_denirse_hicbir_sey_gitmez(qt_app):
     d = dialog3(2)
     isaretle(d, 1)
-    with patch.object(QMessageBox, "warning") as uyari, patch.object(rid, "oturum_kontrollu_istek") as put:
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.No) as soru, patch.object(rid, "oturum_kontrollu_istek") as put:
         d.kaydet()
-    assert uyari.call_args.args[1] == "Önce bağlı izin gerekli" and "olması gerekiyor" in uyari.call_args.args[2]
+    assert soru.call_args.args[1] == "Bağlı izinler de verilsin mi?" and "Kullanıcı oluşturma" in soru.call_args.args[2]
     assert not put.called and d.result() == 0
 
 
-def test_kaydet_onkosul_tamsa_normal_kaydeder(qt_app):
+def test_kaydet_onaylanirsa_once_eksik_izin_sonra_asil_izin_gonderilir(qt_app):
+    d = dialog3(2)
+    isaretle(d, 1)
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), patch.object(QMessageBox, "information"), \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
+        d.kaydet()
+    assert put.call_count == 2
+    ilk, ikinci = put.call_args_list
+    assert ilk.args[1].endswith("/api/izinler/3")                                  # Kullanıcı oluşturma: mevcut Memur + Psikolog + Admin
+    assert sorted(ilk.kwargs["json"]["verilen_rol_idleri"]) == [1, 2, 6]
+    assert ikinci.args[1].endswith("/api/izinler/2") and sorted(ikinci.kwargs["json"]["verilen_rol_idleri"]) == [1, 6]
+
+
+def test_kaydet_eksik_izin_eklenemezse_asil_izin_kaydedilmez(qt_app):
+    d = dialog3(2)
+    isaretle(d, 1)
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), patch.object(QMessageBox, "warning") as uyari, \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit(500)) as put:
+        d.kaydet()
+    assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Eklenemedi" and d.result() == 0
+
+
+def test_kaydet_eksik_yoksa_soru_cikmaz_normal_kaydeder(qt_app):
     d = dialog3(2)
     isaretle(d, 2)
-    yanit = MagicMock(status_code=200)
-    with patch.object(QMessageBox, "warning") as uyari, patch.object(QMessageBox, "information"), patch.object(rid, "oturum_kontrollu_istek", return_value=yanit) as put:
+    with patch.object(QMessageBox, "question") as soru, patch.object(QMessageBox, "information"), \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
         d.kaydet()
-    assert not uyari.called and put.call_count == 1
-    gonderilen = put.call_args.kwargs["json"]["verilen_rol_idleri"]
-    assert sorted(gonderilen) == [2, 6]                                            # Memur + korunan Admin
+    assert not soru.called and put.call_count == 1
+    assert sorted(put.call_args.kwargs["json"]["verilen_rol_idleri"]) == [2, 6]    # Memur + korunan Admin
 
 
-def test_izin_kaldirmak_ya_da_degistirmeden_kaydetmek_engellenmez(qt_app):
+def test_izin_kaldirmak_ya_da_degistirmeden_kaydetmek_plan_olusturmaz(qt_app):
     d = dialog3(2)
     isaretle(d)                                                                    # hiçbir role verilmiyor
-    assert d.onkosul_engeli() is None
+    assert d.tamamlama_plani() == {}
 
 
 # ================================================================ ön koşul izni kaldırılırken uyarı

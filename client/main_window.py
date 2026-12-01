@@ -394,7 +394,7 @@ MENU = [
 
     ]),
     ("YÖNETİM & DENETİM", [
-        dict(ikon="🏢", ad="Oda Yönetimi", izin="Oda yönetimi",
+        dict(ikon="🏢", ad="Oda Yönetimi", izin="Oda yönetimi", ek_izin=("Oda kullanım durumunu görüntüleme",),   # oda tablosu bu izinle yüklenir
              aciklama="Sistemdeki fiziksel odaların tanımlanması ve düzenlenmesi",
              aksiyon=[("＋  Yeni Oda Ekle", "Oda yönetimi"),
                       ("✎  Odayı Düzenle", "Oda yönetimi"),

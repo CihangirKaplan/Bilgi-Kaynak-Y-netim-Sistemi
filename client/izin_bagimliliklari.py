@@ -208,3 +208,65 @@ def onkosullari_getir():
     """Uygulamanın gerçek menüsünden üretilmiş ön koşul tablosu."""
     import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
     return onkosullar(main_window.MENU, main_window.IZIN_KODLARI)
+
+
+# ---------------------------------------------------------------- otomatik tamamlama (İzin Düzenle ve rol denetimi)
+def tamamlama_tablosu(menu, izin_kodlari):
+    """Bir izin verilirken rolde ayrıca bulunması gereken izinler: {kod: {"onkosul": seçenekler, "ek": {kodlar}, "es": {kodlar}}}.
+
+    onkosul: izni çalıştıran sayfanın izinleri (seçeneklerden biri yeter; yoksa ilki eklenir).
+    ek:      düğmenin açtığı pencerenin yüklediği veriler için gereken izinler (aksiyon_ek_izin).
+    es:      birden çok izin isteyen sayfada karşılıklı gereken izinler (örn. Oda ekleme + Oda düzenleme).
+    En az yetki ilkesi: tek başına bir sayfayı açan görüntüleme izinleri (ör. Randevu takvimini görüntüleme) hiçbir şey eklemez; yalnızca
+    düğme izinleri ve birden çok izinle açılan sayfaların izinleri kendi gereklerini getirir (eklenenler salt-okunur liste izinleridir)."""
+    _, birlikte, tek_basina = _analiz(menu, izin_kodlari)
+    tablo = {}
+    for kod, secenekler in onkosullar(menu, izin_kodlari).items():
+        tablo.setdefault(kod, {"onkosul": [], "ek": set(), "es": set()})["onkosul"] = secenekler
+    for kod, sayfalar in aksiyon_ek_notlari(menu, izin_kodlari).items():
+        satir = tablo.setdefault(kod, {"onkosul": [], "ek": set(), "es": set()})
+        for _, gerekli in sayfalar:
+            satir["ek"].update(gerekli)
+    for kod, sayfalar in birlikte.items():
+        if kod in tek_basina:
+            continue
+        satir = tablo.setdefault(kod, {"onkosul": [], "ek": set(), "es": set()})
+        for _, digerleri in sayfalar:
+            satir["es"].update(digerleri)
+    return tablo
+
+
+def eksik_izinler(izin_kodu, rolun_izin_kodlari, tablo, tanimli=None):
+    """Bu izin rolde işe yarasın diye rolde olmayıp eklenmesi gereken izin kodları (zincirleme; boşsa sorun yok).
+
+    tanimli: sistemde tanımlı izin kodları; verilirse yalnızca onlar önerilir (tanımsız izin eklenemez)."""
+    sahip = set(rolun_izin_kodlari) | {izin_kodu}
+    eklenecek, kuyruk = set(), [izin_kodu]
+    while kuyruk:
+        kod = kuyruk.pop()
+        satir = tablo.get(kod)
+        if not satir:
+            continue
+        gerekli = set(satir["ek"]) | set(satir["es"])
+        secenekler = satir["onkosul"]
+        if secenekler and not any(set(kodlar) <= (sahip | eklenecek) for _, kodlar in secenekler):
+            gerekli |= set(secenekler[0][1])
+        for k in gerekli - sahip - eklenecek:
+            if tanimli is None or k in tanimli:
+                eklenecek.add(k)
+                kuyruk.append(k)
+    return eklenecek
+
+
+def tamamlama_tablosunu_getir():
+    """Uygulamanın gerçek menüsünden üretilmiş tamamlama tablosu."""
+    import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
+    return tamamlama_tablosu(main_window.MENU, main_window.IZIN_KODLARI)
+
+
+def rol_eksikleri(rolun_izin_kodlari, tablo, tanimli=None):
+    """Rolün sahip olduğu izinlerin işe yaraması için rolde eksik olan izin kodları (rol denetimi)."""
+    eksik = set()
+    for kod in rolun_izin_kodlari:
+        eksik |= eksik_izinler(kod, rolun_izin_kodlari, tablo, tanimli)
+    return eksik
