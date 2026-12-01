@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication
 import client.danisanlar_ekrani as danisan_modul
 import client.izin_bagimliliklari as ib
 import client.main_window as mw
-from client.main_window import IZIN_KODLARI, MENU, ROLLER, izin_var, sayfa_izni_var
+from client.main_window import IZIN_KODLARI, MENU, ROLLER, aksiyon_ek_izinleri, izin_var, sayfa_izni_var
 
 OGELER = {o["ad"]: o for _, og in MENU for o in og}
 CIHAZ_SAYFALARI = ["Cihaz Envanteri", "Cihaz Rezervasyonu", "Bakım Kayıtları", "Bakım Planları", "Kalibrasyon", "Arıza Kayıtları", "Cihaz Raporları"]
@@ -128,3 +128,24 @@ def test_danisanlar_sayfasi_403te_eksik_izni_adiyla_soyler(tkys_qapplication):
     assert metin.count("'Randevu takvimini görüntüleme'") == 1                        # aynı izin birden çok listede eksik olsa da tek satır
     assert "Sistem yöneticinize bildirin" in metin
     ekran.close()
+
+
+def test_randevu_formlari_oda_izni_ister_iptal_istemez():
+    """Yeni Randevu ve Düzenle pencereleri oda listesini yükler (Oda kullanım durumunu görüntüleme); İptal düğmesi pencere açmaz."""
+    oge = OGELER["Randevu Yönetimi"]
+    ek = ("Oda kullanım durumunu görüntüleme",)
+    assert aksiyon_ek_izinleri(oge, "＋  Yeni Randevu") == ek and aksiyon_ek_izinleri(oge, "✎  Randevu Düzenle") == ek
+    assert aksiyon_ek_izinleri(oge, "✕  Randevu İptal Et") == ()
+    notlar = ib.bagimlilik_notlari(MENU, IZIN_KODLARI)
+    assert "Oda kullanım durumunu görüntüleme" in notlar["RANDEVU_OLUSTUR"] and "Oda kullanım durumunu görüntüleme" in notlar["RANDEVU_DUZENLE"]
+    assert "Oda kullanım" not in notlar["RANDEVU_IPTAL"]
+
+
+def test_randevu_form_dugmeleri_oda_izni_olmadan_gizlenir(dinamik_rol):
+    oge = OGELER["Randevu Yönetimi"]
+    rol = dinamik_rol("TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "RANDEVU_IPTAL")
+    gorunen = [a[0] for a in oge["aksiyon"] if izin_var(rol, a[1]) and all(izin_var(rol, e) for e in aksiyon_ek_izinleri(oge, a[0]))]
+    assert gorunen == ["✕  Randevu İptal Et"]
+    rol = dinamik_rol("TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE")
+    gorunen = [a[0] for a in oge["aksiyon"] if izin_var(rol, a[1]) and all(izin_var(rol, e) for e in aksiyon_ek_izinleri(oge, a[0]))]
+    assert gorunen == ["＋  Yeni Randevu"]

@@ -283,6 +283,13 @@ ODA_SIL_ETIKETI = "🗑  Odayı Sil"
 CIHAZ_LISTESI_IZNI = ("Cihaz uygunluğunu görüntüleme",)       # GET /api/cihazlar bu izni ister
 
 
+def aksiyon_ek_izinleri(oge, etiket):
+    """Bu düğmenin açtığı pencerenin yüklediği ek veriler için gereken izinler (`aksiyon_ek_izin_icin` yoksa sayfanın tüm düğmeleri için)."""
+    ek = oge.get("aksiyon_ek_izin", ())
+    kapsam = oge.get("aksiyon_ek_izin_icin")
+    return ek if kapsam is None or etiket in kapsam else ()
+
+
 def sayfa_izni_var(rol, oge):
     """Menü öğesi (sayfa) bu rol için görünür mü: kapı izni ve varsa ek izinlerin hepsi."""
     if oge["izin"] is not None and not izin_var(rol, oge["izin"]):
@@ -300,6 +307,8 @@ MENU = [
     ]),
     ("KLİNİK OPERASYON", [
         dict(ikon="📅", ad="Randevu Yönetimi", izin="Randevu takvimini görüntüleme",
+             aksiyon_ek_izin=("Oda kullanım durumunu görüntüleme",),            # randevu formları oda listesini de yükler
+             aksiyon_ek_izin_icin=("＋  Yeni Randevu", "✎  Randevu Düzenle"),   # iptal düğmesi form açmaz, ek izin istemez
              aciklama="Randevuları listeleme, düzenleme ve iptal etme",
              aksiyon=[("＋  Yeni Randevu", "Randevu oluşturma"),
                       ("✎  Randevu Düzenle", "Randevu düzenleme"),
@@ -2594,7 +2603,7 @@ QLabel {
 
         # Sayfa başlığı ve açıklaması üst çubukta (TKYS › Sayfa adı) gösterilir; sayfada ayrıca büyük başlık kartı yoktur.
         yetkili = [a for a in oge["aksiyon"] if izin_var(rol, a[1])
-                   and all(izin_var(rol, ek) for ek in oge.get("aksiyon_ek_izin", ()))]   # formu cihaz listesi ister; izin yoksa düğme gizli
+                   and all(izin_var(rol, ek) for ek in aksiyon_ek_izinleri(oge, a[0]))]   # formu ek liste ister; izin yoksa düğme gizli
 
 
         # 2. Yetki Butonlarının Eklenmesi ve Routing Bağlantıları

@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Randevu Yönetimi'nde Yeni Randevu ve Randevu Düzenle düğmeleri, oda listesi izni (Oda kullanım durumunu görüntüleme) olmayan özel rollerde gizlenir; Rol & İzin Yönetimi notu bu bağı yazar (pencerede "yetki yok, bilgiler yüklenemedi" uyarısı çıkmaz).
 - Özel rollerde sayfa açılırken yüklenen verilerin izinleri (ör. Danışanlar için takvim ve oda listesi, Cihaz Envanteri için cihaz listesi; cihaz kayıt sayfalarında yeni kayıt düğmesi için cihaz listesi) sayfanın veya düğmenin görünürlüğüne ve Rol & İzin Yönetimi notlarına bağlandı; eksikse sayfa yarım çalışmak yerine menüde görünmez.
 - Kullanıcı adı ve parolayla giriş; parolalar bcrypt ile saklanır. Kullanıcı adı büyük/küçük harf ve Türkçe harf duyarsız (`Yardımcı` = `yardimci`); 12 Türkçe harf kullanılabilir, taklit harfler (Kiril, Yunan) reddedilir.
 - JWT tabanlı oturum (varsayılan 45 dakika); süresi dolan ya da geçersiz oturumda istemci giriş ekranına döner.

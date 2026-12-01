@@ -75,11 +75,11 @@ def aksiyon_ek_notlari(menu, izin_kodlari):
     sonuc = {}
     for _, ogeler in menu:
         for oge in ogeler:
-            ek = tuple(kod for ad in oge.get("aksiyon_ek_izin", ()) for kod in izin_kodlari.get(ad, ()))
-            if not ek:
-                continue
-            for _, aksiyon_izni in oge.get("aksiyon", []):
-                for kod in izin_kodlari.get(aksiyon_izni, ()):
+            for etiket, aksiyon_izni in oge.get("aksiyon", []):
+                kapsam = oge.get("aksiyon_ek_izin_icin")
+                ek = tuple(kod for ad in oge.get("aksiyon_ek_izin", ()) for kod in izin_kodlari.get(ad, ())) \
+                    if kapsam is None or etiket in kapsam else ()
+                for kod in izin_kodlari.get(aksiyon_izni, ()) if ek else ():
                     gerekli = tuple(k for k in ek if k != kod)
                     if gerekli:
                         sonuc.setdefault(kod, []).append((oge["ad"], gerekli))
