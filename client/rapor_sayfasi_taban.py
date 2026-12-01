@@ -8,6 +8,7 @@ Alt sınıf şunları tanımlar: RAPOR_YOLU, KARTLAR, TABLO_DIZILIMI ve gerekirs
 from datetime import datetime
 
 import requests
+from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.tablo_tasarimi import cihaz_hucresi_uygula
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
@@ -188,6 +189,8 @@ class RaporSayfasiTaban(QWidget):
         self.excel_btn = disa_aktar_dugmesi_olustur(pasif=True, min_genislik=150)
         satir.addWidget(self.excel_btn)
         ana.addLayout(satir)
+        if self.DONEM_VAR:                                                    # Dönem kutusu olmayan rapor sayfalarında açıklama yok
+            ipucunu_satirin_ustune_koy(ana, satir, self.donem)                # açıklama: satırın üstünde
 
         if self.KARTLAR:
             kartlar = QHBoxLayout()

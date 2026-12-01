@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem, QHeaderView,
 )
 
+from client.akis_duzeni import AkisDuzeni
 from client.donem_ipucu import donem_ipucu_etiketi
 from client.tablo_tasarimi import cihaz_hucresi_uygula
 from client.sayfa_tema import TABLO_STILI, golge, kart_olustur, liste_sayfasi_stili
@@ -35,6 +36,8 @@ DONEM_KURALI_METNI = (
     "•  Bugün ve Bu Hafta: geçen haftanın aynı günleri\n"
     "•  Diğer tarih aralıkları: hemen önceki, aynı uzunluktaki aralık"
 )
+
+DAR_ACILIR_KUTU_STILI = "QComboBox { min-width: 40px; }"        # genel QComboBox kuralındaki min-width: 170px yerine içeriğe göre genişlik
 
 RAPOR_TURLERI = (
     "Genel Bakış", "Randevular", "Cihazlar",
@@ -582,22 +585,17 @@ class YonetimRaporlariEkrani(QWidget):
 
 
     def filtreleri_olustur(self, panel_lay):
-        # Süzgeçler tek beyaz kartta: üstte dönem/rapor seçimi, altta dönemin gerçek tarihleri, "Tarih Aralığı"nda tarih seçiciler.
+        # Süzgeçler tek beyaz kartta: üstte açıklama yazısı, altında dönem/tarih/rapor seçimi (sığmayan öğe alt satıra iner) ve sağda düğmeler,
+        # en altta dönemin gerçek tarihleri.
         filtre_karti = kart_olustur()
         filtre_duzen = QVBoxLayout(filtre_karti)
         filtre_duzen.setContentsMargins(16, 12, 16, 12)
-        filtre_duzen.setSpacing(10)
-        filtre = QHBoxLayout()
-        filtre.setSpacing(10)
-        filtre_duzen.addLayout(filtre)
+        filtre_duzen.setSpacing(8)
 
         def kucuk_etiket(yazi):
             lbl = QLabel(yazi)
             lbl.setObjectName("etiket")
             return lbl
-
-        self.donem_etiketi = kucuk_etiket("Dönem")
-        filtre.addWidget(self.donem_etiketi)
 
         self.donem = QComboBox()
         self.donem.addItems([
@@ -605,43 +603,36 @@ class YonetimRaporlariEkrani(QWidget):
             "Geçen Ay", "Tarih Aralığı"
         ])
         self.donem.setCurrentText("Bu Ay")
-        self.donem.setMinimumWidth(140)
-        filtre.addWidget(self.donem)
-        filtre.addWidget(donem_ipucu_etiketi(self.donem))
+        self.donem.setStyleSheet(DAR_ACILIR_KUTU_STILI)                 # genel stilin 170 px alt sınırı kaldırılır: satır tek sıraya sığsın
+        self.donem.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.donem.setMinimumContentsLength(10)
+        filtre_duzen.addWidget(donem_ipucu_etiketi(self.donem))      # açıklama: satırın üstünde (ortada değil)
 
-        filtre.addWidget(kucuk_etiket("Rapor"))
+        filtre = QHBoxLayout()
+        filtre.setSpacing(8)
+        sol = QWidget()                                              # sol grup: Dönem, tarih kutuları, Rapor; sığmazsa alt satıra iner
+        akis = AkisDuzeni(sol, yatay_bosluk=8, dikey_bosluk=8)
+        filtre.addWidget(sol, 1, Qt.AlignTop)
+        filtre_duzen.addLayout(filtre)
 
-        self.rapor_turu = QComboBox()
-        self.rapor_turu.addItems(RAPOR_TURLERI)
-        self.rapor_turu.setMinimumWidth(180)
-        filtre.addWidget(self.rapor_turu)
+        def grup(*parcalar):
+            """Etiket ile kutusu tek öğe olur: satır dolunca birlikte alt satıra iner, birbirinden kopmaz."""
+            kap = QWidget()
+            satir = QHBoxLayout(kap)
+            satir.setContentsMargins(0, 0, 0, 0)
+            satir.setSpacing(6)
+            for parca in parcalar:
+                satir.addWidget(parca)
+            return kap
 
-        filtre.addStretch(1)
+        self.donem_etiketi = kucuk_etiket("Dönem")
+        akis.addWidget(grup(self.donem_etiketi, self.donem))
 
-        self.donem_bilgi_btn = QPushButton("ⓘ  Dönemler Hakkında")
-        self.donem_bilgi_btn.setObjectName("hayalet")
-        self.donem_bilgi_btn.setToolTip(
-            "Seçilen ve önceki dönemin ne anlama geldiğini gösterir."
-        )
-        filtre.addWidget(self.donem_bilgi_btn)
-        self.donem_bilgi_btn.clicked.connect(
-            self.donem_bilgisi_goster
-        )
-
-        self.yenile_btn = QPushButton("⟳  Yenile")
-        self.yenile_btn.setObjectName("hayalet")
-        filtre.addWidget(self.yenile_btn)
-
-        self.pdf_btn = QPushButton("PDF Kaydet")
-        self.pdf_btn.setObjectName("YonetimPdf")
-        filtre.addWidget(self.pdf_btn)
-        self.pdf_btn.hide()  # PDF özelliği şimdilik gizli
-
-        # Başlangıç/bitiş yalnızca "Tarih Aralığı" seçilince görünür (hazır dönemlerde tarihler alttaki satırda yazılıdır).
+        # Başlangıç/bitiş yalnızca "Tarih Aralığı" seçilince görünür; Dönem'in hemen yanında, sığmazsa alt satırda açılır.
         self.tarih_alani = QWidget()
         tarih_satiri = QHBoxLayout(self.tarih_alani)
         tarih_satiri.setContentsMargins(0, 0, 0, 0)
-        tarih_satiri.setSpacing(10)
+        tarih_satiri.setSpacing(6)
 
         self.baslangic = QDateEdit()
         self.bitis = QDateEdit()
@@ -650,23 +641,47 @@ class YonetimRaporlariEkrani(QWidget):
             alan.setCalendarPopup(True)
             alan.setDisplayFormat("dd.MM.yyyy")
             alan.setDate(QDate.currentDate())
-            alan.setMinimumWidth(160)
             alan.setEnabled(False)
 
         self.baslangic_etiketi = kucuk_etiket("Başlangıç")
         tarih_satiri.addWidget(self.baslangic_etiketi)
         tarih_satiri.addWidget(self.baslangic)
-        tarih_satiri.addSpacing(8)
+        tarih_satiri.addSpacing(4)
         self.bitis_etiketi = kucuk_etiket("Bitiş")
         tarih_satiri.addWidget(self.bitis_etiketi)
         tarih_satiri.addWidget(self.bitis)
-        tarih_satiri.addStretch(1)
         self.tarih_alani.setVisible(False)
+        akis.addWidget(self.tarih_alani)
+
+        self.rapor_turu = QComboBox()
+        self.rapor_turu.addItems(RAPOR_TURLERI)
+        self.rapor_turu.setStyleSheet(DAR_ACILIR_KUTU_STILI)
+        self.rapor_turu.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.rapor_turu.setMinimumContentsLength(12)                      # en uzun ad ("Bakım Gecikmeleri") biraz kısalabilir; açılan listede tam görünür
+        akis.addWidget(grup(kucuk_etiket("Rapor"), self.rapor_turu))
+
+        self.donem_bilgi_btn = QPushButton("ⓘ  Dönemler Hakkında")
+        self.donem_bilgi_btn.setObjectName("hayalet")
+        self.donem_bilgi_btn.setToolTip(
+            "Seçilen ve önceki dönemin ne anlama geldiğini gösterir."
+        )
+        filtre.addWidget(self.donem_bilgi_btn, 0, Qt.AlignTop)
+        self.donem_bilgi_btn.clicked.connect(
+            self.donem_bilgisi_goster
+        )
+
+        self.yenile_btn = QPushButton("⟳  Yenile")
+        self.yenile_btn.setObjectName("hayalet")
+        filtre.addWidget(self.yenile_btn, 0, Qt.AlignTop)
+
+        self.pdf_btn = QPushButton("PDF Kaydet")
+        self.pdf_btn.setObjectName("YonetimPdf")
+        filtre.addWidget(self.pdf_btn)
+        self.pdf_btn.hide()  # PDF özelliği şimdilik gizli
 
         self.donem_ozeti = QLabel("Karşılaştırılan dönemler, rapor yüklenince burada görünür.")
         self.donem_ozeti.setObjectName("donemOzeti")
         filtre_duzen.addWidget(self.donem_ozeti)
-        filtre_duzen.addWidget(self.tarih_alani)
 
         panel_lay.addWidget(filtre_karti)
 

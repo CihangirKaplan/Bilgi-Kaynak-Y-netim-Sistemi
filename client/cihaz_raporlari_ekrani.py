@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import requests
+from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.tablo_tasarimi import cihaz_hucresi_uygula, cihaz_ipucu
 from client.api_yoneticisi import (
@@ -193,6 +194,7 @@ class CihazRaporlariEkrani(QWidget):
         filtre_satiri.addWidget(self.excel_btn)
 
         ust_duzen.addLayout(filtre_satiri)
+        ipucunu_satirin_ustune_koy(ust_duzen, filtre_satiri, self.donem)      # açıklama: satırın üstünde
 
         # Özet kartları
         kart_satiri = QHBoxLayout()

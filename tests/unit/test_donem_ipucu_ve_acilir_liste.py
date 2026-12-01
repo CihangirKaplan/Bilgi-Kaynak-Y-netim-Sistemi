@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QStyle, QWidget, 
 
 import client.danisma_masasi_raporlari as modul
 from client import donem_ipucu, login_ekrani, main_window
-from client.donem_ipucu import IPUCU_METNI, donem_ipucu_etiketi
+from client.donem_ipucu import ARALIK_IPUCU_METNI, IPUCU_METNI, donem_ipucu_etiketi
 from client.sayfa_tema import ACILIR_OK_STILI
 
 
@@ -16,7 +16,8 @@ def _donem_kutusu():
     return kutu
 
 
-def test_ipucu_etiketi_hazir_donemde_gorunur_tarih_araliginda_gizlenir(tkys_qapplication):
+def test_ipucu_etiketi_her_zaman_gorunur_metni_secime_gore_degisir(tkys_qapplication):
+    """Açıklama satırın üstünde durur ve hep görünür: hazır dönemde «Tarih Aralığı»nı seçmeyi, Tarih Aralığı'nda tarihleri seçmeyi söyler."""
     kutu = _donem_kutusu()
     ust = QWidget()
     yerlesim = QVBoxLayout(ust)
@@ -27,9 +28,9 @@ def test_ipucu_etiketi_hazir_donemde_gorunur_tarih_araliginda_gizlenir(tkys_qapp
     QApplication.processEvents()
     assert etiket.isVisible() and etiket.text() == IPUCU_METNI
     kutu.setCurrentText("Tarih Aralığı")
-    assert not etiket.isVisible()
+    assert etiket.isVisible() and etiket.text() == ARALIK_IPUCU_METNI
     kutu.setCurrentText("Bugün")
-    assert etiket.isVisible()
+    assert etiket.isVisible() and etiket.text() == IPUCU_METNI
     assert kutu.toolTip() == IPUCU_METNI
     ust.close()
 

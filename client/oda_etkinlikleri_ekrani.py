@@ -1,5 +1,6 @@
 """TKYS Oda Etkinlikleri yönetim ekranı."""
 
+from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.diyalog_tabani import KaydirmaliDiyalog
 import calendar
 from datetime import datetime, time as saat_tipi, timedelta
@@ -639,6 +640,7 @@ class OdaEtkinlikleriEkrani(QWidget):
         filtreler.addWidget(self.durum_filtre, 1)
         filtreler.addWidget(donem_etiketi)
         filtreler.addWidget(self.donem, 1)
+        ipucunu_satirin_ustune_koy(filtre_duzen, filtreler, self.donem)                # açıklama: satırın üstünde
 
         # Başlangıç/bitiş yalnızca "Tarih Aralığı" seçilince, kartın ikinci satırında görünür (üst satır sıkışmasın)
         self.tarih_alani = QWidget()
