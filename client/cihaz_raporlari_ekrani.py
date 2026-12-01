@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import requests
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.tablo_tasarimi import cihaz_hucresi_uygula, cihaz_ipucu
 from client.api_yoneticisi import (
     istek_hatasi_metni,
@@ -187,13 +188,7 @@ class CihazRaporlariEkrani(QWidget):
         yenile_btn.clicked.connect(self.yenile)
         filtre_satiri.addWidget(yenile_btn)
 
-        self.excel_btn = QPushButton("⬇ Dışa Aktar")
-        self.excel_btn.setEnabled(False)
-        self.excel_btn.setStyleSheet(
-            "QPushButton { background: #16803C; } "
-            "QPushButton:hover { background: #126A31; } "
-            "QPushButton:disabled { background: #AEB9CC; }"
-        )
+        self.excel_btn = disa_aktar_dugmesi_olustur(pasif=True)
         self.excel_btn.clicked.connect(self.excel_aktar)
         filtre_satiri.addWidget(self.excel_btn)
 

@@ -8,6 +8,7 @@ Alt sınıf şunları tanımlar: RAPOR_YOLU, KARTLAR, TABLO_DIZILIMI ve gerekirs
 from datetime import datetime
 
 import requests
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.tablo_tasarimi import cihaz_hucresi_uygula
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
 from client.api_yoneticisi import istek_hatasi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
@@ -184,12 +185,7 @@ class RaporSayfasiTaban(QWidget):
         if self.ROZET_ACIKLAMASI:                         # değişiklik yapılmayan sayfa: küçük bilgi rozeti (açıklama tıklayınca açılır)
             self.rozet = BilgiRozeti(ROZET_METNI, self.ROZET_ACIKLAMASI)
             satir.addWidget(self.rozet)
-        self.excel_btn = QPushButton("⬇ Dışa Aktar")
-        self.excel_btn.setMinimumWidth(150)
-        self.excel_btn.setEnabled(False)
-        self.excel_btn.setStyleSheet(
-            "QPushButton { background: #16803C; } QPushButton:hover { background: #126A31; } QPushButton:disabled { background: #AEB9CC; }"
-        )
+        self.excel_btn = disa_aktar_dugmesi_olustur(pasif=True, min_genislik=150)
         satir.addWidget(self.excel_btn)
         ana.addLayout(satir)
 

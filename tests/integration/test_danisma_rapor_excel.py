@@ -190,7 +190,7 @@ def ekran_ac(qt_app, veri=VERI, yanit_yok=False):
 def test_excel_dugmesi_rapor_gelince_acilir_gelmezse_kapali_kalir(qt_app):
     acik = ekran_ac(qt_app)
     kapali = ekran_ac(qt_app, yanit_yok=True)
-    assert acik.excel_btn.isEnabled() and acik.excel_btn.text() == "⬇ Dışa Aktar"
+    assert acik.excel_btn.isEnabled() and acik.excel_btn.text() == "Dışa Aktar"
     assert not kapali.excel_btn.isEnabled() and kapali._son_veri is None
 
 

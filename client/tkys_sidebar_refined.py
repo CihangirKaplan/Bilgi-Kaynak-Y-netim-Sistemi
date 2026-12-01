@@ -16,6 +16,7 @@ PATHS = {
     "home": '<path d="m3 10 9-7 9 7v11H3z"/><path d="M9 21v-8h6v8"/>',
     "dashboard": '<path d="M4.5 18a8.5 8.5 0 1 1 15 0"/><path d="M12 16l4-6"/><circle cx="12" cy="16" r="1.5"/><path d="M5 20h14"/>',
     "chart": '<path d="M4 21V12m6 9V5m6 16v-7M2 21h20"/>',
+    "download": '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>',
     "edit": '<path d="m4 20 4-1 12-12-3-3L5 16zM15 6l3 3"/>',
     "search": '<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/>',
     "pin": '<path d="M8 3h8l-2 6 4 4v2H6v-2l4-4zM12 15v7"/>',

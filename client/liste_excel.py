@@ -9,26 +9,14 @@ from datetime import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QMessageBox, QPushButton
 
+from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
 from client.rapor_excel_genel import excel_olustur
 
-EXCEL_DUGME_STILI = (
-    "QPushButton { background: #ECFDF3; color: #166534; border: 1px solid #BBF7D0; border-radius: 12px; "
-    "padding: 10px 18px; font-size: 13px; font-weight: 700; } "
-    "QPushButton:hover { background: #DCFCE7; } "
-    "QPushButton:disabled { background: #F1F5F9; color: #94A3B8; border-color: #E2E8F0; }"
-)
-
-
 def excel_dugmesi_olustur(tikla):
-    """Yenile düğmesinin yanına konan, yeşil 'Dışa Aktar' düğmesi (kaydetme penceresinden Excel ya da PDF seçilir)."""
-    dugme = QPushButton("⬇  Dışa Aktar")
-    dugme.setToolTip("Ekranda görünen kayıtları Excel (.xlsx) ya da PDF olarak kaydet")
-    dugme.setCursor(Qt.PointingHandCursor)
-    dugme.setStyleSheet(EXCEL_DUGME_STILI)
-    dugme.clicked.connect(lambda *_: tikla())
-    return dugme
+    """Yenile düğmesinin yanına konan 'Dışa Aktar' düğmesi (kaydetme penceresinden Excel ya da PDF seçilir); tüm sayfalarda ortak görünüm."""
+    return disa_aktar_dugmesi_olustur(tikla)
 
 
 def dosya_adi_olustur(onek, simdi=None):

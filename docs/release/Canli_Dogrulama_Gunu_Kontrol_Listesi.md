@@ -126,7 +126,7 @@ SMOKE-001 (`docs/test-reports/SMOKE-001_Canli_Ortam_Smoke_Test.md`) içinde boş
 **2.5 Raporlar ve dışa aktarma**
 
 - [ ] **Raporlar** (Randevu, Cihaz, Puan, Danışma Masası, Oda Kullanım ve diğerleri) dönem değiştirince doğru açılıyor; sayılar ekrandakiyle tutarlı.
-- [ ] **⬇ Dışa Aktar** (en az: **Randevu Raporları**, **Cihaz Envanteri** ve **Denetim Kayıtları** sayfalarında): önce *Excel mi PDF mi* soruluyor.
+- [ ] **Dışa Aktar** (en az: **Randevu Raporları**, **Cihaz Envanteri** ve **Denetim Kayıtları** sayfalarında): önce *Excel mi PDF mi* soruluyor.
   - [ ] **Excel** seçilince `.xlsx` kaydediliyor ve Excel'de açılıyor (Özet + tablo sayfaları).
   - [ ] **PDF** seçilince `.pdf` kaydediliyor: A4 yatay, Türkçe karakterler (ğ ü ş ı ö ç İ) doğru, tablo başlığı ve "Sayfa x / y" var, hiçbir sütun kelime ortasından bölünmüyor.
   - [ ] Yönetici → **Denetim Kayıtları**: liste aktarımları *Dışa Aktarım (Excel/PDF)* olarak görünüyor; PDF'te ayrıntıda "Biçim: PDF" yazıyor.
