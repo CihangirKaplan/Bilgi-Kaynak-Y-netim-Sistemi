@@ -40,6 +40,9 @@ QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 """
 
 ACILIR_OK_STILI = f"""
+/* Açılır liste her zaman kutunun ALTINDA açılır. Windows'ta varsayılan davranış, seçili öğeyi kutunun üstüne oturtup listeyi kısaltıyor ve
+   yukarı/aşağı kaydırma okları gösteriyordu (kısa ekranlarda öğeler kesiliyordu). */
+QComboBox {{ combobox-popup: 0; }}
 QComboBox::down-arrow {{ image: url("{_simge_yolu('tkys_ok_asagi.svg')}"); width: 14px; height: 14px; }}
 QComboBox::down-arrow:disabled {{ image: url("{_simge_yolu('tkys_ok_asagi_pasif.svg')}"); }}
 QDateTimeEdit[calendarPopup="true"]::down-arrow {{ image: url("{_simge_yolu('tkys_ok_asagi.svg')}"); width: 14px; height: 14px; }}

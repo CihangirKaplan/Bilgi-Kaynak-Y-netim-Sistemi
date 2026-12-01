@@ -5,7 +5,6 @@ from client.api_yoneticisi import istek_hatasi_metni, oturum_kontrollu_istek, ot
 from PySide6.QtCore import Qt, QDate, QRectF
 from PySide6.QtGui import QColor, QPainter, QFontMetrics
 from PySide6.QtWidgets import (
-    QScrollArea,
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QBoxLayout,
     QLabel, QPushButton, QLineEdit, QComboBox,
     QCheckBox, QDateEdit, QTableWidget, QTableWidgetItem,
@@ -13,6 +12,7 @@ from PySide6.QtWidgets import (
     QMenu, QWidgetAction, QApplication, QMessageBox,
     QStyledItemDelegate, QGraphicsDropShadowEffect, QStyle, QSizePolicy
 )
+from client.kisa_ekran import KOMPAKT_ESIK, kaydirmali_icerik, ozet_kartlarini_kompakt
 from client.bilgi_rozeti import BilgiRozeti, ROZET_METNI
 from client.liste_excel import aktarimi_denetime_yaz
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
@@ -329,17 +329,7 @@ class AuditKayitlariEkrani(QWidget):
         # Sayfa tek parça: yalnızca tablo kendi içinde kayar (önceden sayfa da ayrıca kayıyordu, iki kaydırma iç içe geçiyordu).
         # Ekran kısaysa (ör. 768 piksellik sunucu monitörü) bölümler üst üste binmesin: içerik, sığmadığında kayan bir alana konur.
         # Ekran yeterliyse kaydırma çubuğu çıkmaz ve sayfa eskisi gibi tam boy durur.
-        dis = QVBoxLayout(self)
-        dis.setContentsMargins(0, 0, 0, 0)
-        self._kaydirma = QScrollArea()
-        self._kaydirma.setWidgetResizable(True)
-        self._kaydirma.setFrameShape(QFrame.NoFrame)
-        self._kaydirma.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self._kaydirma.setStyleSheet("QScrollArea { background: transparent; border: none; } QScrollArea > QWidget > QWidget { background: transparent; }")
-        icerik = QWidget()
-        icerik.setObjectName("auditIcerik")
-        self._kaydirma.setWidget(icerik)
-        dis.addWidget(self._kaydirma)
+        icerik, self._kaydirma = kaydirmali_icerik(self, "auditIcerik")
         self._icerik = icerik
         self._kompakt = None
 
@@ -746,21 +736,7 @@ class AuditKayitlariEkrani(QWidget):
             self.kayitlari_getir()
 
     # Bu yüksekliğin (piksel) altında sayfa kompakt düzene geçer: önceki 768 piksellik ekranlarda tablo yalnızca 3-4 satır gösteriyordu.
-    KOMPAKT_ESIK = 700
-
-    def _ozet_kartlarini_kompakt(self, kompakt):
-        """Kısa ekranda özet kartları kaybolmaz, ince tek satıra iner (etiket solda, değer yanında, küçük yazı)."""
-        for kart, (anahtar, renk) in zip(self._ozet_kartlari, self._ozet_renkleri.items()):
-            yatay = kart.layout()                                  # [renkli şerit] [etiket + değer]
-            yatay.setContentsMargins(*((12, 6, 14, 6) if kompakt else (16, 14, 18, 14)))
-            yatay.setSpacing(10 if kompakt else 14)
-            dikey = yatay.itemAt(1).layout()
-            dikey.setDirection(QBoxLayout.LeftToRight if kompakt else QBoxLayout.TopToBottom)
-            dikey.setSpacing(10 if kompakt else 2)
-            self.ozet_degerleri[anahtar].setStyleSheet(
-                f"QLabel#ozetDeger {{ color: {renk}; font-size: {20 if kompakt else 30}px; }}" if kompakt
-                else f"QLabel#ozetDeger {{ color: {renk}; }}"
-            )
+    KOMPAKT_ESIK = KOMPAKT_ESIK
 
     def _kompakt_uygula(self, kompakt):
         """Kısa ekranda üst bölümleri küçültüp tabloya yer açar; uzun ekranda eski görünüme döner."""
@@ -773,7 +749,7 @@ class AuditKayitlariEkrani(QWidget):
         self._filtre_duzen.setContentsMargins(*((12, 6, 12, 6) if kompakt else (16, 12, 16, 12)))
         self._filtre_duzen.setSpacing(6 if kompakt else 10)
         self._sayfa_alt.setVisible(not kompakt)
-        self._ozet_kartlarini_kompakt(kompakt)
+        ozet_kartlarini_kompakt(self._ozet_kartlari, self.ozet_degerleri, self._ozet_renkleri, kompakt)
         self.tablo.verticalHeader().setDefaultSectionSize(40 if kompakt else 52)
         self.tablo.setMinimumHeight(150 if kompakt else 260)
         for satir in range(self.tablo.rowCount()):

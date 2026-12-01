@@ -40,6 +40,7 @@ from client.ogrenci_dialog import OgrenciEkleDialog
 from client.tablo_siralama import siralama_durumunu_al, siralamayi_geri_yukle, siralanabilir_yap
 from client.tablo_tasarimi import bos_mesaj_olustur
 from client.bildirim_toast import basari_bildirimi
+from client.kisa_ekran import KOMPAKT_ESIK, kaydirmali_icerik, ozet_kartlarini_kompakt
 from client.sayfa_tema import (
     DurumRozetiDelegate, TABLO_STILI, dialog_stili, kart_olustur, liste_sayfasi_stili, ozet_karti_olustur,
 )
@@ -369,7 +370,11 @@ class OgrenciYonetimEkrani(QWidget):
         self.setObjectName("ogrenciYonetimi")
         self.setStyleSheet(liste_sayfasi_stili() + UYARI_DUGMESI_STILI)
 
-        ana = QVBoxLayout(self)
+        # Ekran kısaysa bölümler üst üste binmesin: içerik, sığmadığında kayan bir alana konur (yeterli ekranda kaydırma çubuğu çıkmaz).
+        icerik, self._kaydirma = kaydirmali_icerik(self, "ogrenciIcerik")
+        self._kompakt = None
+        ana = QVBoxLayout(icerik)
+        self._ana_duzen = ana
         ana.setContentsMargins(24, 20, 24, 18)
         ana.setSpacing(16)
 
@@ -382,8 +387,11 @@ class OgrenciYonetimEkrani(QWidget):
         sayfa_baslik.setObjectName("baslik")
         sayfa_alt = QLabel("Öğrenci bilgileri, faaliyet puanları ve kayıt süreleri.")
         sayfa_alt.setObjectName("altBaslik")
+        self._sayfa_alt = sayfa_alt
+        basliklar.addStretch(1)
         basliklar.addWidget(sayfa_baslik)
         basliklar.addWidget(sayfa_alt)
+        basliklar.addStretch(1)
         ust.addLayout(basliklar, 1)
 
         self.ekle_btn = buton_olustur("＋  Öğrenci Ekle", self.yeni_ogrenci_ekle, "birincil")
@@ -396,6 +404,7 @@ class OgrenciYonetimEkrani(QWidget):
         filtreler = QHBoxLayout(filtre_karti)
         filtreler.setContentsMargins(16, 12, 16, 12)
         filtreler.setSpacing(10)
+        self._filtre_duzen = filtreler
 
         self.arama = QLineEdit()
         self.arama.setPlaceholderText("Ad, numara veya telefon ara...")
@@ -443,6 +452,8 @@ class OgrenciYonetimEkrani(QWidget):
             kartlar.addWidget(kart, 0, sira)
             kartlar.setColumnStretch(sira, 1)
             self.degerler[anahtar] = deger
+        self._ozet_kartlari = [kartlar.itemAt(i).widget() for i in range(kartlar.count())]
+        self._ozet_renkleri = {anahtar: renk for anahtar, _ad, renk in bilgiler}
         ana.addLayout(kartlar)
 
         # Tablo kartı
@@ -510,6 +521,30 @@ class OgrenciYonetimEkrani(QWidget):
         self.ozet.setObjectName("altBilgi")
         yer.addWidget(self.ozet)
         ana.addWidget(kart, 1)
+
+    def _kompakt_uygula(self, kompakt):
+        """Kısa ekranda üst bölümleri küçültüp listeye yer açar; uzun ekranda eski görünüme döner."""
+        if kompakt == self._kompakt:
+            return
+        self._kompakt = kompakt
+        self._ana_duzen.setContentsMargins(*((16, 10, 16, 8) if kompakt else (24, 20, 24, 18)))
+        self._ana_duzen.setSpacing(8 if kompakt else 16)
+        self._filtre_duzen.setContentsMargins(*((12, 6, 12, 6) if kompakt else (16, 12, 16, 12)))
+        self._filtre_duzen.setSpacing(6 if kompakt else 10)
+        self._sayfa_alt.setVisible(not kompakt)
+        ozet_kartlarini_kompakt(self._ozet_kartlari, self.degerler, self._ozet_renkleri, kompakt)
+        self.tablo.verticalHeader().setDefaultSectionSize(40 if kompakt else 52)
+        self.tablo.setMinimumHeight(150 if kompakt else 0)
+        for satir in range(self.tablo.rowCount()):
+            self.tablo.setRowHeight(satir, 40 if kompakt else 52)
+
+    def resizeEvent(self, olay):
+        super().resizeEvent(olay)
+        self._kompakt_uygula(self.height() < KOMPAKT_ESIK)
+
+    def showEvent(self, olay):
+        super().showEvent(olay)
+        self._kompakt_uygula(self.height() < KOMPAKT_ESIK)
 
     def satir_cift_tiklandi(self, *_):
         """Satıra çift tıklayınca detay açılır. (Lambda ile bağlanmaz: sayfayı tutan lambda çöp toplayıcının göremediği bir
