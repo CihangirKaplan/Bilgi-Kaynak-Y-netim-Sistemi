@@ -27,6 +27,15 @@ def _liste(adlar):
     return adlar[0] if len(adlar) == 1 else ", ".join(adlar[:-1]) + " ve " + adlar[-1]
 
 
+def sayfa_kodlari(oge, izin_kodlari):
+    """Sayfanın görünmesi için gereken tüm izin kodları: kapı izni + menü öğesindeki `ek_izin`ler. Kapı izni yoksa None."""
+    kapi = izin_kodlari.get(oge.get("izin"))
+    if not kapi:
+        return None
+    ek = tuple(kod for ad in oge.get("ek_izin", ()) for kod in izin_kodlari.get(ad, ()))
+    return tuple(dict.fromkeys(tuple(kapi) + ek))
+
+
 def _analiz(menu, izin_kodlari):
     """Menüyü tarar: hangi izin hangi sayfanın düğmesini açıyor, hangi sayfa birden çok izin istiyor.
 
@@ -41,22 +50,40 @@ def _analiz(menu, izin_kodlari):
 
     for _, ogeler in menu:
         for oge in ogeler:
-            sayfa_izni = oge.get("izin")
-            sayfa_kodlari = izin_kodlari.get(sayfa_izni)
-            if not sayfa_kodlari:
+            kodlar = sayfa_kodlari(oge, izin_kodlari)
+            if not kodlar:
                 continue                                  # izinsiz (ana panel) ya da birleşik izinli sayfa
-            if len(sayfa_kodlari) == 1:
-                tek_basina_acanlar.add(sayfa_kodlari[0])
+            if len(kodlar) == 1:
+                tek_basina_acanlar.add(kodlar[0])
             else:
-                for kod in sayfa_kodlari:
-                    digerleri = tuple(k for k in sayfa_kodlari if k != kod)
+                for kod in kodlar:
+                    digerleri = tuple(k for k in kodlar if k != kod)
                     birlikte_gerekenler.setdefault(kod, []).append((oge["ad"], digerleri))
 
             for _, aksiyon_izni in oge.get("aksiyon", []):
                 for kod in izin_kodlari.get(aksiyon_izni, ()):
-                    if kod not in sayfa_kodlari:
-                        sayfa_gerektirenler.setdefault(kod, []).append((oge["ad"], tuple(sayfa_kodlari)))
+                    if kod not in kodlar:
+                        sayfa_gerektirenler.setdefault(kod, []).append((oge["ad"], tuple(kodlar)))
     return sayfa_gerektirenler, birlikte_gerekenler, tek_basina_acanlar
+
+
+def aksiyon_ek_notlari(menu, izin_kodlari):
+    """Sayfanın düğmeleri başka izinlerle çalışıyorsa: {düğme izni kodu: [(sayfa adı, (ek izin kodları))]}.
+
+    Düğmenin açtığı pencere (ör. 'Yeni Bakım Kaydı') ek bir veriyi yükler ve o veri için ayrı izin ister. Sayfayı görünmez yapmaz;
+    yalnızca not olarak gösterilir (ön koşul sayılmaz, hiçbir rol bu yüzden kilitlenmez)."""
+    sonuc = {}
+    for _, ogeler in menu:
+        for oge in ogeler:
+            ek = tuple(kod for ad in oge.get("aksiyon_ek_izin", ()) for kod in izin_kodlari.get(ad, ()))
+            if not ek:
+                continue
+            for _, aksiyon_izni in oge.get("aksiyon", []):
+                for kod in izin_kodlari.get(aksiyon_izni, ()):
+                    gerekli = tuple(k for k in ek if k != kod)
+                    if gerekli:
+                        sonuc.setdefault(kod, []).append((oge["ad"], gerekli))
+    return sonuc
 
 
 def bagimlilik_notlari(menu, izin_kodlari, etiketler=None):
@@ -69,24 +96,43 @@ def bagimlilik_notlari(menu, izin_kodlari, etiketler=None):
     adlar = {**_kod_adlari(izin_kodlari), **(etiketler or {})}
     sayfa_gerektirenler, birlikte_gerekenler, tek_basina_acanlar = _analiz(menu, izin_kodlari)
 
-    notlar = {}
+    parcalar = {}                                         # izin kodu -> not cümleleri
     for kod, sayfalar in sayfa_gerektirenler.items():
         if kod in tek_basina_acanlar:
             continue                                      # bu izin zaten başka bir sayfayı tek başına açıyor
         benzersiz = list(dict.fromkeys(sayfalar))
         sayfa_adlari = _liste([sayfa for sayfa, _ in benzersiz])
         gerekenler = _liste(list(dict.fromkeys(" ve ".join(adlar.get(k, k) for k in kodlar) for _, kodlar in benzersiz)))
-        notlar[kod] = (
+        parcalar.setdefault(kod, []).append(
             f"Bu izin tek başına yeni bir sekme açmaz; {sayfa_adlari} sayfasının içindeki düğmeleri açar. "
             f"Kişinin o sayfayı görebilmesi için {gerekenler} izni de verilmelidir."
         )
     for kod, sayfalar in birlikte_gerekenler.items():
+        if kod in tek_basina_acanlar:
+            # Bu izin başka bir sayfayı tek başına açıyor, ama bazı sayfalar için diğer izinlerle BİRLİKTE de gerekiyor.
+            if len(sayfalar) == 1:
+                sayfa, digerleri = sayfalar[0]
+                parcalar.setdefault(kod, []).append(
+                    f"Ayrıca '{sayfa}' sayfasının görünmesi için bu izin, {_liste([adlar.get(k, k) for k in digerleri])} izni ile birlikte verilmelidir."
+                )
+            else:
+                parcalar.setdefault(kod, []).append(
+                    f"Ayrıca {_liste([sayfa for sayfa, _ in sayfalar])} sayfalarının görünmesi için bu izin, o sayfaların kendi izniyle birlikte verilmelidir."
+                )
+            continue
         for sayfa, digerleri in sayfalar:
-            notlar.setdefault(
-                kod,
-                f"'{sayfa}' sayfası, bu izin ile birlikte {_liste([adlar.get(k, k) for k in digerleri])} izni de verildiğinde "
-                f"görünür. Tek başına sekme açmaz.",
+            if not any(f"'{sayfa}'" in c for c in parcalar.get(kod, [])):
+                parcalar.setdefault(kod, []).append(
+                    f"'{sayfa}' sayfası, bu izin ile birlikte {_liste([adlar.get(k, k) for k in digerleri])} izni de verildiğinde "
+                    f"görünür. Tek başına sekme açmaz."
+                )
+    for kod, sayfalar in aksiyon_ek_notlari(menu, izin_kodlari).items():
+        for sayfa, gerekli in dict.fromkeys((s_, g) for s_, g in sayfalar):
+            parcalar.setdefault(kod, []).append(
+                f"'{sayfa}' sayfasındaki bu düğmenin açtığı pencere ek veri yükler; çalışması için ayrıca "
+                f"{_liste([adlar.get(k, k) for k in gerekli])} izni de verilmelidir."
             )
+    notlar = {kod: " ".join(dict.fromkeys(cumleler)) for kod, cumleler in parcalar.items()}
     for kod, metin in SABIT_NOTLAR.items():
         notlar.setdefault(kod, metin)
     return notlar

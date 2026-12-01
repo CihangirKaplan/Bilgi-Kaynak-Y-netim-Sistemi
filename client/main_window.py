@@ -274,6 +274,22 @@ ODA_PASIFE_AL_ETIKETI = "✕  Odayı Pasife Al"
 ODA_AKTIF_ET_ETIKETI = "✓  Odayı Aktif Et"
 ODA_SIL_ETIKETI = "🗑  Odayı Sil"
 
+# Sayfa açılırken yüklediği veriler başka izinler ister (ör. Danışanlar sayfası psikolog, oda ve randevu listelerini çeker; bunlar
+# "Randevu takvimini görüntüleme" ve "Oda kullanım durumunu görüntüleme" izinlerini ister). Menü öğesindeki `ek_izin`, sayfanın görünmesi için
+# kapı iznine EK olarak gereken izinlerdir: eksikse sayfa menüde görünmez (tıklayınca kırmızı uyarılarla açılmaz) ve Rol & İzin Yönetimi
+# ekranı bu bağı not olarak yazar. Hazır rollerde (Psikolog, Memur...) bu izinlerin hepsi zaten açıktır; değişen yalnızca özel rollerdir.
+# `aksiyon_ek_izin` ise sayfanın DÜĞMELERİNİN açtığı pencerelerin (ör. "Yeni Bakım Kaydı" formu cihaz listesini yükler) istediği ek izinlerdir:
+# sayfayı görünmez yapmaz, yalnızca Rol & İzin Yönetimi'nde not olarak yazılır.
+CIHAZ_LISTESI_IZNI = ("Cihaz uygunluğunu görüntüleme",)       # GET /api/cihazlar bu izni ister
+
+
+def sayfa_izni_var(rol, oge):
+    """Menü öğesi (sayfa) bu rol için görünür mü: kapı izni ve varsa ek izinlerin hepsi."""
+    if oge["izin"] is not None and not izin_var(rol, oge["izin"]):
+        return False
+    return all(izin_var(rol, ek) for ek in oge.get("ek_izin", ()))
+
+
 MENU = [
     ("GENEL BAKIŞ", [
         dict(ikon="📊", ad="Ana Kontrol Paneli", izin=None, dashboard=True),
@@ -289,6 +305,7 @@ MENU = [
                       ("✎  Randevu Düzenle", "Randevu düzenleme"),
                       ("✕  Randevu İptal Et", "Randevu iptal etme")]),
         dict(ikon="👤", ad="Danışanlar", izin="Randevu oluşturma",
+             ek_izin=("Randevu takvimini görüntüleme", "Oda kullanım durumunu görüntüleme"),
              aciklama="Psikologlara göre danışanlar, bilgileri, randevu özeti ve geçmişi",
              aksiyon=[("＋  Yeni Danışan", "Randevu oluşturma")]),
         dict(ikon="📈", ad="Randevu Raporları", izin="Randevu takvimini görüntüleme",
@@ -344,23 +361,23 @@ MENU = [
         dict(ikon="🔎", ad="Cihaz Uygunluğu", izin="Cihaz uygunluğunu görüntüleme",
              aciklama="Cihazların haftalık uygunluk takvimi",
              aksiyon=[]),                                   # rezervasyon/arıza: gün ayrıntısı ve kendi sayfaları
-        dict(ikon="⚙️", ad="Cihaz Envanteri", izin="Cihaz envanterini yönetme",
+        dict(ikon="⚙️", ad="Cihaz Envanteri", izin="Cihaz envanterini yönetme", ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Envanter kayıtları ve cihaz yönetimi",
              aksiyon=[("＋  Cihaz Ekle", "Cihaz ekleme"),
                       ("✎  Envanteri Düzenle", "Cihaz envanterini yönetme")]),
-        dict(ikon="📌", ad="Cihaz Rezervasyonu", izin="Cihaz rezervasyonu yapma",
+        dict(ikon="📌", ad="Cihaz Rezervasyonu", izin="Cihaz rezervasyonu yapma", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Cihaz rezervasyon işlemleri",
              aksiyon=[("＋  Yeni Rezervasyon", "Cihaz rezervasyonu yapma")]),
-        dict(ikon="🛠️", ad="Bakım Kayıtları", izin="Bakım kayıtlarını görüntüleme",
+        dict(ikon="🛠️", ad="Bakım Kayıtları", izin="Bakım kayıtlarını görüntüleme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Periyodik bakım kayıtları",
              aksiyon=[("＋  Bakım Kaydı", "Bakım kayıtlarını yönetme")]),
-        dict(ikon="🗓️", ad="Bakım Planları", izin="Bakım/kalibrasyon planlarını görüntüleme",
+        dict(ikon="🗓️", ad="Bakım Planları", izin="Bakım/kalibrasyon planlarını görüntüleme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Cihazların tekrar aralığı, uyarı süresi ve sonraki bakım/kalibrasyon tarihi",
              aksiyon=[("＋  Yeni Plan", "Bakım/kalibrasyon planlarını yönetme")]),
-        dict(ikon="🎯", ad="Kalibrasyon", izin="Kalibrasyon kayıtlarını görüntüleme",
+        dict(ikon="🎯", ad="Kalibrasyon", izin="Kalibrasyon kayıtlarını görüntüleme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Kalibrasyon planı ve sertifikaları",
              aksiyon=[("＋  Kalibrasyon Kaydı", "Kalibrasyon kayıtlarını yönetme")]),
-        dict(ikon="⚠️", ad="Arıza Kayıtları", izin="Arıza kayıtlarını yönetme",
+        dict(ikon="⚠️", ad="Arıza Kayıtları", izin="Arıza kayıtlarını yönetme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Arıza bildirimi ve takibi",
              aksiyon=[("＋  Arıza Kaydı", "Arıza kayıtlarını yönetme")]),
         dict(ikon="📈", ad="Cihaz Raporları", izin="Cihaz raporlarını görüntüleme",
@@ -1386,7 +1403,7 @@ QLabel {
         for _, ogeler in MENU:
             for oge in ogeler:
                 if oge["ad"] == sayfa_adi:
-                    return oge["izin"] is None or izin_var(self.aktif_rol, oge["izin"])
+                    return sayfa_izni_var(self.aktif_rol, oge)
         return False
 
     def _duyuruyu_okundu_isaretle(self, duyuru_id):
@@ -1700,7 +1717,7 @@ QLabel {
 
         ilk_btn = None
         for bolum, ogeler in MENU:
-            gorunen = [o for o in ogeler if o["izin"] is None or izin_var(rol, o["izin"])]
+            gorunen = [o for o in ogeler if sayfa_izni_var(rol, o)]
             if not gorunen: continue
 
             lbl = QLabel(bolum)
@@ -2526,7 +2543,7 @@ QLabel {
         erisilebilir = [
             o for _, og in MENU for o in og
             if o["izin"] is not None
-            and izin_var(rol, o["izin"])
+            and sayfa_izni_var(rol, o)
             and o["ad"] in hizli_erisim_adlari
         ]
 
@@ -2576,7 +2593,8 @@ QLabel {
         lay.setSpacing(10)
 
         # Sayfa başlığı ve açıklaması üst çubukta (TKYS › Sayfa adı) gösterilir; sayfada ayrıca büyük başlık kartı yoktur.
-        yetkili = [a for a in oge["aksiyon"] if izin_var(rol, a[1])]
+        yetkili = [a for a in oge["aksiyon"] if izin_var(rol, a[1])
+                   and all(izin_var(rol, ek) for ek in oge.get("aksiyon_ek_izin", ()))]   # formu cihaz listesi ister; izin yoksa düğme gizli
 
 
         # 2. Yetki Butonlarının Eklenmesi ve Routing Bağlantıları

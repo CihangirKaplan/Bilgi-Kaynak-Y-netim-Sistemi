@@ -69,7 +69,8 @@ class RolIzinSayfasi(QWidget):
 
         # Tek başına sekme açmayan izinler "ⓘ" ile işaretlenir; ayrıntı satırın üzerine gelince ve İzin Düzenle'de görünür.
         self.lbl_aciklama = QLabel(
-            "Yanında mavi \"i\" düğmesi olan izinler tek başına yeni bir sekme açmaz. "
+            "Yanında mavi \"i\" düğmesi olan izinler, başka izinlerle birlikte verilmelidir "
+            "(tek başına yeni bir sekme açmayabilir ya da bir sayfanın görünmesi için başka izinler de gerekir). "
             "Açıklamayı görmek için düğmeye tıklayın."
         )
         self.lbl_aciklama.setStyleSheet("color: #7A5200; font-size: 12px; padding: 2px 4px 8px 4px;")

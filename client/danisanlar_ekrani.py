@@ -140,6 +140,23 @@ SAYFA_STILI = """
 """
 
 
+# Sayfanın yüklediği listeler ve bunları sunucudan alabilmek için gereken izinler (menüdeki `ek_izin` ile aynı).
+GEREKLI_IZINLER = {
+    "/api/odalar": "Oda kullanım durumunu görüntüleme",
+    "/api/psikologlar": "Randevu takvimini görüntüleme",
+    "/api/randevular": "Randevu takvimini görüntüleme",
+    "/api/danisan-randevu-sayilari": "Randevu takvimini görüntüleme",
+}
+
+
+def _yetki_mesaji(yol, mesaj):
+    """403'te ham uç adı ve genel yetki cümlesi yerine hangi iznin eksik olduğunu söyler (bilinmeyen uçta eski metin kalır)."""
+    izin = GEREKLI_IZINLER.get(yol.split("?")[0])
+    if izin is None:
+        return f"{yol}: {mesaj}"
+    return f"Rolünüzde '{izin}' izni yok; bu izin olmadan sayfa tam çalışmaz. Sistem yöneticinize bildirin."
+
+
 class DanisanlarEkrani(QWidget):
     """Psikolog seçilince onun danışanları listelenir; danışan seçilince bilgileri, özeti ve geçmişi düğmelerle görülür."""
 
@@ -388,7 +405,7 @@ class DanisanlarEkrani(QWidget):
         else:
             self._yukleme_hatalari.pop(yol, None)
 
-        metin = "\n".join(self._yukleme_hatalari.values())
+        metin = "\n".join(dict.fromkeys(self._yukleme_hatalari.values()))        # aynı izin birden çok listede eksikse tek satır
         if metin:
             metin += (
                 "\nListe yenilenemedi; gösterilen bilgiler "
@@ -413,7 +430,8 @@ class DanisanlarEkrani(QWidget):
 
             if cevap.status_code != 200:
                 self._yukleme_durumu(
-                    yol, f"{yol}: {api_hata_mesaji(cevap)}"
+                    yol,
+                    _yetki_mesaji(yol, api_hata_mesaji(cevap)) if cevap.status_code == 403 else f"{yol}: {api_hata_mesaji(cevap)}",
                 )
                 return None
 
