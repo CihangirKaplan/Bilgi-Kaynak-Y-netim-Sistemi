@@ -176,7 +176,7 @@ class RandevuRaporlariEkrani(QWidget):
         orta.setSpacing(14)
         self.tablo_psikolog = self._tablo(PSIKOLOG_SUTUNLARI)
         self.tablo_neden = self._tablo(NEDEN_SUTUNLARI)
-        orta.addWidget(self._bolum("Psikolog Bazlı", self.tablo_psikolog), 3)
+        orta.addWidget(self._bolum("Psikologlara Göre", self.tablo_psikolog), 3)
         orta.addWidget(self._bolum("İptal Nedenleri", self.tablo_neden), 2)
         ana.addLayout(orta, 1)
 

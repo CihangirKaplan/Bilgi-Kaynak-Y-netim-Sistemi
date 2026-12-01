@@ -115,7 +115,7 @@ def test_satira_cift_tiklayinca_oturumlar_acilir(tkys_qapplication):
 def test_bos_sonuc_mesaji_ve_alt_bilgi_korunur(tkys_qapplication):
     ekran = _ekran(tkys_qapplication, [_etkinlik(1, "A")])
     ekran.arama.setText("yok böyle bir şey")
-    assert not ekran.bos_mesaj.isHidden() and ekran.bos_mesaj.text() == "Aramaya ve süzgeçlere uyan etkinlik yok."
+    assert not ekran.bos_mesaj.isHidden() and ekran.bos_mesaj.text() == "Aramaya ve seçimlere uyan etkinlik yok."
     assert ekran.durum.text().startswith("1 kayıttan 0 tanesi gösteriliyor")
     assert ekran.sayac_rozeti.text() == "0 etkinlik"
 

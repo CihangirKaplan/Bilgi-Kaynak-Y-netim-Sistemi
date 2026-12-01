@@ -96,7 +96,7 @@ def test_cihaz_rezervasyon_sayfasi_kartlar_tablolar_ve_istek(tmp_path):
     assert ekran.tablolar["cihaz"].rowCount() == 2 and ekran.tablolar["cihaz"].item(0, 4).text() == "04.11.2026 15:00"
     assert ekran.tablolar["cihaz"].item(1, 4).text() == "—"
     kitap = yaz_ve_oku(ekran, CIHAZ, tmp_path)
-    assert kitap.sheetnames == ["Özet", "Cihaz Bazlı", "Proje Türü", "Bölüm", "Rezervasyon Detayı"]
+    assert kitap.sheetnames == ["Özet", "Cihazlara Göre", "Proje Türü", "Bölüm", "Rezervasyon Detayı"]
     hucre = kitap["Bölüm"]["A2"]
     assert hucre.data_type == "s" and hucre.quotePrefix is True             # formül gibi görünen metin formül olmaz
 
@@ -109,8 +109,8 @@ def test_oda_kullanim_sayfasi_oda_listesi_bir_kez_dolar_ve_excel_sayfalari(tmp_p
     ekran.goster(ODA)                                                          # ikinci yanıt listeyi çoğaltmaz
     assert ekran.oda_sec.count() == 2
     kitap = yaz_ve_oku(ekran, ODA, tmp_path)
-    assert kitap.sheetnames == ["Özet", "Oda Bazlı", "Gün Dağılımı", "Kullanım Kayıtları"]
-    assert kitap["Oda Bazlı"]["J2"].value == pytest.approx(0.036)
+    assert kitap.sheetnames == ["Özet", "Odalara Göre", "Gün Dağılımı", "Kullanım Kayıtları"]
+    assert kitap["Odalara Göre"]["J2"].value == pytest.approx(0.036)
 
 
 def test_oda_secilince_istege_oda_id_eklenir():
@@ -183,7 +183,7 @@ def test_audit_excel_silinen_veriyi_yazar_ve_formul_enjeksiyonunu_onler(tmp_path
     assert kitap["Denetim Kayıtları"]["C2"].quotePrefix is True
     assert kitap["Silmeler"].max_row == 2                                       # başlık + yalnızca silme kaydı
     assert ayrinti_metni(None) is None
-    assert "sınırlandırılmıştır" in kitap["Özet"]["A2"].value
+    assert "sınırlıdır" in kitap["Özet"]["A2"].value
 
 
 # ------------------------------------------------------------------ yönetim paneli yeni görünümleri

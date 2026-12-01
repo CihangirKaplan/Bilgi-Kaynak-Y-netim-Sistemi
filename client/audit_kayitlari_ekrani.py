@@ -364,7 +364,7 @@ class AuditKayitlariEkrani(QWidget):
         self.excel_btn = QPushButton("⬇  Dışa Aktar")
         self.excel_btn.setObjectName("yesil")
         self.excel_btn.setMinimumHeight(40)
-        self.excel_btn.setToolTip("Süzgece uyan kayıtları (silinen verinin içeriğiyle birlikte) Excel ya da PDF dosyasına yaz")
+        self.excel_btn.setToolTip("Listedeki kayıtları (silinen bilgiyle birlikte) Excel ya da PDF dosyasına yazar")
         self.excel_btn.clicked.connect(self.excel_aktar)
         ust.addWidget(self.excel_btn, 0, Qt.AlignTop)
         ana.addLayout(ust)
@@ -404,7 +404,7 @@ class AuditKayitlariEkrani(QWidget):
         self.filtre_btn.clicked.connect(self.filtrele)
         self.temizle_btn = QPushButton("Temizle")
         self.temizle_btn.setObjectName("hayalet")
-        self.temizle_btn.setToolTip("Arama ve süzgeçleri sıfırla")
+        self.temizle_btn.setToolTip("Aramayı ve seçimleri temizle")
         self.temizle_btn.clicked.connect(self.filtreleri_temizle)
         self.yenile_btn = QPushButton("⟳  Yenile")
         self.yenile_btn.setObjectName("hayalet")
@@ -848,7 +848,7 @@ class AuditKayitlariEkrani(QWidget):
             return
         # Denetim kayıtları en hassas listedir (silinen veri ayrıntıları, istemci adresleri): kimin aldığı da denetime yazılır.
         aktarimi_denetime_yaz(self, {"api_url": self.api_url, "token": self.token, "liste": "DENETIM", "bicim": bicim}, len(kayitlar))
-        uyari = f"\n\nNot: Dosya en yeni {EN_FAZLA_KAYIT} kayıtla sınırlandırıldı; süzgeçle daraltabilirsiniz." if kesildi else ""
+        uyari = f"\n\nNot: Dosya en yeni {EN_FAZLA_KAYIT} kayıtla sınırlandı; tarih ya da arama seçerek daraltabilirsiniz." if kesildi else ""
         QMessageBox.information(self, "Dışa Aktar", f"{len(kayitlar)} kayıt {bicim_adi(bicim)} olarak kaydedildi:\n{dosya_yolu}{uyari}")
 
     def kayitlari_getir(self):

@@ -45,7 +45,7 @@ def test_ogrenci_raporu_sayfasi_kartlar_tablolar_ve_excel(tmp_path):
     ekran, kayit = ekran_ac(OgrenciRaporuEkrani, OGRENCI)
     assert "baslangic" not in kayit[0][1]                                         # öğrenci raporu dönemsizdir
     assert ekran.kartlar["toplam"][0].text() == "3" and ekran.kartlar["saklama"][0].text() == "1"
-    assert "1 ertelendi" in ekran.kartlar["saklama"][1].text()
+    assert "1 uzatıldı" in ekran.kartlar["saklama"][1].text()
     assert ekran.tablolar["tur"].rowCount() == 2 and ekran.tablolar["liste"].rowCount() == 2
     assert ekran.tablolar["liste"].item(0, 3).text() == "01.01.2010" and ekran.tablolar["liste"].item(0, 4).text() == "—"
     assert ekran.tablolar["liste"].item(1, 5).text() == "—" and ekran.tablolar["liste"].item(0, 5).text() == "Süresi doldu"

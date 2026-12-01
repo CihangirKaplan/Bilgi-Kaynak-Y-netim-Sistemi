@@ -296,7 +296,7 @@ class DanismaMasasiRaporlari(QWidget):
             gorev_sayfasi, "Görev Kayıtları"
         )
 
-        # 2. sekme: Öğrenci Bazlı Raporlar
+        # 2. sekme: Öğrencilere Göre Raporlar
         ogrenci_sayfasi = QWidget()
         ogrenci_layout = QVBoxLayout(ogrenci_sayfasi)
         ogrenci_layout.setContentsMargins(12, 12, 12, 12)
@@ -315,7 +315,7 @@ class DanismaMasasiRaporlari(QWidget):
         ogrenci_layout.addWidget(self.ogrenci_tablo)
 
         self.rapor_sekmeleri.addTab(
-            ogrenci_sayfasi, "Öğrenci Bazlı Raporlar"
+            ogrenci_sayfasi, "Öğrencilere Göre Raporlar"
         )
 
         # Görev kayıtları varsayılan olarak açık olsun.

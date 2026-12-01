@@ -34,7 +34,7 @@ class BakimPlaniRaporuEkrani(RaporSayfasiTaban):
             ("yaklasan", "Yaklaşan Planlar", ["Cihaz", "Plan", "Tarih", "Kalan (gün)"], 2),
         ],
         [
-            ("cihaz", "Cihaz Bazlı", ["Cihaz", "Geciken", "Yaklaşan", "Plan"], 2),
+            ("cihaz", "Cihazlara Göre", ["Cihaz", "Geciken", "Yaklaşan", "Plan"], 2),
             ("tur", "Plan Türüne Göre", ["Tür", "Gecikmiş", "Yaklaşıyor", "Planlı", "Pasif"], 2),
             ("planisiz", "Planı Olmayan Cihazlar", ["Cihaz"], 1),
         ],
@@ -105,8 +105,7 @@ class BakimPlaniRaporuEkrani(RaporSayfasiTaban):
         self.doldur("tur", [[t["tur"], t["gecikmis"], t["yaklasiyor"], t["planli"], t["pasif"]] for t in veri.get("tur_ozeti", [])])
         self.doldur("planisiz", [[f"{c['envanter_kodu']} - {c['cihaz_adi']}"] for c in veri.get("planisiz_cihazlar", [])])
         self.durum_etiketi.setText(
-            "Bugünkü durumdur. Gecikmiş: sonraki görev tarihi geçmiş aktif plan; Yaklaşıyor: uyarı süresi içinde (Bakım Planları ekranıyla aynı kural). "
-            "Pasif planlar gecikmiş sayılmaz."
+            "Bugünkü durumu gösterir. Gecikmiş: zamanı geçmiş aktif plan; Yaklaşıyor: zamanı yaklaşan plan. Pasif planlar gecikmiş sayılmaz."
         )
 
     def excel_yaz(self, veri, filtre, dosya_yolu):
@@ -121,25 +120,24 @@ class BakimPlaniRaporuEkrani(RaporSayfasiTaban):
 
         excel_olustur(
             dosya_yolu, "GECİKEN BAKIM PLANI RAPORU",
-            "Bu rapor, cihazların bakım ve kalibrasyon planlarının bugünkü durumunu gösterir. Durum kuralı Bakım Planları ekranıyla aynıdır: "
-            "sonraki görev tarihi geçmiş aktif plan 'Gecikmiş', uyarı süresi içindeki plan 'Yaklaşıyor'. Pasif planlar gecikmiş sayılmaz.",
+            "Bakım ve kalibrasyon planlarının bugünkü durumu. Pasif planlar gecikmiş sayılmaz.",
             filtre,
             [
-                ("Aktif plan", ozet.get("aktif_plan", 0), "Süzgece uyan aktif plan sayısı."),
-                ("Geciken plan", ozet.get("geciken_plan", 0), "Sonraki görev tarihi geçmiş aktif planlar."),
-                ("Gecikme oranı", ozet.get("gecikme_orani"), "Geciken plan / aktif plan.", "0.0%"),
-                ("Ortalama gecikme", ozet.get("ortalama_gecikme_gun"), "Geciken planların ortalama gecikmesi."),
-                ("En çok gecikme", ozet.get("en_cok_gecikme_gun"), "En uzun süredir geciken planın gecikmesi."),
-                ("Yaklaşan plan", ozet.get("yaklasan_plan", 0), "Uyarı süresi içinde, henüz gecikmemiş planlar."),
-                ("Planlı / pasif plan", f"{ozet.get('planli_plan', 0)} planlı / {ozet.get('pasif_plan', 0)} pasif", "Zamanı gelmemiş ve pasif planlar."),
-                ("Planı olmayan cihaz", ozet.get("plani_olmayan_cihaz", 0), "Aktif bakım/kalibrasyon planı bulunmayan (kullanım dışı olmayan) cihazlar."),
+                ("Aktif plan", ozet.get("aktif_plan", 0), "Aktif plan sayısı."),
+                ("Geciken plan", ozet.get("geciken_plan", 0), "Zamanı geçmiş aktif planlar."),
+                ("Gecikme oranı", ozet.get("gecikme_orani"), "Aktif planların yüzde kaçı gecikmiş.", "0.0%"),
+                ("Ortalama gecikme", ozet.get("ortalama_gecikme_gun"), "Geciken planların ortalama gecikme süresi (gün)."),
+                ("En çok gecikme", ozet.get("en_cok_gecikme_gun"), "En çok geciken planın gecikme süresi (gün)."),
+                ("Yaklaşan plan", ozet.get("yaklasan_plan", 0), "Zamanı yaklaşan, henüz gecikmemiş planlar."),
+                ("Planlı / pasif plan", f"{ozet.get('planli_plan', 0)} planlı / {ozet.get('pasif_plan', 0)} pasif", "Zamanı gelmemiş planlar ve pasif planlar."),
+                ("Planı olmayan cihaz", ozet.get("plani_olmayan_cihaz", 0), "Aktif planı olmayan cihazlar (kullanım dışı olanlar hariç)."),
             ],
             [
                 ("Geciken Planlar", plan_kolonlari, [plan_satiri(p) for p in veri.get("geciken", [])],
-                 "Gecikmiş planlar, en çok geciken önce. 'Kalan / Gecikme' sütununda eksi değer gecikmeyi gösterir."),
-                ("Yaklaşan Planlar", plan_kolonlari, [plan_satiri(p) for p in veri.get("yaklasan", [])], "Uyarı süresi içindeki planlar."),
-                ("Tüm Planlar", plan_kolonlari, [plan_satiri(p) for p in veri.get("planlar", [])], "Süzgece uyan tüm planlar (planlanan tarihe göre)."),
-                ("Cihaz Bazlı", [("Cihaz", None), ("Geciken", None), ("Yaklaşan", None), ("Aktif Plan", None)],
+                 "En çok geciken en üstte. 'Kalan / Gecikme' sütununda eksi sayı, kaç gün geciktiğini gösterir."),
+                ("Yaklaşan Planlar", plan_kolonlari, [plan_satiri(p) for p in veri.get("yaklasan", [])], "Zamanı yaklaşan planlar."),
+                ("Tüm Planlar", plan_kolonlari, [plan_satiri(p) for p in veri.get("planlar", [])], "Tüm planlar (planlanan tarihe göre)."),
+                ("Cihazlara Göre", [("Cihaz", None), ("Geciken", None), ("Yaklaşan", None), ("Aktif Plan", None)],
                  [[c["cihaz"], c["geciken"], c["yaklasan"], c["plan_sayisi"]] for c in veri.get("cihaz_ozeti", [])],
                  "Her cihaz için geciken ve yaklaşan plan sayısı."),
                 ("Planı Olmayan Cihazlar", [("Envanter Kodu", None), ("Cihaz", None)],

@@ -38,11 +38,11 @@ YARDIM_BOLUMLERI = [
     ]),
     ("Listeler ve arama", [
         "Tablolarda bir sütun başlığına tıklayarak sıralayabilirsiniz; ikinci tıklama sırayı tersine çevirir.",
-        "Arama kutusu ve süzgeçler, listede o an görünen kayıtları daraltır. Ctrl + F ile arama kutusuna geçebilirsiniz.",
+        "Arama kutusu ve seçim kutuları, listede görünen kayıtları daraltır. Ctrl + F ile arama kutusuna geçebilirsiniz.",
         "Randevu listesinde \"Tüm tarihler\" en yeni 2000 randevuyu getirir; daha eskilerini görmek için bir dönem seçin.",
     ]),
     ("Excel ya da PDF olarak kaydetme", [
-        "\"Dışa Aktar\" düğmesi, ekranda o an görünen kayıtları dosyaya yazar. Önce açılan pencerede Excel (.xlsx) mi PDF mi istediğinizi seçersiniz, sonra dosyanın yerini belirlersiniz. Önce arama ya da süzgeç uygulayabilirsiniz.",
+        "\"Dışa Aktar\" düğmesi, ekranda o an görünen kayıtları dosyaya yazar. Önce açılan pencerede Excel (.xlsx) mi PDF mi istediğinizi seçersiniz, sonra dosyanın yerini belirlersiniz. Önce arama yapabilir ya da seçim kutularını kullanabilirsiniz.",
         "Aktarılan dosyaların paylaşımında dikkatli olun; her aktarım denetim kaydına işlenir.",
     ]),
     ("Kişisel veriler", [

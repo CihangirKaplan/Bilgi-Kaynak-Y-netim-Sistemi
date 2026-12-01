@@ -43,7 +43,7 @@ def listeyi_excele_aktar(pencere, baslik, onek, kolonlar, satirlar, filtre_ozeti
     """
     satirlar = [list(s) for s in satirlar]
     if not satirlar:
-        QMessageBox.information(pencere, "Dışa Aktar", "Aktarılacak kayıt yok. Arama ya da süzgeçleri kontrol edin.")
+        QMessageBox.information(pencere, "Dışa Aktar", "Aktarılacak kayıt yok. Aramayı ve seçimleri kontrol edin.")
         return None
 
     dosya_yolu, bicim = kayit_yolu_sec(pencere, "Listeyi Kaydet", dosya_adi_olustur(onek))

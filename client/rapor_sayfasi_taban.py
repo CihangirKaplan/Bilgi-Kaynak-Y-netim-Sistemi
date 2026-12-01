@@ -297,7 +297,7 @@ class RaporSayfasiTaban(QWidget):
         try:
             params = self._parametreler()
         except ValueError as hata:
-            QMessageBox.warning(self, "Geçersiz Süzgeç", str(hata))
+            QMessageBox.warning(self, "Geçersiz Seçim", str(hata))
             return
         self._yukleniyor = True
         try:

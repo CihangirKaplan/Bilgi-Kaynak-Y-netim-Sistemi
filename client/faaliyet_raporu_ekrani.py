@@ -61,31 +61,30 @@ class FaaliyetRaporuEkrani(RaporSayfasiTaban):
         self.doldur("birim", [[b["birim"], b["kayit_sayisi"], b["miktar"]] for b in veri.get("birimler", [])])
         self.doldur("tur", [[t["etiket"], t["ogrenci_sayisi"], t["kayit_sayisi"], sayi_metni(t["puan"])] for t in veri.get("ogrenci_turleri", [])])
         donem = dict(self._son_filtre).get("Dönem", "")
-        self.durum_etiketi.setText(f"Puan = adet × kaydın girildiği andaki faaliyet puanı (Puan Raporu ile aynı).  ·  Dönem: {donem}")
+        self.durum_etiketi.setText(f"Puan = adet × faaliyet puanı (Puan Raporu ile aynıdır)  ·  Dönem: {donem}")
 
     def excel_yaz(self, veri, filtre, dosya_yolu):
         ozet = veri.get("ozet", {})
         excel_olustur(
             dosya_yolu, "FAALİYET RAPORU",
-            "Bu rapor, öğrencilerin seçilen dönemde (faaliyet tarihi) girilen faaliyet kayıtlarından oluşturulmuştur. "
-            "Puan = adet × kaydın girildiği andaki faaliyet puanı (Puan Raporu ile aynıdır).",
+            "Öğrencilerin seçilen dönemde yaptığı faaliyetleri gösterir. Puan = adet × faaliyet puanı (Puan Raporu ile aynıdır).",
             filtre,
             [
-                ("Faaliyet kaydı", ozet.get("kayit_sayisi", 0), "Süzgece uyan faaliyet kaydı sayısı."),
+                ("Faaliyet kaydı", ozet.get("kayit_sayisi", 0), "Listedeki faaliyet kaydı sayısı."),
                 ("Faaliyet miktarı", ozet.get("faaliyet_miktari", 0), "Kayıtlardaki adetlerin toplamı."),
-                ("Toplam puan", ozet.get("toplam_puan", 0), "Süzgece uyan kayıtların puanlarının toplamı."),
-                ("Faaliyet yapan öğrenci", ozet.get("faaliyet_yapan_ogrenci", 0), "Dönemde en az bir kaydı olan öğrenci sayısı."),
-                ("Kayıt başına ortalama puan", ozet.get("ortalama_puan_kayit"), "Toplam puan / kayıt sayısı."),
+                ("Toplam puan", ozet.get("toplam_puan", 0), "Kayıtların puan toplamı."),
+                ("Faaliyet yapan öğrenci", ozet.get("faaliyet_yapan_ogrenci", 0), "Dönemde faaliyeti olan öğrenci sayısı."),
+                ("Kayıt başına ortalama puan", ozet.get("ortalama_puan_kayit"), "Her kayda düşen ortalama puan."),
             ],
             [
                 ("Faaliyet Türü", [("Faaliyet", None), ("Kayıt", None), ("Miktar", None), ("Puan", None)],
                  [[f["faaliyet"], f["kayit_sayisi"], f["miktar"], f["puan"]] for f in veri.get("faaliyetler", [])],
-                 "Faaliyet türüne göre kayıt, miktar ve puan."),
+                 "Her faaliyetin kayıt sayısı, miktarı ve puanı."),
                 ("Birim", [("Birim", None), ("Kayıt", None), ("Miktar", None)],
-                 [[b["birim"], b["kayit_sayisi"], b["miktar"]] for b in veri.get("birimler", [])], "Faaliyet birimine göre dağılım."),
+                 [[b["birim"], b["kayit_sayisi"], b["miktar"]] for b in veri.get("birimler", [])], "Birimlere göre kayıt sayısı ve miktar."),
                 ("Öğrenci Türü", [("Öğrenci Türü", None), ("Öğrenci", None), ("Kayıt", None), ("Puan", None)],
                  [[t["etiket"], t["ogrenci_sayisi"], t["kayit_sayisi"], t["puan"]] for t in veri.get("ogrenci_turleri", [])],
-                 "Öğrenci türüne göre dağılım."),
+                 "Öğrenci türüne göre sayılar."),
                 ("Faaliyet Detayı", [("Kayıt ID", None), ("Öğrenci", None), ("Öğrenci No", None), ("Öğrenci Türü", None), ("Faaliyet", None), ("Birim", None),
                                      ("Adet", None), ("Birim Puan", None), ("Toplam Puan", None), ("Tarih", TARIH_BICIMI)],
                  [[k["takip_id"], k["ogrenci"], k["ogrenci_numarasi"], k["tur"], k["faaliyet"], k["birim"], k["adet"], k["birim_puan"],

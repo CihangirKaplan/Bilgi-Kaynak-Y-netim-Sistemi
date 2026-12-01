@@ -94,6 +94,9 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Panel, bildirimler ve raporlar
 
+- **Rapor yazıları sadeleştirildi** (tüm raporlama sayfaları, Excel ve PDF çıktıları): "süzgeç", "… bazlı", "rapora dahil edildi", "kırpılmış", "KVKK takibi" gibi ağır
+  sözler kaldırıldı ("Listedeki öğrenci sayısı", "Psikologlara Göre", "yer alıyor", "Süresi dolan…"); uzun açıklamalar kısaltıldı. Yeni bir test, bu sözlerin raporlara geri
+  dönmesini ve özet açıklamalarının 130 karakteri aşmasını engeller.
 - **Yeni Duyuru penceresi yenilendi:** Windows koyu temasında okunmayan alan adları düzeltildi (pencere her zaman açık renkli); karakter sayaçları, hazır süre
   seçenekleri (Süresiz / 1 gün / 1 hafta / 1 ay / Tarih seç) ve yazdıkça güncellenen önizleme eklendi; başlık ve metin dolmadan "Yayınla" pasif, Enter tuşu yanlışlıkla yayınlamaz.
 - Ana panel: tıklanabilir özet kartları, bugünkü randevular, yaklaşan işlemler, günlük akış. **İptal edilen randevular ana panelde listelenmez** ve

@@ -46,7 +46,7 @@ def test_sayfa_kartlar_tablolar_ve_excel(tmp_path):
     assert ekran.tablolar["geciken"].item(0, 3).text() == "10" and ekran.tablolar["geciken"].item(1, 4).text() == "—"
     assert ekran.tablolar["tur"].rowCount() == 2 and ekran.tablolar["planisiz"].item(0, 0).text() == "TMS-02 - TMS"
     kitap = yaz_ve_oku(ekran, VERI, tmp_path)
-    assert kitap.sheetnames == ["Özet", "Geciken Planlar", "Yaklaşan Planlar", "Tüm Planlar", "Cihaz Bazlı", "Planı Olmayan Cihazlar"]
+    assert kitap.sheetnames == ["Özet", "Geciken Planlar", "Yaklaşan Planlar", "Tüm Planlar", "Cihazlara Göre", "Planı Olmayan Cihazlar"]
     satir = [h.value for h in kitap["Geciken Planlar"][2]]
     assert satir[1] == "Haftalık Şarj" and satir[5] == -10 and satir[6] == "Gecikmiş"          # gecikme eksi kalan gün olarak
     assert kitap["Yaklaşan Planlar"]["B2"].quotePrefix is True                                    # formül gibi görünen plan adı formül olmaz

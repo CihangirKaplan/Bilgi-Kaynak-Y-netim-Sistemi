@@ -669,7 +669,7 @@ class OdaEtkinlikleriEkrani(QWidget):
 
         self.temizle_btn = QPushButton("Temizle")
         self.temizle_btn.setObjectName("hayalet")
-        self.temizle_btn.setToolTip("Arama ve süzgeçleri sıfırla")
+        self.temizle_btn.setToolTip("Aramayı ve seçimleri temizle")
         self.ust_yenile_btn = QPushButton("⟳  Yenile")
         self.ust_yenile_btn.setObjectName("hayalet")
         self.ust_yenile_btn.setToolTip("Etkinlikleri sunucudan yeniden yükle")
@@ -1155,7 +1155,7 @@ class OdaEtkinlikleriEkrani(QWidget):
         self.tablo.setVisible(not bos)
         self.bos_mesaj.setVisible(bos)
         self.bos_mesaj.setText(
-            "Henüz oda etkinliği yok." if not self.etkinlikler else "Aramaya ve süzgeçlere uyan etkinlik yok."
+            "Henüz oda etkinliği yok." if not self.etkinlikler else "Aramaya ve seçimlere uyan etkinlik yok."
         )
 
         self.sayac_rozeti.setText(f"{len(self.gorunen)} etkinlik")

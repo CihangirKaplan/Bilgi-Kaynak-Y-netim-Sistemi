@@ -68,9 +68,9 @@ class OgrenciRaporuEkrani(RaporSayfasiTaban):
         ozet = veri.get("ozet", {})
         kural = veri.get("kurallar", {})
         self.kart_yaz("toplam", ozet.get("toplam", 0), f"{ozet.get('aktif', 0)} aktif · {ozet.get('pasif', 0)} pasif")
-        self.kart_yaz("yeni", ozet.get("son_30_gun_yeni", 0), "Son 30 günde kaydedilen")
+        self.kart_yaz("yeni", ozet.get("son_30_gun_yeni", 0), "Son 30 günde eklenen")
         self.kart_yaz("saklama", ozet.get("saklama_suresi_dolmus", 0),
-                      f"{ozet.get('saklama_ertelenen', 0)} ertelendi · {ozet.get('saklama_yaklasan', 0)} yaklaşıyor ({kural.get('saklama_yil', 2)} yıl pasif, Gönüllü)")
+                      f"{ozet.get('saklama_ertelenen', 0)} uzatıldı · {ozet.get('saklama_yaklasan', 0)} yakında dolacak")
         self.kart_yaz("faaliyetsiz", ozet.get("faaliyetsiz_aktif", 0), f"Son {kural.get('faaliyetsiz_gun', 90)} günde faaliyeti yok")
         self.doldur("tur", [[g["etiket"], g["toplam"], g["aktif"], g["pasif"]] for g in veri.get("tur_dagilimi", [])])
         self.doldur("bolum", [[b["bolum"], b["ogrenci"]] for b in veri.get("bolum_dagilimi", [])])
@@ -79,7 +79,7 @@ class OgrenciRaporuEkrani(RaporSayfasiTaban):
              gun_metni(o["son_faaliyet_tarihi"]), o["saklama_durumu"] or "—"]
             for o in veri.get("ogrenciler", [])
         ])
-        self.durum_etiketi.setText("Telefon raporda yer almaz. Saklama süresi yalnızca Gönüllü Öğrenciler için geçerlidir (pasife alındıktan 2 yıl; ertelenebilir).")
+        self.durum_etiketi.setText("Telefon numarası yer almaz. Saklama süresi yalnızca gönüllüler içindir: pasife alındıktan 2 yıl sonra dolar, uzatılabilir.")
 
     def excel_yaz(self, veri, filtre, dosya_yolu):
         ozet = veri.get("ozet", {})
@@ -87,17 +87,16 @@ class OgrenciRaporuEkrani(RaporSayfasiTaban):
         saklamalilar = [o for o in ogrenciler if o["saklama_durumu"]]
         excel_olustur(
             dosya_yolu, "ÖĞRENCİ RAPORU",
-            "Bu rapor, sistemdeki öğrenci kayıtlarının güncel durumunu gösterir. Telefon bilgisi raporda yer almaz. "
-            "Kayıt saklama süresi yalnızca Gönüllü Öğrenciler için geçerlidir (pasife alındıktan 2 yıl; ertelenebilir).",
+            "Öğrencilerin şu anki durumunu gösterir. Telefon numarası raporda yer almaz.",
             filtre,
             [
-                ("Toplam öğrenci", ozet.get("toplam", 0), "Süzgece uyan öğrenci sayısı."),
-                ("Aktif / pasif", f"{ozet.get('aktif', 0)} aktif / {ozet.get('pasif', 0)} pasif", "Hesap durumu."),
-                ("Yeni kayıt (son 30 gün)", ozet.get("son_30_gun_yeni", 0), "Son 30 günde kaydedilen öğrenciler."),
-                ("Saklama süresi dolmuş", ozet.get("saklama_suresi_dolmus", 0), "2 yıldır pasif olan, ertelenmemiş Gönüllü öğrenciler."),
-                ("Saklama süresi ertelenen", ozet.get("saklama_ertelenen", 0), "Süresi dolmuş ama ileri bir tarihe ertelenmiş kayıtlar."),
-                ("Saklama süresi yaklaşan", ozet.get("saklama_yaklasan", 0), "Önümüzdeki 3 ay içinde süresi dolacak Gönüllü öğrenciler."),
-                ("Faaliyetsiz aktif öğrenci", ozet.get("faaliyetsiz_aktif", 0), "Aktif ama son 90 günde faaliyet kaydı olmayan öğrenciler."),
+                ("Toplam öğrenci", ozet.get("toplam", 0), "Listedeki öğrenci sayısı."),
+                ("Aktif / pasif", f"{ozet.get('aktif', 0)} aktif / {ozet.get('pasif', 0)} pasif", "Aktif ve pasif öğrenci sayısı."),
+                ("Yeni kayıt (son 30 gün)", ozet.get("son_30_gun_yeni", 0), "Son 30 günde eklenen öğrenciler."),
+                ("Saklama süresi dolmuş", ozet.get("saklama_suresi_dolmus", 0), "2 yıldır pasif olan gönüllü öğrenciler (süresi uzatılanlar hariç)."),
+                ("Saklama süresi ertelenen", ozet.get("saklama_ertelenen", 0), "Süresi dolduğu hâlde ileri bir tarihe uzatılan kayıtlar."),
+                ("Saklama süresi yaklaşan", ozet.get("saklama_yaklasan", 0), "Önümüzdeki 3 ayda süresi dolacak gönüllü öğrenciler."),
+                ("Faaliyetsiz aktif öğrenci", ozet.get("faaliyetsiz_aktif", 0), "Son 90 günde hiç faaliyeti olmayan aktif öğrenciler."),
             ],
             [
                 ("Öğrenci Listesi",
@@ -107,16 +106,16 @@ class OgrenciRaporuEkrani(RaporSayfasiTaban):
                  [[o["ad_soyad"], o["ogrenci_numarasi"], o["tur_etiketi"], "Aktif" if o["aktif_mi"] else "Pasif", o["bolum"], o["sinif"],
                    _tarih_degeri(o["olusturulma_tarihi"]), o["faaliyet_sayisi"], o["toplam_puan"], _tarih_degeri(o["son_faaliyet_tarihi"]),
                    o["saklama_durumu"], _tarih_degeri(o["saklama_bitis"]), _tarih_degeri(o["erteleme_tarihi"])] for o in ogrenciler],
-                 "Her öğrencinin türü, durumu, kayıt tarihi, toplam faaliyet/puanı ve saklama süresi durumu."),
+                 "Öğrencilerin tek tek bilgileri."),
                 ("Tür Dağılımı", [("Tür", None), ("Toplam", None), ("Aktif", None), ("Pasif", None)],
                  [[g["etiket"], g["toplam"], g["aktif"], g["pasif"]] for g in veri.get("tur_dagilimi", [])],
-                 "Öğrenci türüne göre sayılar."),
+                 "Her türden kaç öğrenci olduğu."),
                 ("Bölüm Dağılımı", [("Bölüm", None), ("Öğrenci", None)],
-                 [[b["bolum"], b["ogrenci"]] for b in veri.get("bolum_dagilimi", [])], "Bölümü girilmiş öğrencilerin dağılımı."),
+                 [[b["bolum"], b["ogrenci"]] for b in veri.get("bolum_dagilimi", [])], "Her bölümden kaç öğrenci olduğu."),
                 ("Saklama Süresi", [("Ad Soyad", None), ("Öğrenci No", None), ("Pasife Alındığı Tarih", TARIH_BICIMI), ("Saklama Bitiş", TARIH_BICIMI),
                                     ("Durum", None), ("Erteleme Tarihi", TARIH_BICIMI)],
                  [[o["ad_soyad"], o["ogrenci_numarasi"], _tarih_degeri(o.get("pasife_alinma_tarihi")), _tarih_degeri(o["saklama_bitis"]),
                    o["saklama_durumu"], _tarih_degeri(o["erteleme_tarihi"])] for o in saklamalilar],
-                 "Pasife alınalı 2 yıl dolmuş, ertelenmiş ya da 3 ay içinde dolacak Gönüllü öğrenciler (KVKK takibi)."),
+                 "Süresi dolan, uzatılan ya da yakında dolacak gönüllü öğrenciler."),
             ],
         )
