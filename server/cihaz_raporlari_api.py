@@ -10,6 +10,16 @@ from server.yetki_baglama import yetkiyle_bagla
 IZIN_ADI = "CIHAZ_ENVANTER_YONET"
 
 
+def ariza_metni(baslik, aciklama):
+    """Raporda başlık ve açıklama tek metin olarak gösterilir; ikisi aynıysa tekrar edilmez."""
+    baslik, aciklama = (baslik or "").strip(), (aciklama or "").strip()
+    if not aciklama or aciklama.casefold() == baslik.casefold():
+        return baslik or aciklama
+    if not baslik:
+        return aciklama
+    return f"{baslik}: {aciklama}"
+
+
 def _tarih_metni(deger):
     return deger.isoformat() if deger is not None and hasattr(deger, "isoformat") else None
 
@@ -139,7 +149,7 @@ def cihaz_raporlari(
                 "ariza_baslik": k[9],
                 "aciliyet": k[10],
                 # Raporda başlık ve açıklama tek metin olarak gösterilir.
-                "ariza_aciklamasi": f"{k[9]}: {k[4]}" if k[4] else k[9],
+                "ariza_aciklamasi": ariza_metni(k[9], k[4]),
                 "bildirim_tarihi": _tarih_metni(k[5]),
                 "cozum_tarihi": _tarih_metni(k[6]),
                 "durum": "Çözüldü" if k[7] else "Açık",

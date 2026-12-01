@@ -224,7 +224,7 @@ def _renk(renk):
 
 
 def _satir_verileri(sayfa, en_fazla=None):
-    """Boş olmayan satırlar: [(metin, sayisal_mi, kalin_mi, dolgu_rengi, yazi_rengi)] listesi; en_fazla verilirse ilk satır + en_fazla veri satırı."""
+    """Boş olmayan satırlar: [(metin, sayisal_mi, kalin_mi, dolgu_rengi, yazi_rengi, yatay_hiza)] listesi; en_fazla verilirse ilk satır + en_fazla veri satırı."""
     satirlar = []
     for satir in sayfa.iter_rows():
         if all(h.value is None for h in satir):
@@ -232,7 +232,8 @@ def _satir_verileri(sayfa, en_fazla=None):
         satirlar.append([
             (hucre_metni(h), isinstance(h.value, (int, float)) and not isinstance(h.value, bool),
              bool(h.font and h.font.b), _renk(h.fill.fgColor) if (h.fill and h.fill.fill_type == "solid") else None,
-             _renk(h.font.color) if (h.font and h.font.color) else None)
+             _renk(h.font.color) if (h.font and h.font.color) else None,
+             h.alignment.horizontal if h.alignment else None)
             for h in satir
         ])
     toplam = len(satirlar)
@@ -332,8 +333,10 @@ def _kucult(icerik):
     return f"<span style='font-size:7pt'>{icerik}</span>"
 
 
-def _hucre_html(hucre, etiket, zemin, kucuk=False):
-    metin, sayisal, kalin, dolgu, yazi = hucre
+def _hucre_html(hucre, etiket, zemin, kucuk=False, excel_hizasi=False):
+    """excel_hizasi=True: hücre Excel'deki yatay hizasıyla (sol/orta/sağ) çizilir; başlıkla altındaki değerler aynı hizada kalır."""
+    metin, sayisal, kalin, dolgu, yazi, yatay = hucre
+    hiza = yatay if excel_hizasi and yatay in ("left", "center", "right") else ("right" if sayisal else "left")
     renk = yazi if yazi and yazi.upper() != "#000000" else None
     icerik = html.escape(metin)
     if kucuk:
@@ -343,7 +346,7 @@ def _hucre_html(hucre, etiket, zemin, kucuk=False):
     if renk:
         icerik = f"<font color='{renk}'>{icerik}</font>"
     cizgi = f" style='border-bottom:2px solid {CIZGI};'" if etiket == "td" else ""
-    return f"<{etiket} align='{'right' if sayisal else 'left'}' valign='top' bgcolor='{dolgu or zemin}'{cizgi}>{icerik}</{etiket}>"
+    return f"<{etiket} align='{hiza}' valign='top' bgcolor='{dolgu or zemin}'{cizgi}>{icerik}</{etiket}>"
 
 
 def _tablo_html(ad, sayfa):
@@ -377,9 +380,9 @@ def _tablo_html(ad, sayfa):
         zemin = "#F5F8FC" if numara % 2 else "#FFFFFF"
         dolu = [i for i, h in enumerate(satir) if h[0] != ""]
         if not basliklu and len(dolu) == 1 and dolu[0] == 0 and sutun_sayisi > 1:   # tek hücreli satır (ara başlık, açıklama): tüm genişliğe yayılır
-            hucreler = _hucre_html(satir[0], "td", zemin, kucuk).replace("<td ", f"<td colspan='{sutun_sayisi}' ", 1)
+            hucreler = _hucre_html(satir[0], "td", zemin, kucuk, True).replace("<td ", f"<td colspan='{sutun_sayisi}' ", 1)
         else:
-            hucreler = "".join(_hucre_html(h, "td", zemin, kucuk) for h in satir)
+            hucreler = "".join(_hucre_html(h, "td", zemin, kucuk, not basliklu) for h in satir)
         govde.append(f"<tr>{hucreler}</tr>")
     govde.append("</table>")
     return "\n".join(govde)
@@ -476,7 +479,8 @@ def _parcalar(belge):
             for r, (ust, alt) in enumerate(araliklar):
                 ilk_hucre = cerceve.cellAt(r, 0)
                 bant = ilk_hucre.columnSpan() > 1 or ilk_hucre.format().background().color().name().lower() in _ARA_BASLIK_RENKLERI
-                parcalar.append(_Parca(ust, alt, tablo_no, r, sonraki_ile=bolum_basligi or r < baslik_sayisi or bant))
+                gizli_olcu_satiri = r == 0 and not any(cerceve.cellAt(0, c).firstCursorPosition().block().text() for c in range(cerceve.columns()))   # serbest düzenli sayfada sütun genişliklerini veren, tamamen boş görünmez ilk satır
+                parcalar.append(_Parca(ust, alt, tablo_no, r, sonraki_ile=bolum_basligi or r < baslik_sayisi or bant or gizli_olcu_satiri))
             tablo_no += 1
         elif blok.isValid() and blok.text().strip():
             dikdortgen = kutu(blok)
