@@ -75,7 +75,7 @@ def test_izin_notlari_baglari_soyler():
     assert "'Danışanlar'" in notlar["TAKVIM_GORUNTULE"] and "'Danışanlar'" in notlar["ODA_DURUMU_GORUNTULE"]
     cihaz = notlar["CIHAZ_UYGUNLUK_GORUNTULE"]
     assert "'Cihaz Envanteri'" in cihaz
-    assert "ek veri yükler" in notlar["ARIZA_KAYITLARI_YONET"] and "Cihaz uygunluğunu görüntüleme" in notlar["ARIZA_KAYITLARI_YONET"]
+    assert "bu listeyi yüklediği için" in notlar["ARIZA_KAYITLARI_YONET"] and "Cihaz uygunluğunu görüntüleme" in notlar["ARIZA_KAYITLARI_YONET"]
 
 
 def test_randevu_olusturma_takvim_izni_olmadan_verilemez():

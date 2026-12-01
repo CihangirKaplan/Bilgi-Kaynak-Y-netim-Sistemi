@@ -21,10 +21,11 @@ def rol_etiketi(rol):
 
 # Birbirine bağlı izinler (aynı grup): aynı renkli nokta + çok açık aynı renk zemin. (nokta rengi, zemin rengi)
 GRUP_RENKLERI = [
-    ("#2563EB", "#EAF1FF"), ("#16A34A", "#E9F8EE"), ("#D97706", "#FFF3E0"),
-    ("#9333EA", "#F4EBFE"), ("#DB2777", "#FDEBF3"), ("#0891B2", "#E3F6FA"),
-]
-SATIR_RENKLERI = ("#FFFFFF", "#F3F7FF")        # bağımsız izinler: eski değişmeli satır renkleri
+    ("#2563EB", "#EEF4FF"), ("#16A34A", "#EEF9F1"), ("#D97706", "#FFF6E9"),
+    ("#7C3AED", "#F5F0FE"), ("#DB2777", "#FDF1F6"), ("#0891B2", "#EAF7FA"),
+]                                              # zeminler birbirine yakın yumuşaklıkta: hiçbir grup diğerlerinden baskın durmaz
+SATIR_RENKLERI = ("#FFFFFF", "#F6F7F9")        # bağımsız izinler: nötr beyaz / çok açık gri (hiçbir grup rengine benzemez)
+BOS_HUCRE_RENGI = "#B8C4D3"                    # "—" işareti: renkli zeminde de okunur
 
 
 def grup_noktasi(renk):
@@ -240,7 +241,7 @@ class RolIzinSayfasi(QWidget):
 
                 hucre = QTableWidgetItem("✔" if verilmis else "—")
                 hucre.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                hucre.setForeground(QColor("#1D4ED8" if verilmis else "#CBD5E1"))
+                hucre.setForeground(QColor("#1D4ED8" if verilmis else BOS_HUCRE_RENGI))
                 hucre.setBackground(zemin)
                 if verilmis:
                     yazi = hucre.font()
