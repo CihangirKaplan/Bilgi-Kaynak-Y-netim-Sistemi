@@ -36,6 +36,8 @@ def ortam(monkeypatch):
         sql, parametreler = durum["sorgular"][-1]
         if "SELECT ri.izin_var" in sql:
             return (1,) if parametreler[1] in durum["izinler"] else None
+        if "SELECT r.rol_adi FROM kullanicilar" in sql:      # işlemi yapanın rolü (hiyerarşiye göre süzme)
+            return ("MUDUR",)
         raise AssertionError(f"Beklenmeyen tek kayıt sorgusu: {sql}")
 
     cursor.execute.side_effect = sorgula

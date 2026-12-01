@@ -453,21 +453,30 @@ class RolDuzenleDialog(KaydirmaliDiyalog):
         self.switch_aktif._pozisyon = 24 if aktif_durumu else 2
         self.durum_metni_guncelle(aktif_durumu)
 
+    # Sunucudaki rol_adi_anahtari ile aynı kural: büyük/küçük harf, Türkçe harf (ı/i, ş/s, ö/o, ü/u, ç/c, ğ/g), alt çizgi ve fazla boşluk farkı yok sayılır.
+    _ANAHTAR_TABLOSU = str.maketrans("çğıöşüÇĞİÖŞÜABCDEFGHIJKLMNOPQRSTUVWXYZ", "cgiosucgiosuabcdefghijklmnopqrstuvwxyz")
+
+    @classmethod
+    def rol_adi_anahtari(cls, ad):
+        return " ".join(str(ad or "").replace("_", " ").split()).translate(cls._ANAHTAR_TABLOSU)
+
     def rol_var_mi(self, gorunen_ad, rol_id):
+        """Başka bir rolün görünen adı ya da teknik adı (harf farkı gözetmeden) aynıysa True. Sunucu da aynı kontrolü yapar."""
+        anahtar = self.rol_adi_anahtari(gorunen_ad)
         for rol in self.roller:
-            if rol.get("gorunen_ad") == gorunen_ad and rol["rol_id"] != rol_id:
+            if rol["rol_id"] != rol_id and anahtar in (self.rol_adi_anahtari(rol.get("gorunen_ad")), self.rol_adi_anahtari(rol.get("rol_adi"))):
                 return True
-        return False  
+        return False
             
     def rol_kaydet(self):
         rol_id = self.combo_roller.currentData()
-        yeni_ad = self.input_ad.text().strip()
+        yeni_ad = " ".join(self.input_ad.text().split())
         
         if not yeni_ad:
             QMessageBox.warning(self, "Uyarı", "Rol adı boş olamaz.")
             return
         if self.rol_var_mi(yeni_ad, rol_id):
-            QMessageBox.warning(self, "Uyarı", f"'{yeni_ad}' isminde başka bir rol var.")
+            QMessageBox.warning(self, "Uyarı", f"'{yeni_ad}' adında başka bir rol var. Büyük/küçük harf ve Türkçe harf farkı (ı/i, ü/u vb.) ayrı ad sayılmaz.")
             return
     
         # Pasif rol = o roldeki kullanıcılar sisteme giremez: pasife almadan önce kaç kişinin etkileneceği söylenir ve onay istenir.

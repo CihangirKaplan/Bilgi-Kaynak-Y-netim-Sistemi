@@ -42,6 +42,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
 
 ## 2.1 Rol Oluştur
 1. **＋ Rol Oluştur** → **ROL ADI**'nı yazın (örnek: *Gözlemci*) → **Kaydet**.
+   - Var olan bir rolle **aynı adı** veremezsiniz. Büyük/küçük harf ve Türkçe harf farkı ayrı ad sayılmaz: *Müdür* varken *mudur*, *İdari* varken *idari* açılamaz.
 2. Yeni rol **hiç izinsiz** başlar; hiçbir şey yapamaz. İzinleri **İzin Düzenle** ile verirsiniz. Yeni roller **rol hiyerarşisinde en altta** sayılır (bkz. bölüm 3).
 3. Yeni rolü **Kullanıcı & Personel → Kullanıcı Oluştur / Rol Ata** ekranlarından kullanıcılara verirsiniz.
 
@@ -50,6 +51,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
 - **Pasif bir roldeki kullanıcılar sisteme giremez** (yeni girişler ve açık oturumlar dahil). Pasife almadan önce sistem **etkilenecek kullanıcı sayısını** gösterip onay ister.
 - **Kendi rolünüzü pasife alamazsınız.**
 - Pasif role yeni kullanıcı oluşturulamaz ve rol atanamaz.
+- Rol adı boş bırakılamaz ve başka bir rolün adı (harf farkı gözetmeden) verilemez.
 - Rolün pasife alınması **önceki/yeni değerle ve etkilenen kullanıcı sayısıyla** denetim kaydına yazılır.
 
 ## 2.3 İzin Düzenle
