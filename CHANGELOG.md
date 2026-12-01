@@ -31,6 +31,10 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 - İzin tabanlı erişim: her API ucu bir izinle korunur; menüler sunucudan gelen yetkilere göre oluşur ve oturum açıkken yenilenir.
 - Rol & İzin Yönetimi ekranı: rol oluşturma/düzenleme/pasife alma, izin matrisi, izin ön koşulu uyarıları.
 - Rol hiyerarşisi: kullanıcı kendi seviyesindeki ya da üstündeki rolü yönetemez (kullanıcı ve personel işlemlerinde).
+- **Rol adları tekil:** sistem rolleriyle ya da birbiriyle aynı adda rol açılamaz; büyük/küçük harf, Türkçe harf (ı/i, ü/u, ş/s…), alt çizgi ve fazla boşluk farkı
+  ayrı ad sayılmaz (önceden "Müdür", "Proje Asistanı", "Danışma Öğrencisi" adlarıyla ikinci bir rol, "İdari" ile "idari" iki ayrı rol açılabiliyordu). Rol Düzenle'de ad
+  boşluklarla boşaltılamaz ve başka rolün adı verilemez (sunucu da denetler). Kullanıcı Oluştur / Rol Ata listesinde yalnızca işlemi yapanın atayabileceği roller görünür
+  (ör. Müdür listede "Müdür" rolünü görmez; önceden seçince kaydederken reddediliyordu).
 
 ### Kullanıcı ve personel
 
