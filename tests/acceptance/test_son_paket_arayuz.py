@@ -35,7 +35,7 @@ def test_kisayollar_kurulur_ve_tuslari_dogru(pencere_ac):
 
 
 def test_ctrl_n_sayfadaki_yeni_dugmesine_basar(pencere_ac):
-    ana = pencere_ac(["TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR"])
+    ana = pencere_ac(["TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE"])
     sayfaya_git(ana, "Randevu Yönetimi")
     with patch.object(ana, "yeni_randevu_ekrani_ac") as ac:
         yeni = next(b for b in ana.stack.currentWidget().findChildren(QPushButton) if "Yeni Randevu" in b.text())
