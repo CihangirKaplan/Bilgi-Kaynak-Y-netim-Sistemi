@@ -42,3 +42,40 @@ def ozet_kartlarini_kompakt(kartlar, degerler, renkler, kompakt):
         degerler[anahtar].setStyleSheet(
             f"QLabel#ozetDeger {{ color: {renk}; font-size: 20px; }}" if kompakt else f"QLabel#ozetDeger {{ color: {renk}; }}"
         )
+
+
+class KompaktDuzen:
+    """Bir liste sayfasının kısa ekran düzenini yönetir (başlık alt yazısı, süzgeç kartı, özet kartları, tablo satırı).
+
+    Sayfa, tablo ve kartlar kurulduktan sonra bir kez oluşturulur; `resizeEvent` ve `showEvent` içinde `guncelle(self.height())` çağrılır."""
+
+    def __init__(self, ana_duzen, alt_yazi, filtre_duzen, ozet_kartlari, degerler, renkler, tablo, satir_yuksekligi=52):
+        self.ana_duzen = ana_duzen
+        self.alt_yazi = alt_yazi
+        self.filtre_duzen = filtre_duzen
+        self.ozet_kartlari = ozet_kartlari
+        self.degerler = degerler
+        self.renkler = renkler
+        self.tablo = tablo
+        self.satir_yuksekligi = satir_yuksekligi
+        self.normal_tablo_yuksekligi = tablo.minimumHeight()
+        self.kompakt = None
+
+    def guncelle(self, yukseklik):
+        self.uygula(yukseklik < KOMPAKT_ESIK)
+
+    def uygula(self, kompakt):
+        if kompakt == self.kompakt:
+            return
+        self.kompakt = kompakt
+        self.ana_duzen.setContentsMargins(*((16, 10, 16, 8) if kompakt else (24, 20, 24, 18)))
+        self.ana_duzen.setSpacing(8 if kompakt else 16)
+        self.filtre_duzen.setContentsMargins(*((12, 6, 12, 6) if kompakt else (16, 12, 16, 12)))
+        self.filtre_duzen.setSpacing(6 if kompakt else 10)
+        self.alt_yazi.setVisible(not kompakt)
+        ozet_kartlarini_kompakt(self.ozet_kartlari, self.degerler, self.renkler, kompakt)
+        satir = 40 if kompakt else self.satir_yuksekligi
+        self.tablo.verticalHeader().setDefaultSectionSize(satir)
+        self.tablo.setMinimumHeight(150 if kompakt else self.normal_tablo_yuksekligi)
+        for sira in range(self.tablo.rowCount()):
+            self.tablo.setRowHeight(sira, satir)
