@@ -309,3 +309,63 @@ def etkilenen_izinler(kaldirilan, rolun_izin_kodlari, tablo):
                 etkilenen.add(kod)
                 degisti = True
     return etkilenen
+
+
+# ---------------------------------------------------------------- matriste bağlı izinlerin gruplanması (yan yana sıralama ve renk)
+def izin_gruplari(kodlar, menu, izin_kodlari, tablo=None):
+    """Matristeki izinleri bağlılıklarına göre gruplar ve sıralar: bağlı izinler yan yana, temel izin önce.
+
+    kodlar: matristeki izin kodları (mevcut sıralarıyla). Dönüş: [(kod, grup_no | None)] YENİ sırayla. Birbirine bağlı izinler (ör. Takvim,
+    Oda durumu, Randevu oluştur/düzenle/iptal) aynı grup_no'yu alır; hiçbir izne bağlı olmayan izinler None alır ve gruplardan SONRA, mevcut
+    sıralarıyla gelir. Gruplar menüdeki sayfa sırasına göre dizilir; grup içinde önce az ön koşulu olan (temel) izinler gelir."""
+    kodlar = list(kodlar)
+    mevcut = set(kodlar)
+    tablo = tablo if tablo is not None else tamamlama_tablosu(menu, izin_kodlari)
+
+    gerekenler = {}                                           # kod -> bu iznin çalışması için gereken (matriste bulunan) diğer izinler
+    for kod in kodlar:
+        gerekenler[kod] = {k for k in eksik_izinler(kod, set(), tablo) if k in mevcut and k != kod}
+
+    ebeveyn = {kod: kod for kod in kodlar}                    # birleşim-bulma: bağ olan izinleri aynı kümeye koy
+
+    def bul(x):
+        while ebeveyn[x] != x:
+            ebeveyn[x] = ebeveyn[ebeveyn[x]]
+            x = ebeveyn[x]
+        return x
+
+    for kod, gerek in gerekenler.items():
+        for g in gerek:
+            ebeveyn[bul(g)] = bul(kod)
+
+    kumeler = {}
+    for kod in kodlar:
+        kumeler.setdefault(bul(kod), []).append(kod)
+
+    menu_sirasi = {}                                          # kod -> menüde ilk geçtiği sayfanın sırası
+    sira = 0
+    for _, ogeler in menu:
+        for oge in ogeler:
+            adlar = [oge.get("izin")] + list(oge.get("ek_izin", ())) + list(oge.get("aksiyon_ek_izin", ())) + [a[1] for a in oge.get("aksiyon", [])]
+            for ad in adlar:
+                for kod in izin_kodlari.get(ad, ()):
+                    menu_sirasi.setdefault(kod, sira)
+            sira += 1
+    konum = {kod: i for i, kod in enumerate(kodlar)}
+
+    gruplar = [uyeler for uyeler in kumeler.values() if len(uyeler) > 1]
+    yalnizlar = [uyeler[0] for uyeler in kumeler.values() if len(uyeler) == 1]
+    gruplar.sort(key=lambda uyeler: min(menu_sirasi.get(k, 10 ** 6 + konum[k]) for k in uyeler))
+
+    sonuc = []
+    for no, uyeler in enumerate(gruplar):
+        uyeler.sort(key=lambda k: (len(gerekenler[k]), menu_sirasi.get(k, 10 ** 6), konum[k]))
+        sonuc += [(k, no) for k in uyeler]
+    sonuc += [(k, None) for k in sorted(yalnizlar, key=lambda k: konum[k])]
+    return sonuc
+
+
+def izin_gruplarini_getir(kodlar):
+    """Uygulamanın gerçek menüsüne göre matristeki izinlerin grupları: [(kod, grup_no | None)] yeni sırayla."""
+    import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
+    return izin_gruplari(kodlar, main_window.MENU, main_window.IZIN_KODLARI)

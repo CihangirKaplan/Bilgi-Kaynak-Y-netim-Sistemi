@@ -214,3 +214,96 @@ def test_yeni_baglar_icin_not_vardir_ve_kaldirma_etkisi_hesaplanir():
     tum = set(TUM_KODLAR)
     assert "OGRENCI_KAYDI_SIL" in ib.etkilenen_izinler("FAALIYET_KAYITLARI_DUZENLE", tum, TABLO)
     assert "ODA_ETKINLIK_YONET" in ib.etkilenen_izinler("ODA_ETKINLIK_GORUNTULE", tum, TABLO)
+
+
+# ---------------------------------------------------------------- matriste bağlı izinler yan yana ve aynı renkte
+KODLAR_M = {
+    1: ("DUYURU_YONET", "Duyuruları yönet"), 2: ("RANDEVU_OLUSTUR", "Randevu oluştur"), 3: ("CIHAZ_EKLE", "Cihaz ekle"),
+    4: ("TAKVIM_GORUNTULE", "Takvim görüntüle"), 5: ("ODA_DURUMU_GORUNTULE", "Oda durumu görüntüle"), 6: ("AUDIT_KAYITLARI_INCELE", "Audit incele"),
+    7: ("RANDEVU_IPTAL", "Randevu iptal"), 8: ("CIHAZ_ENVANTER_YONET", "Cihaz envanter yönet"), 9: ("CIHAZ_UYGUNLUK_GORUNTULE", "Cihaz uygunluk"),
+}
+IZINLER_M = [{"izin_id": i, "izin_adi": k, "gorunen_ad": ad} for i, (k, ad) in KODLAR_M.items()]      # bilerek karışık sırada
+
+
+def matris_sayfasi(qt_app):
+    s = sri.RolIzinSayfasi(None, "t", "http://s")
+    s.matris_tablosunu_doldur({"roller": ROLLER_M, "izinler": IZINLER_M, "rol_izin_map": {"1": [1, 2, 4, 5], "6": list(KODLAR_M)}})
+    return s
+
+
+def _satirlar(s):
+    return [(s.tablo.item(r, 0).toolTip().split("\n")[0], r) for r in range(s.tablo.rowCount())]
+
+
+def test_gruplama_fonksiyonu_bagli_izinleri_yan_yana_temel_izni_basa_koyar():
+    sonuc = ib.izin_gruplari([k for k, _ in KODLAR_M.values()], MENU, IZIN_KODLARI)
+    kodlar = [k for k, _ in sonuc]
+    grup = dict(sonuc)
+    assert grup["TAKVIM_GORUNTULE"] == grup["RANDEVU_OLUSTUR"] == grup["RANDEVU_IPTAL"] == grup["ODA_DURUMU_GORUNTULE"] is not None
+    assert grup["CIHAZ_EKLE"] == grup["CIHAZ_ENVANTER_YONET"] == grup["CIHAZ_UYGUNLUK_GORUNTULE"] is not None
+    assert grup["RANDEVU_OLUSTUR"] != grup["CIHAZ_EKLE"]
+    assert grup["DUYURU_YONET"] is None and grup["AUDIT_KAYITLARI_INCELE"] is None
+    assert kodlar.index("TAKVIM_GORUNTULE") < kodlar.index("RANDEVU_OLUSTUR")            # temel izin, ona bağlıdan önce
+    assert kodlar.index("CIHAZ_UYGUNLUK_GORUNTULE") < kodlar.index("CIHAZ_EKLE")
+    assert kodlar[-2:] == ["DUYURU_YONET", "AUDIT_KAYITLARI_INCELE"]                     # bağımsızlar sonda, kendi sıralarında
+
+
+def test_her_grup_bitisiktir_arada_baska_grubun_izni_yoktur():
+    sonuc = ib.izin_gruplari([k for k, _ in KODLAR_M.values()], MENU, IZIN_KODLARI)
+    gorulen, onceki = set(), "yok"
+    for _, no in sonuc:
+        if no != onceki:
+            assert no is None or no not in gorulen, "grup bölünmüş"
+            if no is not None:
+                gorulen.add(no)
+        onceki = no
+
+
+def test_gruplamada_tum_gercek_izinler_kaybolmaz_ve_tekrarlanmaz():
+    karisik = list(reversed(TUM_KODLAR))
+    sonuc = ib.izin_gruplari(karisik, MENU, IZIN_KODLARI)
+    assert sorted(k for k, _ in sonuc) == sorted(karisik)
+
+
+def test_matris_satirlari_gruplanmis_sirada_ve_ayni_zemin_renginde(qt_app):
+    s = matris_sayfasi(qt_app)
+    adlar = [k for k, _ in _satirlar(s)]
+    assert adlar.index("TAKVIM_GORUNTULE") < adlar.index("RANDEVU_OLUSTUR")
+    assert adlar[-2:] == ["DUYURU_YONET", "AUDIT_KAYITLARI_INCELE"]
+    zemin = {k: s.tablo.item(r, 0).background().color().name() for k, r in _satirlar(s)}
+    assert zemin["TAKVIM_GORUNTULE"] == zemin["RANDEVU_OLUSTUR"] == zemin["ODA_DURUMU_GORUNTULE"] == zemin["RANDEVU_IPTAL"]
+    assert zemin["CIHAZ_EKLE"] == zemin["CIHAZ_UYGUNLUK_GORUNTULE"] and zemin["CIHAZ_EKLE"] != zemin["TAKVIM_GORUNTULE"]
+    # rol sütunlarındaki hücreler de aynı zeminde
+    r = dict(_satirlar(s))["RANDEVU_OLUSTUR"]
+    assert s.tablo.item(r, 1).background().color().name() == zemin["RANDEVU_OLUSTUR"]
+
+
+def test_bagli_izinlerde_renkli_nokta_vardir_bagimsizlarda_yoktur(qt_app):
+    s = matris_sayfasi(qt_app)
+    satir = dict(_satirlar(s))
+    assert not s.tablo.item(satir["RANDEVU_OLUSTUR"], 0).icon().isNull() and not s.tablo.item(satir["CIHAZ_EKLE"], 0).icon().isNull()
+    assert s.tablo.item(satir["DUYURU_YONET"], 0).icon().isNull() and s.tablo.item(satir["AUDIT_KAYITLARI_INCELE"], 0).icon().isNull()
+
+
+def test_nokta_ipucu_birlikte_calisan_izinleri_listeler_ve_aciklama_satiri_renk_kuralini_soyler(qt_app):
+    s = matris_sayfasi(qt_app)
+    ipucu = s.tablo.item(dict(_satirlar(s))["RANDEVU_OLUSTUR"], 0).toolTip()
+    assert "Birlikte çalışan izinler (aynı renk)" in ipucu and "Takvim görüntüle" in ipucu and "Oda durumu görüntüle" in ipucu
+    assert "Cihaz ekle" not in ipucu
+    assert "Aynı renkli noktaya" in s.lbl_aciklama.text() and not s.lbl_aciklama.isHidden()
+
+
+def test_gruplama_secili_izin_kimligini_bozmaz(qt_app):
+    s = matris_sayfasi(qt_app)
+    r = dict(_satirlar(s))["RANDEVU_OLUSTUR"]
+    s.tablo.selectRow(r)
+    assert s.secili_izin_id() == 2
+
+
+def test_bilgi_dugmeli_satirlarda_kap_saydamdir_ad_yazisi_kapanmaz(qt_app):
+    """Düğme kabına zemin rengi verilirse opak kalıp iznin adını örter (görüntüde yakalanan hata); kap saydam kalmalı."""
+    s = matris_sayfasi(qt_app)
+    r = dict(_satirlar(s))["RANDEVU_OLUSTUR"]                                       # notu olan satır: hücrede ⓘ düğmeli kap var
+    kap = s.tablo.cellWidget(r, 0)
+    assert kap is not None and kap.styleSheet() == "" and not kap.autoFillBackground()
+    assert s.tablo.item(r, 0).text() == "Randevu oluştur"
