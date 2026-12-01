@@ -191,6 +191,50 @@ def test_gc_zamanlayicisi_arayuz_is_parcacaginda_calisir_ve_aralik_ayarlidir(qt_
     assert arka._KOPRU.thread() is QApplication.instance().thread()
 
 
+def test_isciler_qt_ye_hic_dokunmaz_sinyal_yayinlamaz_sonuc_yalnizca_python_kuyrugundan_gelir(qt_app):
+    """Windows çökmesinin dersi: iş parçacıkları arası Qt sinyaliyle Python nesnesi taşımak bellek bozuyordu. İşçi kodu saf Python olmalı."""
+    from PySide6.QtCore import QObject, Signal
+    for islev in (arka._isci_dongusu, arka._calistir):
+        kullanilan = set(islev.__code__.co_names)                       # işlevin gerçekten başvurduğu adlar (açıklama satırları sayılmaz)
+        assert not {"emit", "Signal", "connect", "QTimer", "QObject", "QApplication", "_KOPRU", "kopru"} & kullanilan, kullanilan
+        assert not [ad for ad in kullanilan if ad.startswith("Q")]
+    assert arka._calistir.__code__.co_names == ("BaseException", "_SONUCLAR", "put") or "_SONUCLAR" in arka._calistir.__code__.co_names
+    assert not [ad for ad, v in vars(arka._Kopru).items() if isinstance(v, Signal)]        # köprüde sinyal yok
+    assert issubclass(arka._Kopru, QObject)
+
+    gelen = []
+    kopru = arka._kopruyu_al()
+    arka_planda(lambda: "x", gelen.append)
+    arka._SONUCLAR.put((10_000_000, "kimsenin degil"))                 # bilinmeyen kimlik: sessizce yok sayılır
+    assert bekle(lambda: gelen == ["x"])
+    assert kopru._isler == {}
+
+
+def test_sonuc_kuyrugu_yalnizca_arayuz_zamanlayicisiyla_bosaltilir_is_bitince_zamanlayici_durur(qt_app):
+    kopru = arka._kopruyu_al()
+    serbest = threading.Event()
+    gelen = []
+    arka_planda(lambda: serbest.wait(5) and 7, gelen.append)
+    assert kopru._zamanlayici.isActive() and kopru._zamanlayici.interval() == arka.KUYRUK_ARALIGI_MS     # iş varken kuyruk yoklanır
+    QApplication.processEvents()
+    assert gelen == []                                                  # iş sürerken teslim yok
+    serbest.set()
+    assert bekle(lambda: gelen == [7])
+    assert bekle(lambda: not kopru._zamanlayici.isActive())             # iş kalmayınca boşta yoklama yapılmaz (verimli)
+
+
+def test_sonuc_gecikmesi_gozle_fark_edilmez(qt_app):
+    """Kısa bir iş, arayüze en geç birkaç yoklama aralığında teslim edilir."""
+    olcumler = []
+    for _ in range(10):
+        bas = time.monotonic()
+        bitti = []
+        arka_planda(lambda: 1, lambda s: bitti.append(time.monotonic()))
+        assert bekle(lambda: bool(bitti))
+        olcumler.append(bitti[0] - bas)
+    assert max(olcumler) < 0.3, olcumler
+
+
 def test_sahibi_kapanmissa_sonuc_atilir_hata_vermez(qt_app):
     etiket = QLabel("x")
     gelen, serbest = [], threading.Event()

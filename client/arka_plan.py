@@ -9,7 +9,8 @@ Qt/PySide güvenliği (Windows'ta görülen 0xc0000374 bellek bozulması çökme
 - Python'un döngüsel çöp toplayıcısı (GC) herhangi bir iş parçacığında tetiklenebilir; işçiler ağ kodu çalıştırıp çok nesne ürettiğinden GC işçide çalışıp
   başka iş parçacığında yaşayan Qt nesnelerini (zamanlayıcılı pencereler) yanlış iş parçacığında silebilirdi. Bu yüzden otomatik GC kapatılır ve döngüsel
   çöp toplama yalnızca arayüz iş parçacığında, zamanlayıcıyla yapılır.
-- İşçiler hiçbir Qt/pencere nesnesine dokunmaz, oluşturmaz ya da bırakmaz; tek ortak nesne, arayüzde yaşayan kalıcı köprünün sinyalidir.
+- İşçiler Qt'ye HİÇ dokunmaz (sinyal bile yaymaz): sonuçlar sıradan bir Python kuyruğuna konur, arayüzdeki zamanlayıcı kuyruğu boşaltıp sahiplerin geri çağrılarını çalıştırır.
+  (Qt sinyaliyle iş parçacıkları arası Python nesnesi taşımak Windows'ta Python 3.14 + PySide6 ile bellek bozulmasına yol açtı.)
 
 Varsayılan KAPALI: ortam değişkeni TKYS_ARKA_PLAN=1 (evet/açık) verilirse arka plan çalışma biçimi açılır; aksi hâlde istekler eskisi gibi arayüzde (eşzamanlı)
 yapılır. Windows'ta (Python 3.14) tam doğrulandıktan sonra varsayılan açılacaktır.
@@ -22,13 +23,14 @@ import threading
 import time
 
 import requests
-from PySide6.QtCore import QObject, QTimer, Qt, Signal, Slot
+from PySide6.QtCore import QObject, QTimer, Slot
 
 from client.api_yoneticisi import ham_istek
 
 logger = logging.getLogger(__name__)
 
 ARKA_PLAN_ISCI_SAYISI = 4
+KUYRUK_ARALIGI_MS = 50          # iş varken sonuç kuyruğunun arayüzde boşaltılma sıklığı (gözle fark edilmez)
 GC_ARALIGI_MS = 2000            # arayüz iş parçacığında döngüsel çöp toplama sıklığı
 TAM_GC_HER = 15                 # her bu kadar turda bir tam toplama (öbürlerinde yalnızca genç nesiller)
 _ACIK_DEGERLER = ("1", "evet", "açık", "acik", "true", "on")
@@ -61,16 +63,20 @@ ag_durumu = AgDurumu()
 
 
 class _Kopru(QObject):
-    """Arka plan iş parçacıkları ile arayüz arasındaki TEK, kalıcı köprü. Arayüz iş parçacığında oluşturulur ve uygulama boyunca yaşar.
-    İşçiler yalnızca bu nesnenin sinyalini yayar; hiçbir Qt nesnesi arka plan iş parçacığında oluşturulmaz, silinmez ya da bırakılmaz."""
-    bitti = Signal(int, object)
+    """Arka plan işçilerinin sonuçlarını arayüze teslim eden TEK, kalıcı nesne; arayüz iş parçacığında yaşar.
+
+    İşçiler Qt'ye HİÇ dokunmaz: sonucu sıradan bir Python kuyruğuna (`_SONUCLAR`) koyarlar. Bu nesne, iş varken kısa aralıklarla (50 ms) kuyruğu arayüz
+    iş parçacığında boşaltır ve sahiplerin geri çağrılarını çalıştırır. Qt sinyaliyle iş parçacıkları arası Python nesnesi taşımak Windows'ta (Python 3.14 +
+    PySide6) bellek bozulmasına yol açtığından bilerek kullanılmaz; iş parçacıkları arasındaki tek köprü kuyruktur."""
 
     def __init__(self):
         super().__init__()
         self._isler = {}                          # kimlik -> (tamamlandi, sahip, islev); yalnızca arayüz iş parçacığında okunur/yazılır
         self._sayac = 0
         self._gc_turu = 0
-        self.bitti.connect(self._teslim, Qt.QueuedConnection)
+        self._zamanlayici = QTimer(self)          # sonuç kuyruğunu boşaltır; yalnızca iş varken çalışır
+        self._zamanlayici.setInterval(KUYRUK_ARALIGI_MS)
+        self._zamanlayici.timeout.connect(self._sonuclari_isle)
         self._gc_zamanlayici = QTimer(self)       # döngüsel çöp toplama YALNIZCA arayüz iş parçacığında çalışır
         self._gc_zamanlayici.setInterval(GC_ARALIGI_MS)
         self._gc_zamanlayici.timeout.connect(self._gc_calistir)
@@ -79,6 +85,8 @@ class _Kopru(QObject):
     def kaydet(self, tamamlandi, sahip, islev):
         self._sayac += 1
         self._isler[self._sayac] = (tamamlandi, sahip, islev)
+        if not self._zamanlayici.isActive():
+            self._zamanlayici.start()
         return self._sayac
 
     @Slot()
@@ -86,7 +94,18 @@ class _Kopru(QObject):
         self._gc_turu += 1
         gc.collect() if self._gc_turu % TAM_GC_HER == 0 else gc.collect(1)
 
-    @Slot(int, object)
+    @Slot()
+    def _sonuclari_isle(self):
+        """Bitmiş işlerin sonuçlarını arayüz iş parçacığında teslim eder; bekleyen iş kalmadıysa zamanlayıcıyı durdurur."""
+        while True:
+            try:
+                kimlik, sonuc = _SONUCLAR.get_nowait()
+            except queue.Empty:
+                break
+            self._teslim(kimlik, sonuc)
+        if not self._isler:
+            self._zamanlayici.stop()
+
     def _teslim(self, kimlik, sonuc):
         tamamlandi, sahip, _islev = self._isler.pop(kimlik, (None, None, None))
         if tamamlandi is None:
@@ -102,7 +121,8 @@ class _Kopru(QObject):
 
 
 _KOPRU = None
-_KUYRUK = queue.SimpleQueue()
+_KUYRUK = queue.SimpleQueue()                      # arayüz -> işçi: (kimlik, işlev)
+_SONUCLAR = queue.SimpleQueue()                    # işçi -> arayüz: (kimlik, sonuç)
 _ISCILER = []
 
 
@@ -124,21 +144,19 @@ def _kopruyu_al():
 
 
 def _isci_dongusu():
+    """İşçi iş parçacığı: yalnızca saf Python (Qt'ye dokunmaz)."""
     while True:
-        kopru, kimlik, islev = _KUYRUK.get()
-        _calistir(kopru, kimlik, islev)
-        del kopru, kimlik, islev                  # bir sonraki işi beklerken eski işe tutunmaz
+        kimlik, islev = _KUYRUK.get()
+        _calistir(kimlik, islev)
+        del kimlik, islev                         # bir sonraki işi beklerken eski işe tutunmaz
 
 
-def _calistir(kopru, kimlik, islev):
+def _calistir(kimlik, islev):
     try:
         sonuc = islev()
     except BaseException as hata:                 # hata da nesne olarak teslim edilir; arayüz kendi karar verir
         sonuc = hata
-    try:
-        kopru.bitti.emit(kimlik, sonuc)
-    except RuntimeError:                          # uygulama kapanırken nesne silinmiş olabilir
-        pass
+    _SONUCLAR.put((kimlik, sonuc))
 
 
 def arka_planda(islev, tamamlandi, sahip=None):
@@ -146,7 +164,7 @@ def arka_planda(islev, tamamlandi, sahip=None):
     arayüz iş parçacığında teslim edilir. `sahip` (bir Qt nesnesi) kapanmışsa sonuç atılır. Yalnızca arayüz iş parçacığından çağrılır."""
     kopru = _kopruyu_al()
     kimlik = kopru.kaydet(tamamlandi, sahip, islev)
-    _KUYRUK.put((kopru, kimlik, islev))
+    _KUYRUK.put((kimlik, islev))
 
 
 def toplu_getir(api_url, basliklar, yollar, zaman_asimi=(3, 10)):
