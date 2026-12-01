@@ -1,9 +1,11 @@
+"""Faaliyet türleri yönetim penceresi: listele, ekle, düzenle (liste yönetimi; form tabanı gerektirmez)."""
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QLabel, QPushButton, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView, QMessageBox,
-    QLineEdit, QSpinBox, QDialogButtonBox
+    QDialog, QVBoxLayout, QHBoxLayout, QFrame,
+    QLabel, QPushButton, QTableWidgetItem,
+    QHeaderView, QMessageBox,
+    QLineEdit, QSpinBox
 )
 
 from client.api_yoneticisi import (
@@ -11,76 +13,65 @@ from client.api_yoneticisi import (
     oturum_hatasi_mi
 )
 from client.bildirim_toast import basari_bildirimi
+from client.tablo_tasarimi import FORM_STIL, tablo_olustur
 
 
 # Sunucudaki FAALIYET_PUANI_EN_FAZLA ile aynı olmalıdır (puan x miktar çarpımı veritabanı sınırını aşmasın).
 FAALIYET_PUANI_EN_FAZLA = 10_000
 
-STIL = """
-QDialog {
-    background-color: #F0F5FF;
-}
-
-QLabel {
-    color: #0A1F5C;
-    font-size: 13px;
-}
-
-QTableWidget {
-    background-color: white;
-    color: #243653;
-    border: 1px solid #D6E2F5;
-    border-radius: 6px;
-    gridline-color: #E3EAF5;
-}
-
-QHeaderView::section {
-    background-color: #E5EFFD;
-    color: #0A1F5C;
-    font-weight: bold;
-    padding: 10px;
-    border: 1px solid #D6E2F5;
-}
-
-QLineEdit, QSpinBox {
-    background-color: white;
-    color: #243653;
-    border: 1px solid #D1DDED;
-    border-radius: 7px;
-    padding: 7px;
-    min-height: 25px;
-}
-
-QLineEdit:focus, QSpinBox:focus {
-    border: 1px solid #285CE6;
-}
-
-QPushButton {
-    background-color: #285CE6;
-    color: white;
-    border: none;
-    border-radius: 7px;
-    padding: 10px 16px;
-    font-weight: bold;
-}
-
-QPushButton:hover {
-    background-color: #1E4BC5;
-}
-
-QPushButton#ikincil {
-    background-color: #E8F1FF;
-    color: #0A4F9B;
-    border: 1px solid #D1E2FB;
-}
-
-QPushButton#ikincil:hover {
-    background-color: #D8E8FF;
-}
+# Açık tema zorlanır: Windows koyu temasında yazılar/kutular okunmaz hale gelmesin.
+STIL = FORM_STIL + """
+QSpinBox { background: white; color: #0F2552; border: 1px solid #C7D9FB; border-radius: 10px; padding: 0px 12px;
+           font-size: 13px; font-weight: 700; }
+QSpinBox:focus { border: 2px solid #3B82F6; }
+QSpinBox::up-button, QSpinBox::down-button { width: 0px; height: 0px; border: none; }
+QSpinBox QLineEdit { background: transparent; color: #0F2552; border: none; padding: 0; }
+QLabel#baslik { color: #0F2552; font-size: 19px; font-weight: 800; }
+QLabel#altBaslik { color: #5B6B8C; font-size: 12px; font-weight: 500; }
+QLabel#alanAdi { color: #1E3A8A; font-size: 13px; font-weight: 800; }
+QLabel#ipucu { color: #5B6B8C; font-size: 12px; font-weight: 500; }
+QLabel#bolumBasligi { color: #0F2552; font-size: 14px; font-weight: 800; }
+QLabel#bosListe { color: #94A3B8; font-size: 13px; font-weight: 500; }
+QFrame#kart { background: white; border: 1px solid #DCE6FA; border-radius: 14px; }
+QFrame#kart QLabel { background: transparent; }
+QPushButton#birincil { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #1D4ED8, stop:1 #3B82F6); color: white; border: none;
+                       border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 800; }
+QPushButton#birincil:hover { background: #1E40AF; }
+QPushButton#birincil:disabled { background: #B9C7E6; color: #EEF2FA; }
+QPushButton#ikincil { background: white; color: #1E3A8A; border: 1px solid #C7D9FB; border-radius: 10px; padding: 10px 18px;
+                      font-size: 13px; font-weight: 700; }
+QPushButton#ikincil:hover { background: #EEF4FF; }
+QPushButton#ikincil:disabled { color: #9AA9C7; background: #F3F6FC; }
 """
 
 
+def puan_kutusu(deger=0):
+    """Puan için sayı kutusu (okları gizli; Windows'ta bozuk çiziliyordu). Üst sınır sunucuyla aynıdır."""
+    kutu = QSpinBox()
+    kutu.setRange(0, FAALIYET_PUANI_EN_FAZLA)
+    kutu.setValue(deger)
+    kutu.setMinimumHeight(40)
+    kutu.setToolTip(f"0 - {FAALIYET_PUANI_EN_FAZLA:,}".replace(",", "."))
+    return kutu
+
+
+def alan(ad, kutu):
+    """Alan adı üstte, giriş kutusu altta."""
+    lay = QVBoxLayout()
+    lay.setSpacing(4)
+    etiket = QLabel(ad)
+    etiket.setObjectName("alanAdi")
+    lay.addWidget(etiket)
+    lay.addWidget(kutu)
+    return lay
+
+
 class FaaliyetTurleriDialog(QDialog):
+    """Faaliyet türlerini listeler; yeni tür ekler, seçili türün adını/puanını düzenler.
+
+    Düzen: başlık + açıklama, temiz liste (satıra çift tıklayınca düzenleme açılır), altta "Yeni faaliyet türü" kartı. Enter tuşu
+    yanlışlıkla kayıt eklemez; ad alanında Enter eklemeyi tetikler.
+    """
 
     def __init__(self, api_url, token, parent=None):
         super().__init__(parent)
@@ -89,100 +80,96 @@ class FaaliyetTurleriDialog(QDialog):
         self.token = token
 
         self.setWindowTitle("Faaliyet Türleri Yönetimi")
-        self.setMinimumSize(720, 560)
+        self.setMinimumSize(640, 640)
         self.setStyleSheet(STIL)
 
         ana = QVBoxLayout(self)
-        ana.setSpacing(14)
+        ana.setContentsMargins(24, 22, 24, 18)
+        ana.setSpacing(12)
 
-        baslik = QLabel("Faaliyet Türleri ve Puanları")
-        baslik.setStyleSheet(
-            "font-size: 19px; font-weight: bold;"
-        )
+        baslik = QLabel("Faaliyet türleri ve puanları")
+        baslik.setObjectName("baslik")
+        aciklama = QLabel("Her faaliyet türünün puanı, kayıttaki miktarla çarpılarak öğrencinin puanına eklenir.")
+        aciklama.setObjectName("altBaslik")
+        aciklama.setWordWrap(True)
         ana.addWidget(baslik)
-
-        aciklama = QLabel(
-            "Yeni faaliyet türü ekleyebilir ve "
-            "mevcut faaliyetlerin puanlarını görüntüleyebilirsiniz."
-        )
         ana.addWidget(aciklama)
 
-        self.tablo = QTableWidget()
-        self.tablo.setColumnCount(3)
-        self.tablo.setHorizontalHeaderLabels(
-            ["ID", "Faaliyet Türü", "Puan"]
-        )
+        liste_baslik_satiri = QHBoxLayout()
+        liste_baslik = QLabel("Kayıtlı türler")
+        liste_baslik.setObjectName("bolumBasligi")
+        self.lbl_adet = QLabel("")
+        self.lbl_adet.setObjectName("ipucu")
+        liste_baslik_satiri.addWidget(liste_baslik)
+        liste_baslik_satiri.addWidget(self.lbl_adet)
+        liste_baslik_satiri.addStretch(1)
+        self.duzenle_btn = QPushButton("Seçili türü düzenle")
+        self.duzenle_btn.setObjectName("ikincil")
+        self.duzenle_btn.setAutoDefault(False)
+        self.duzenle_btn.setCursor(Qt.PointingHandCursor)
+        self.duzenle_btn.setToolTip("Listeden bir tür seçin (çift tıklamak da düzenlemeyi açar).")
+        self.duzenle_btn.clicked.connect(self.faaliyet_duzenle)
+        liste_baslik_satiri.addWidget(self.duzenle_btn)
+        ana.addLayout(liste_baslik_satiri)
 
-        self.tablo.horizontalHeader().setSectionResizeMode(
-            0, QHeaderView.ResizeToContents
-        )
-        self.tablo.horizontalHeader().setSectionResizeMode(
-            1, QHeaderView.Stretch
-        )
-        self.tablo.horizontalHeader().setSectionResizeMode(
-            2, QHeaderView.ResizeToContents
-        )
-
-        self.tablo.setEditTriggers(
-            QAbstractItemView.NoEditTriggers
-        )
-
-        self.tablo.setSelectionBehavior(
-            QAbstractItemView.SelectRows
-        )
-
+        self.tablo = tablo_olustur(["ID", "Faaliyet Türü", "Puan"])
+        self.tablo.setMinimumHeight(250)
+        ust = self.tablo.horizontalHeader()
+        ust.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        ust.setSectionResizeMode(1, QHeaderView.Stretch)
+        ust.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.tablo.cellDoubleClicked.connect(lambda *_: self.faaliyet_duzenle())
+        self.tablo.itemSelectionChanged.connect(self._secime_gore_dugme)
         ana.addWidget(self.tablo, 1)
 
-        form_baslik = QLabel("Yeni Faaliyet Türü Ekle")
-        form_baslik.setStyleSheet(
-            "font-size: 15px; font-weight: bold;"
-        )
-        ana.addWidget(form_baslik)
-
-        form = QFormLayout()
+        kart = QFrame()
+        kart.setObjectName("kart")
+        kart_lay = QVBoxLayout(kart)
+        kart_lay.setContentsMargins(16, 14, 16, 14)
+        kart_lay.setSpacing(10)
+        form_baslik = QLabel("Yeni faaliyet türü ekle")
+        form_baslik.setObjectName("bolumBasligi")
+        kart_lay.addWidget(form_baslik)
 
         self.ad = QLineEdit()
         self.ad.setMaxLength(100)
-        self.ad.setPlaceholderText(
-            "Faaliyet türünün adını girin"
-        )
+        self.ad.setMinimumHeight(40)
+        self.ad.setPlaceholderText("Örn. Seminer katılımı")
+        self.ad.returnPressed.connect(self.faaliyet_ekle)
 
-        self.puan = QSpinBox()
-        self.puan.setRange(0, FAALIYET_PUANI_EN_FAZLA)
-        self.puan.setValue(0)
+        self.puan = puan_kutusu(0)
+        self.puan.setMinimumWidth(110)
 
-        form.addRow("Faaliyet Adı:", self.ad)
-        form.addRow("Puan:", self.puan)
+        satir = QHBoxLayout()
+        satir.setSpacing(12)
+        satir.addLayout(alan("Faaliyet adı", self.ad), 4)
+        satir.addLayout(alan("Puan", self.puan), 1)
+        kart_lay.addLayout(satir)
 
-        ana.addLayout(form)
-
-        butonlar = QHBoxLayout()
-
-        self.ekle_btn = QPushButton(
-            "+ Yeni Faaliyet Türü Ekle"
-        )
+        self.ekle_btn = QPushButton("Ekle")
+        self.ekle_btn.setObjectName("birincil")
+        self.ekle_btn.setAutoDefault(False)
         self.ekle_btn.setCursor(Qt.PointingHandCursor)
         self.ekle_btn.clicked.connect(self.faaliyet_ekle)
+        kart_lay.addWidget(self.ekle_btn, 0, Qt.AlignRight)
+        ana.addWidget(kart)
 
-        self.duzenle_btn = QPushButton(
-            "✎ Seçili Faaliyeti Düzenle"
-        )
-        self.duzenle_btn.setObjectName("ikincil")
-        self.duzenle_btn.setCursor(Qt.PointingHandCursor)
-        self.duzenle_btn.clicked.connect(self.faaliyet_duzenle)
-
+        alt = QHBoxLayout()
+        alt.addStretch(1)
         kapat_btn = QPushButton("Kapat")
         kapat_btn.setObjectName("ikincil")
+        kapat_btn.setAutoDefault(False)
+        kapat_btn.setCursor(Qt.PointingHandCursor)
         kapat_btn.clicked.connect(self.accept)
+        alt.addWidget(kapat_btn)
+        ana.addLayout(alt)
 
-        butonlar.addWidget(self.ekle_btn)
-        butonlar.addWidget(self.duzenle_btn)
-        butonlar.addStretch()
-        butonlar.addWidget(kapat_btn)
-
-        ana.addLayout(butonlar)
-
+        self._secime_gore_dugme()
         self.verileri_yukle()
+
+    def _secime_gore_dugme(self):
+        """Düzenle düğmesi yalnız bir tür seçiliyken tıklanabilir."""
+        self.duzenle_btn.setEnabled(bool(self.tablo.selectionModel().selectedRows()))
 
     def _istek(self, metot, yol, **kwargs):
         headers = {
@@ -231,6 +218,8 @@ class FaaliyetTurleriDialog(QDialog):
         faaliyetler = cevap.json()
 
         self.tablo.setRowCount(len(faaliyetler))
+        self.lbl_adet.setText(f"({len(faaliyetler)})")
+        self._secime_gore_dugme()
 
         for satir, faaliyet in enumerate(faaliyetler):
             alanlar = [
@@ -321,44 +310,47 @@ class FaaliyetTurleriDialog(QDialog):
 
         pencere = QDialog(self)
         pencere.setWindowTitle("Faaliyet Türünü Düzenle")
-        pencere.setMinimumWidth(420)
+        pencere.setMinimumWidth(440)
         pencere.setStyleSheet(STIL)
 
         ana = QVBoxLayout(pencere)
+        ana.setContentsMargins(24, 22, 24, 18)
+        ana.setSpacing(12)
 
-        baslik = QLabel("Seçili Faaliyet Türünü Düzenle")
-        baslik.setStyleSheet(
-            "font-size: 16px; font-weight: bold;"
-        )
+        baslik = QLabel("Faaliyet türünü düzenle")
+        baslik.setObjectName("baslik")
         ana.addWidget(baslik)
-
-        form = QFormLayout()
+        ipucu = QLabel("Puanı değiştirirseniz geçmiş kayıtların da güncellenip güncellenmeyeceğini soracağız.")
+        ipucu.setObjectName("altBaslik")
+        ipucu.setWordWrap(True)
+        ana.addWidget(ipucu)
 
         ad_alani = QLineEdit(eski_ad)
         ad_alani.setMaxLength(100)
+        ad_alani.setMinimumHeight(40)
+        puan_alani = puan_kutusu(eski_puan)
 
-        puan_alani = QSpinBox()
-        puan_alani.setRange(0, FAALIYET_PUANI_EN_FAZLA)
-        puan_alani.setValue(eski_puan)
+        satir = QHBoxLayout()
+        satir.setSpacing(12)
+        satir.addLayout(alan("Faaliyet adı", ad_alani), 4)
+        satir.addLayout(alan("Puan", puan_alani), 1)
+        ana.addLayout(satir)
 
-        form.addRow("Faaliyet Adı:", ad_alani)
-        form.addRow("Puan:", puan_alani)
-
-        ana.addLayout(form)
-
-        butonlar = QDialogButtonBox(
-            QDialogButtonBox.Save | QDialogButtonBox.Cancel
-        )
-
-        butonlar.button(
-            QDialogButtonBox.Save
-        ).setText("Kaydet")
-
-        butonlar.button(
-            QDialogButtonBox.Cancel
-        ).setText("Vazgeç")
-
-        ana.addWidget(butonlar)
+        vazgec_btn = QPushButton("Vazgeç")
+        vazgec_btn.setObjectName("ikincil")
+        vazgec_btn.setAutoDefault(False)
+        vazgec_btn.setCursor(Qt.PointingHandCursor)
+        vazgec_btn.clicked.connect(pencere.reject)
+        kaydet_btn = QPushButton("Kaydet")
+        kaydet_btn.setObjectName("birincil")
+        kaydet_btn.setAutoDefault(False)
+        kaydet_btn.setCursor(Qt.PointingHandCursor)
+        butonlar = QHBoxLayout()
+        butonlar.setSpacing(10)
+        butonlar.addStretch(1)
+        butonlar.addWidget(vazgec_btn)
+        butonlar.addWidget(kaydet_btn)
+        ana.addLayout(butonlar)
 
         def kaydet():
             yeni_ad = ad_alani.text().strip()
@@ -427,9 +419,6 @@ class FaaliyetTurleriDialog(QDialog):
                 else:
                     return
 
-            kaydet_btn = butonlar.button(
-                QDialogButtonBox.Save
-            )
             kaydet_btn.setEnabled(False)
 
             try:
@@ -469,7 +458,7 @@ class FaaliyetTurleriDialog(QDialog):
             finally:
                 kaydet_btn.setEnabled(True)
 
-        butonlar.accepted.connect(kaydet)
-        butonlar.rejected.connect(pencere.reject)
+        kaydet_btn.clicked.connect(kaydet)
+        ad_alani.returnPressed.connect(kaydet)
 
         pencere.exec()
