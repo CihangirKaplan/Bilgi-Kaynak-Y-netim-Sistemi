@@ -18,8 +18,18 @@ from fastapi import HTTPException
 from server.sunucu import randevu_olustur
 
 
+def gelecek_is_gunu_10():
+    """Bugünden en az 30 gün sonraki ilk iş günü saat 10:00. Sabit tarih zamanla geçmişte kalır; "+30 gün" ise hafta sonuna denk gelince
+    sunucunun hafta sonu kuralı (422) testi kırar, bu yüzden hafta sonu atlanır."""
+    gun = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)
+    while gun.weekday() >= 5:
+        gun += timedelta(days=1)
+    return gun
+
+
+
 def ornek_randevu(psikolog_id=1, oda_id=1):
-    baslangic = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)      # sabit tarih zamanla geçmişe düşer
+    baslangic = gelecek_is_gunu_10()
 
     return SimpleNamespace(
         danisan_kod_id="DAN-2026-9999",

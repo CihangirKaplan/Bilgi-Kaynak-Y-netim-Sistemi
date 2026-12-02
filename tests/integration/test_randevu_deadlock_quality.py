@@ -19,6 +19,16 @@ from fastapi import HTTPException
 from server.sunucu import randevu_olustur
 
 
+def gelecek_is_gunu_10():
+    """Bugünden en az 30 gün sonraki ilk iş günü saat 10:00. Sabit tarih zamanla geçmişte kalır; "+30 gün" ise hafta sonuna denk gelince
+    sunucunun hafta sonu kuralı (422) testi kırar, bu yüzden hafta sonu atlanır."""
+    gun = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)
+    while gun.weekday() >= 5:
+        gun += timedelta(days=1)
+    return gun
+
+
+
 def test_quality_randevu_deadlock_sonrasi_503():
     """Kalici deadlock hatasi kullaniciya HTTP 503 olarak bildirilmeli."""
 
@@ -29,7 +39,7 @@ def test_quality_randevu_deadlock_sonrasi_503():
         "QA-001 kontrollu deadlock"
     )
 
-    baslangic = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)      # sabit tarih zamanla geçmişe düşer
+    baslangic = gelecek_is_gunu_10()
 
     randevu = SimpleNamespace(
         baslangic_zamani=baslangic,
@@ -89,7 +99,7 @@ def test_quality_randevu_deadlock_sonrasi_basarili_yeniden_deneme():
         (123,),      # Olusturulan randevu ID
     ]
 
-    baslangic = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)      # sabit tarih zamanla geçmişe düşer
+    baslangic = gelecek_is_gunu_10()
 
     randevu = SimpleNamespace(
         danisan_kod_id="DAN-2026-9999",
