@@ -66,7 +66,6 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
   |---|---|
   | Danışanlar | Randevu oluşturma + Randevu takvimini görüntüleme + Oda kullanım durumunu görüntüleme |
   | Cihaz Envanteri | Cihaz envanterini yönetme + Cihaz uygunluğunu görüntüleme (cihaz listesini yüklemek için) |
-  | Cihaz Raporları | Rapor: Cihaz + Cihaz uygunluğunu görüntüleme (rapor süzgecinin cihaz listesi için) |
   | Randevu Yönetimi (Yeni Randevu ve Randevu Düzenle düğmeleri) | Randevu oluşturma/düzenleme + Oda kullanım durumunu görüntüleme (randevu penceresi oda listesini yükler; izin yoksa düğme gizlenir) |
   | Cihaz Rezervasyonu, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları | Sayfa kendi izniyle açılır; ancak **yeni kayıt düğmesi** cihaz listesini yüklediği için o düğmenin görünmesi için ayrıca Cihaz uygunluğunu görüntüleme izni gerekir (izin yoksa düğme gizlenir) |
 
@@ -94,7 +93,8 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
   | Rapor: Cihaz | Cihaz Raporları (bakım, kalibrasyon, arıza, cihaz rezervasyonu, geciken bakım planları) | Memur, Müdür, Admin |
   | Rapor: Yönetim | Yönetim Raporları ve İstatistikler, Oda Kullanım Raporu | Müdür, Admin |
 
-  Danışma Masası Raporları *Danışma Oturumu Görüntüle*, Yetki Raporu *Audit Kayıtları İncele* izniyle açılır. **Tüm randevu raporu klinik bilgi içerir**; yalnızca
+  Danışma Masası Raporları *Rapor: Danışma Masası*, Yetki Raporu *Audit Kayıtları İncele* izniyle açılır (Audit izni Audit Kayıtları, Yetki Raporu ve Sistem Durumu sayfalarının ortak izni olduğu için adı "Rapor:" değildir).
+  Rol & İzin matrisinde bağımsız rapor izinleri (*Kendi Randevuları, Tüm Randevular, Öğrenci ve Faaliyet, Cihaz, Danışma Masası, Yönetim*) listenin sonunda tek blok olarak durur. *Rapor: Cihaz* başka bir cihaz iznine bağlı değildir: rapor ekranının cihaz süzgeci listesi kendi izniyle yüklenir (Cihaz uygunluğu izni gerekmez). **Tüm randevu raporu klinik bilgi içerir**; yalnızca
   bu bilgileri izlemesi gereken rollere verin. Bir rolde hem "Kendi" hem "Tüm" izni varsa tümü geçerlidir. **Yeni oluşturduğunuz rol hiçbir raporu görmez**; gerekenleri siz verirsiniz.
 
 ## 2.4 Faaliyet Birimleri

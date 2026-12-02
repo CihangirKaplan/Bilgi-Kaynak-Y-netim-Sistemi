@@ -384,12 +384,20 @@ def etkilenen_izinler(kaldirilan, rolun_izin_kodlari, tablo):
 
 
 # ---------------------------------------------------------------- matriste bağlı izinlerin gruplanması (yan yana sıralama ve renk)
+# Başka izne bağlı olmayan rapor izinleri: matriste bağımsız izinlerin sonunda, bu sırayla tek blokta durur ("Rapor: ..." izinleri bir arada).
+# "Rapor: Cihaz" da bağımsızdır: cihaz süzgeci listesini kendi izniyle yükler (Cihaz uygunluğu iznine bağlı değil).
+RAPOR_IZIN_SIRASI = (
+    "RANDEVU_RAPORU_KENDI", "RANDEVU_RAPORU_TUMU", "OGRENCI_FAALIYET_RAPORLARI", "CIHAZ_RAPORLARI_GORUNTULE", "DANISMA_OTURUMU_GORUNTULE",
+    "YONETIM_RAPORLARI_GORUNTULE",
+)
+
+
 def izin_gruplari(kodlar, menu, izin_kodlari, tablo=None):
     """Matristeki izinleri bağlılıklarına göre gruplar ve sıralar: bağlı izinler yan yana, temel izin önce.
 
     kodlar: matristeki izin kodları (mevcut sıralarıyla). Dönüş: [(kod, grup_no | None)] YENİ sırayla. Birbirine bağlı izinler (ör. Takvim,
     Oda durumu, Randevu oluştur/düzenle/iptal) aynı grup_no'yu alır; hiçbir izne bağlı olmayan izinler None alır ve gruplardan SONRA, mevcut
-    sıralarıyla gelir. Gruplar menüdeki sayfa sırasına göre dizilir; grup içinde önce az ön koşulu olan (temel) izinler gelir."""
+    sıralarıyla gelir; bağımsız rapor izinleri ("Rapor: ...") bunların da sonunda tek blok olur. Gruplar menüdeki sayfa sırasına göre dizilir; grup içinde önce az ön koşulu olan (temel) izinler gelir."""
     kodlar = list(kodlar)
     mevcut = set(kodlar)
     tablo = tablo if tablo is not None else tamamlama_tablosu(menu, izin_kodlari)
@@ -433,7 +441,9 @@ def izin_gruplari(kodlar, menu, izin_kodlari, tablo=None):
     for no, uyeler in enumerate(gruplar):
         uyeler.sort(key=lambda k: (len(gerekenler[k]), menu_sirasi.get(k, 10 ** 6), konum[k]))
         sonuc += [(k, no) for k in uyeler]
-    sonuc += [(k, None) for k in sorted(yalnizlar, key=lambda k: konum[k])]
+    rapor_izinleri = [k for k in RAPOR_IZIN_SIRASI if k in yalnizlar]
+    digerleri = sorted((k for k in yalnizlar if k not in rapor_izinleri), key=lambda k: konum[k])
+    sonuc += [(k, None) for k in digerleri + rapor_izinleri]                     # bağımsızlar mevcut sırasıyla, rapor izinleri en sonda tek blok
     return sonuc
 
 

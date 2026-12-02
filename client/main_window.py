@@ -400,7 +400,6 @@ MENU = [
              aciklama="Arıza bildirimi ve takibi",
              aksiyon=[("＋  Arıza Kaydı", "Arıza kayıtlarını yönetme")]),
         dict(ikon="📈", ad="Cihaz Raporları", izin="Cihaz raporlarını görüntüleme",
-             ek_izin=("Cihaz uygunluğunu görüntüleme",),                     # rapor sayfalarının cihaz süzgeci cihaz listesini bu izinle yükler
              aciklama="Bakım, kalibrasyon, arıza, cihaz rezervasyonu ve geciken bakım planı raporları", aksiyon=[]),
 
     ]),

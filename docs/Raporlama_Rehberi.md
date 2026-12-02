@@ -235,7 +235,7 @@ Raporu görmek için gereken izin ve bu izne varsayılan olarak sahip roller:
 | Randevu Raporları (yalnız kendi randevuları) | Rapor: Kendi Randevuları | ✔ | – | – | ✔ | – | – |
 | Puan / Öğrenci / Faaliyet Raporu | Rapor: Öğrenci ve Faaliyet | ✔ | ✔ | ✔ | – | ✔ | – |
 | Danışma Masası Raporları | Danışma masası raporlarını görüntüleme | ✔ | ✔ | ✔ | – | – | – |
-| Cihaz Raporları (Cihaz Rezervasyonu ve Geciken Bakım Planları sekmeleri dahil) | Rapor: Cihaz (+ Cihaz uygunluğunu görüntüleme: cihaz listesi için) | ✔ | ✔ | ✔ | – | – | – |
+| Cihaz Raporları (Cihaz Rezervasyonu ve Geciken Bakım Planları sekmeleri dahil) | Rapor: Cihaz (başka izin gerekmez) | ✔ | ✔ | ✔ | – | – | – |
 | Oda Kullanım Raporu, Yönetim Raporları ve İstatistikler | Rapor: Yönetim | ✔ | ✔ | – | – | – | – |
 | Yetki Raporu, Audit Kayıtları | Audit kayıtlarını inceleme | ✔ | ✔ | – | – | – | – |
 
