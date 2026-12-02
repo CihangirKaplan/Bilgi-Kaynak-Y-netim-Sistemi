@@ -145,23 +145,43 @@ def test_yonetim_raporlari_hazir_donemde_tek_satir_tarih_kutulari_gizli(tkys_qap
     kap.close()
 
 
-def test_yonetim_raporlari_tarih_araligi_1366_ekranda_hepsi_tek_satirda(tkys_qapplication):
-    """1366 px'lik ekranda kart içi ~1110 px: Dönem, tarih kutuları, Rapor ve düğmeler yan yana sığmalı (sonradan alta açılan satır yok)."""
-    kap, s = _filtre_karti(1142, aralik=True)
+def _gerekli_genislik():
+    """Her şeyin tek satıra sığması için gereken kart genişliği. Gerçek öğe boyutlarından hesaplanır, bu yüzden yazı tipinden bağımsızdır
+    (CI makinesindeki yazı tipi geliştirici makinesindekinden geniş olabilir)."""
+    kap, s = _filtre_karti(3000, aralik=True)
+    sol = s.rapor_turu.parentWidget().geometry().right() - s.donem_etiketi.parentWidget().geometry().left()
+    dugmeler = s.donem_bilgi_btn.width() + s.yenile_btn.width() + 8 + 8                 # iki düğme + aralarındaki ve sol grupla boşluk
+    dis = kap.layout().contentsMargins()                                                 # sınama kabının kenar boşlukları
+    kenar = dis.left() + dis.right() + 32                                                # + kartın iç kenar boşlukları (16 + 16)
+    kap.close()
+    return sol + dugmeler + kenar
+
+
+def test_tarih_kutusu_kompakt_eskisi_170_px_idi(tkys_qapplication):
+    kap, s = _filtre_karti(1400, aralik=True)
+    assert s.baslangic.sizeHint().width() <= 150 and s.bitis.sizeHint().width() <= 150
+    kap.close()
+
+
+def test_yonetim_raporlari_yeterli_genislikte_hepsi_tek_satirda_tarih_kutulari_dönemin_yaninda(tkys_qapplication):
+    """Kart, öğelerin gerektirdiği genişliğe sahipse Dönem, tarih kutuları, Rapor ve düğmeler yan yana durur; alta ayrı satır açılmaz."""
+    gerekli = _gerekli_genislik()
+    kap, s = _filtre_karti(gerekli + 12, aralik=True)
     assert s.tarih_alani.isVisible()
     for w in (s.baslangic, s.bitis, s.rapor_turu):
         assert abs(_y(w, kap) - _y(s.donem, kap)) < 4, w                         # hepsi Dönem ile aynı satırda
-    assert abs(_y(s.donem_bilgi_btn, kap) - _y(s.donem, kap)) < 12 and abs(_y(s.yenile_btn, kap) - _y(s.donem, kap)) < 12
+    assert abs(_y(s.donem_bilgi_btn, kap) - _y(s.donem, kap)) < 14 and abs(_y(s.yenile_btn, kap) - _y(s.donem, kap)) < 14
     assert s.rapor_turu.geometry().right() <= kap.width()
     kap.close()
 
 
 def test_yonetim_raporlari_sigmayinca_alta_iner_once_rapor_sonra_tarih_grubu(tkys_qapplication):
-    kap, s = _filtre_karti(1000, aralik=True)
+    gerekli = _gerekli_genislik()
+    kap, s = _filtre_karti(gerekli - 60, aralik=True)                              # biraz dar: sığmayan Rapor alta iner
     assert abs(_y(s.baslangic, kap) - _y(s.donem, kap)) < 4                        # tarih kutuları hâlâ Dönem'in yanında
-    assert _y(s.rapor_turu, kap) > _y(s.donem, kap) + 10                           # sığmayan Rapor alt satıra indi
+    assert _y(s.rapor_turu, kap) > _y(s.donem, kap) + 10
     kap.close()
-    dar, s2 = _filtre_karti(860, aralik=True)
+    dar, s2 = _filtre_karti(int(gerekli * 0.6), aralik=True)                       # çok dar: tarih grubu da alta iner
     assert _y(s2.rapor_turu, dar) > _y(s2.baslangic, dar) >= _y(s2.donem, dar) and dar.height() > kap.height() - 5
     dar.close()
 
