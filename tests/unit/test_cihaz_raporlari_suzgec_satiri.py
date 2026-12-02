@@ -28,7 +28,7 @@ def _bos_istek(yontem, url, **k):
     y = MagicMock(status_code=200)
     uzun_cihaz = [{"cihaz_id": i, "envanter_kodu": f"E-{i}", "cihaz_adi": "Çok Kanallı Elektroensefalografi Kayıt ve Analiz Sistemi " * 2}
                   for i in range(3)]
-    y.json.return_value = uzun_cihaz if url.endswith("/api/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}}
+    y.json.return_value = uzun_cihaz if url.endswith("/api/cihaz-raporlari/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}}
     return y
 
 

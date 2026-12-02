@@ -110,7 +110,7 @@ def test_uygunluk_1400_pikselde_yatay_tasma_yok():
 
 def _bos_istek(yontem, url, **k):
     y = MagicMock(status_code=200)
-    y.json.return_value = [] if url.endswith("/api/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}}
+    y.json.return_value = [] if url.endswith("/api/cihaz-raporlari/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}}
     return y
 
 

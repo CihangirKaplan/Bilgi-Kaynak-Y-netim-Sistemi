@@ -26,7 +26,7 @@ BIRIM = "FAALIYET_BIRIMI_DUZENLE"
 # None (yalnızca oturum açmış olmak: kimlik bağımlılığı).
 AYRILANLAR = [
     (audit_api, [("GET", "/api/audit-kayitlari", "AUDIT_KAYITLARI_INCELE")]),
-    (cihaz_raporlari_api, [("GET", "/api/cihaz-raporlari", "CIHAZ_RAPORLARI_GORUNTULE")]),
+    (cihaz_raporlari_api, [("GET", "/api/cihaz-raporlari", "CIHAZ_RAPORLARI_GORUNTULE"), ("GET", "/api/cihaz-raporlari/cihazlar", "CIHAZ_RAPORLARI_GORUNTULE")]),
     (danisma_raporlari_api, [("GET", "/api/danisma/raporlar", "DANISMA_OTURUMU_GORUNTULE")]),
     (yonetim_raporlari_api, [
         ("GET", "/api/yonetim-raporlari/randevu-ozet", YONETIM),

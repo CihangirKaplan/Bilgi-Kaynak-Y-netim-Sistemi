@@ -119,7 +119,7 @@ def test_menu_raporlari_rapor_izinleriyle_acar():
     for ad in ("Puan Raporu", "Öğrenci Raporu", "Faaliyet Raporu"):
         assert _sayfa(ad)["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme"
     assert mw.IZIN_KODLARI["Cihaz raporlarını görüntüleme"] == ("CIHAZ_RAPORLARI_GORUNTULE",)
-    assert _sayfa("Cihaz Raporları")["ek_izin"] == ("Cihaz uygunluğunu görüntüleme",)
+    assert "ek_izin" not in _sayfa("Cihaz Raporları")                     # Cihaz uygunluğu iznine bağlı değil
 
 
 @pytest.mark.parametrize("kodlar, gorur", [
@@ -158,9 +158,29 @@ def test_randevu_rapor_izinleri_aciklama_notu_alir_ve_bagimsiz_sayilir():
     assert {KENDI, TUMU} <= set(ib.BAGIMSIZ_IZINLER)
 
 
-def test_cihaz_raporu_izni_cihaz_listesi_iznini_birlikte_ister():
+def test_cihaz_raporu_izni_baska_izne_bagli_degil():
     tablo = ib.tamamlama_tablosu(mw.MENU, mw.IZIN_KODLARI)
-    assert ib.eksik_izinler("CIHAZ_RAPORLARI_GORUNTULE", set(), tablo) == {"CIHAZ_UYGUNLUK_GORUNTULE"}
+    assert ib.eksik_izinler("CIHAZ_RAPORLARI_GORUNTULE", set(), tablo) == set()          # tek başına yeter: "bağlı izinler de verilsin mi?" sorusu çıkmaz
+
+
+def test_cihaz_rapor_ekranlari_cihaz_listesini_rapor_izniyle_yukler():
+    for dosya in ("cihaz_raporlari_ekrani.py", "cihaz_rezervasyon_raporu_ekrani.py", "bakim_plani_raporu_ekrani.py"):
+        kaynak = (KOK / "client" / dosya).read_text(encoding="utf-8")
+        assert '/api/cihaz-raporlari/cihazlar"' in kaynak and '/api/cihazlar"' not in kaynak, dosya
+
+
+def test_cihaz_filtre_listesi_ucu_rapor_izniyle_korunur_ve_yalniz_gerekli_alanlari_doner():
+    istenen = []
+    router = cihaz_raporlari_api.router_olustur(lambda ad: (istenen.append(ad), lambda: 1)[1])
+    assert {r.path for r in router.routes} == {"/api/cihaz-raporlari", "/api/cihaz-raporlari/cihazlar"} and istenen == ["CIHAZ_RAPORLARI_GORUNTULE"] * 2
+    conn = MagicMock()
+    c = conn.cursor.return_value
+    c.fetchall.return_value = [(1, "CHZ-1", "EEG"), (2, "CHZ-2", "EKG")]
+    with patch.object(cihaz_raporlari_api, "vt_baglan", return_value=conn):
+        assert cihaz_raporlari_api.cihaz_rapor_filtre_listesi(kullanici_id=5) == [
+            {"cihaz_id": 1, "envanter_kodu": "CHZ-1", "cihaz_adi": "EEG"}, {"cihaz_id": 2, "envanter_kodu": "CHZ-2", "cihaz_adi": "EKG"}]
+    sorgu = c.execute.call_args.args[0]
+    assert "seri_no" not in sorgu and "FROM cihazlar" in sorgu
 
 
 def test_belgeler_guncel():

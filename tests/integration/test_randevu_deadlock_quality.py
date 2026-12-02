@@ -29,7 +29,7 @@ def test_quality_randevu_deadlock_sonrasi_503():
         "QA-001 kontrollu deadlock"
     )
 
-    baslangic = datetime(2026, 12, 1, 10, 0)
+    baslangic = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)      # sabit tarih zamanla geçmişe düşer
 
     randevu = SimpleNamespace(
         baslangic_zamani=baslangic,
@@ -89,7 +89,7 @@ def test_quality_randevu_deadlock_sonrasi_basarili_yeniden_deneme():
         (123,),      # Olusturulan randevu ID
     ]
 
-    baslangic = datetime(2026, 12, 1, 10, 0)
+    baslangic = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)      # sabit tarih zamanla geçmişe düşer
 
     randevu = SimpleNamespace(
         danisan_kod_id="DAN-2026-9999",

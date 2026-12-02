@@ -19,7 +19,7 @@ from server.sunucu import randevu_olustur
 
 
 def ornek_randevu(psikolog_id=1, oda_id=1):
-    baslangic = datetime(2026, 12, 1, 10, 0)
+    baslangic = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)      # sabit tarih zamanla geçmişe düşer
 
     return SimpleNamespace(
         danisan_kod_id="DAN-2026-9999",

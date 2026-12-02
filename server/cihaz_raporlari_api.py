@@ -237,12 +237,35 @@ def cihaz_raporlari(
             conn.close()
 
 
+def cihaz_rapor_filtre_listesi(kullanici_id: int | None = None):
+    """Cihaz raporu ekranlarının cihaz süzgeci için hafif liste (kimlik, kod, ad). "Rapor: Cihaz" izniyle açılır; "Cihaz Uygunluk Görüntüle" gerekmez.
+
+    Böylece rapor izni başka bir cihaz iznine bağlı değildir: raporu görebilen herkes süzgeçteki cihazları da görür."""
+    conn = None
+    cursor = None
+    try:
+        conn = vt_baglan(VT_AYARLARI)
+        cursor = conn.cursor()
+        cursor.execute("SELECT cihaz_id, envanter_kodu, cihaz_adi FROM cihazlar ORDER BY cihaz_id;")
+        return [{"cihaz_id": k[0], "envanter_kodu": k[1], "cihaz_adi": k[2]} for k in cursor.fetchall()]
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
 def router_olustur(izin_kontrol) -> APIRouter:
     """`izin_kontrol`: `server.sunucu.izin_kontrol` (kimlik doğrulama + izin kontrolü bağımlılığı üreticisi)."""
     router = APIRouter()
     router.add_api_route(
         "/api/cihaz-raporlari",
         yetkiyle_bagla(cihaz_raporlari, "kullanici_id", izin_kontrol(IZIN_ADI)),
+        methods=["GET"],
+    )
+    router.add_api_route(
+        "/api/cihaz-raporlari/cihazlar",
+        yetkiyle_bagla(cihaz_rapor_filtre_listesi, "kullanici_id", izin_kontrol(IZIN_ADI)),
         methods=["GET"],
     )
     return router
