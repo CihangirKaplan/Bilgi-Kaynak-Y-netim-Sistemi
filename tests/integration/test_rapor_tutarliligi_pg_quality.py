@@ -104,7 +104,11 @@ def veri():
 
 
 def test_randevu_raporu_ile_yonetim_randevu_ozeti_ayni_sayilari_verir(veri):
-    rapor = randevu_raporu(baslangic=BAS, bitis=BIT, psikolog_id=veri["personel"], kullanici_id=0)["ozet"]
+    # Uca giden kullanıcının "Rapor: Tüm Randevular" izni varsayılır (izin denetimi bu testin konusu değil; bkz. test_rapor_izinleri).
+    import server.randevu_oda_raporlari_api as randevu_raporlari
+    from unittest.mock import patch
+    with patch.object(randevu_raporlari, "_tum_randevulari_raporlar", return_value=True):
+        rapor = randevu_raporu(baslangic=BAS, bitis=BIT, psikolog_id=veri["personel"], kullanici_id=0)["ozet"]
     yonetim = yonetim_randevu_ozet(baslangic=BAS, bitis=BIT, kullanici_id=0)["ozet"]
     assert (rapor["toplam"], rapor["planlandi"], rapor["tamamlandi"], rapor["gelmedi"], rapor["iptal_edildi"]) == (4, 1, 1, 1, 1)
     assert (yonetim["toplam"], yonetim["planlandi"], yonetim["tamamlandi"], yonetim["gelmedi"], yonetim["iptal_edildi"]) == (4, 1, 1, 1, 1)

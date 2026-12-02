@@ -45,7 +45,8 @@ def test_sayfanin_kendi_izni_not_almaz_dugme_izni_not_alir():
 
 def test_dugme_izni_notu_sayfayi_ve_gereken_izni_soyler():
     not_ = ib.bagimlilik_notlari(MENU, KODLAR)["K_PASIF"]
-    assert "tek başına yeni bir sekme açmaz" in not_ and "'Kullanıcılar'" in not_ and "'Kullanıcı oluşturma'" in not_
+    assert "tek başına yeni bir sekme açmaz" in not_ and "'Kullanıcılar'" in not_ and "Birlikte verilmesi gerekenler" in not_
+    assert "  •  Kullanıcı oluşturma: 'Kullanıcılar' sayfasının görünmesi için" in not_
 
 
 def test_birden_cok_izin_isteyen_sayfada_her_izin_digerini_anar():
@@ -56,7 +57,7 @@ def test_birden_cok_izin_isteyen_sayfada_her_izin_digerini_anar():
 
 def test_ayni_izin_iki_sayfanin_dugmesiyse_ikisi_de_yazilir_ve_gerekenler_listelenir():
     not_ = ib.bagimlilik_notlari(MENU, KODLAR)["AKTAR"]
-    assert "'Raporlar' ve 'Arşiv'" in not_ and "'Rapor izni' ve 'Arşiv izni'" in not_
+    assert "'Raporlar' ve 'Arşiv'" in not_ and "Rapor izni: 'Raporlar' sayfasının görünmesi için" in not_ and "Arşiv izni: 'Arşiv' sayfasının görünmesi için" in not_
 
 
 def test_baska_bir_sayfayi_tek_basina_acan_izin_dugme_olsa_da_not_almaz():
@@ -66,7 +67,7 @@ def test_baska_bir_sayfayi_tek_basina_acan_izin_dugme_olsa_da_not_almaz():
 
 def test_etiketler_verilirse_notlarda_matristeki_gorunen_adlar_kullanilir():
     notlar = ib.bagimlilik_notlari(MENU, KODLAR, {"K_OLUSTUR": "Yeni kullanıcı kaydı", "ODA_DUZENLE": "Oda bilgisini düzenleme"})
-    assert "'Yeni kullanıcı kaydı'" in notlar["K_PASIF"] and "'Oda bilgisini düzenleme'" in notlar["ODA_EKLE"]
+    assert "Yeni kullanıcı kaydı" in notlar["K_PASIF"] and "Oda bilgisini düzenleme" in notlar["ODA_EKLE"]
 
 
 def test_menuye_yeni_dugme_eklenince_not_kendiliginden_olusur():
@@ -99,7 +100,9 @@ SEKME_ACAN_IZINLER = {
     "KALIBRASYON_KAYITLARI_GORUNTULE",
 }
 # Sayfayı açan ama sayfanın yüklediği veri için başka izin de isteyen izinler: yalnızca "birlikte verilmelidir" notu alır, "tek başına sekme açmaz" demez
-EK_IZINLI_SEKME_ACANLAR = {"TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE", "CIHAZ_ENVANTER_YONET", "ARIZA_KAYITLARI_YONET"}
+EK_IZINLI_SEKME_ACANLAR = {"TAKVIM_GORUNTULE", "RANDEVU_OLUSTUR", "ODA_DURUMU_GORUNTULE", "ARIZA_KAYITLARI_YONET"}
+# Sekmesini yalnızca başka bir izinle birlikte açan izin: Cihaz Envanteri cihaz listesini Cihaz uygunluğu iznine bağlı yükler.
+BIRLIKTE_SEKME_ACANLAR = {"CIHAZ_ENVANTER_YONET"}
 
 
 def test_gercek_menude_dugme_izinlerinin_hepsi_not_alir():
@@ -115,9 +118,16 @@ def test_gercek_menude_kendi_basina_sekme_acan_izinler_not_almaz():
 def test_ek_izinli_sekme_acan_izinler_yalniz_birlikte_notu_alir():
     notlar = ib.izin_notlari()
     for kod in (EK_IZINLI_SEKME_ACANLAR - {"RANDEVU_OLUSTUR"}) & set(notlar):
-        assert "Ayrıca" in notlar[kod] or "ek veri yükler" in notlar[kod], kod
+        assert "birlikte verilmelidir" in notlar[kod] or "ayrıca verilmelidir" in notlar[kod], kod
     assert "'Danışanlar'" in notlar["RANDEVU_OLUSTUR"]            # düğme izni olduğu için "tek başına sekme açmaz" demesi doğru; ek bağı da yazar
     assert "tek başına yeni bir sekme açmaz" not in notlar["TAKVIM_GORUNTULE"] and "tek başına yeni bir sekme açmaz" not in notlar["ODA_DURUMU_GORUNTULE"]
+
+
+def test_cihaz_envanteri_uygunluk_izniyle_birlikte_acilir_cihaz_raporu_bagimsizdir():
+    notlar = ib.izin_notlari()
+    for kod in BIRLIKTE_SEKME_ACANLAR:
+        assert "diğer izinlerle birlikte açar" in notlar[kod] and "Cihaz uygunluğunu görüntüleme" in notlar[kod], kod
+    assert "CIHAZ_RAPORLARI_GORUNTULE" not in notlar                      # tek başına açılır, başka izne bağlı değildir
 
 
 def test_gercek_menude_oda_izinleri_birlikte_gerektigini_soyler_ve_menuden_cikmayanlar_sabit_not_alir():
@@ -144,7 +154,7 @@ def test_gercek_menu_degismezi_her_dugme_izni_ya_sekme_acar_ya_not_alir():
 
 def test_gercek_notlar_matristeki_gorunen_adla_yazilir():
     matris = {"izinler": [{"izin_adi": "KULLANICI_OLUSTUR", "gorunen_ad": "Kullanıcı oluşturma (özel ad)"}]}
-    assert "'Kullanıcı oluşturma (özel ad)'" in ib.izin_notlari(matris)["KULLANICI_PASIFLESTIR"]
+    assert "Kullanıcı oluşturma (özel ad)" in ib.izin_notlari(matris)["KULLANICI_PASIFLESTIR"]
     assert ib.not_getir("KULLANICI_PASIFLESTIR") and "tek başına yeni bir sekme açmaz" not in (ib.not_getir("ROL_IZIN_YONET") or "")
 
 
@@ -165,7 +175,7 @@ def dialog(izin_id, matris=MATRIS):
 def test_dialog_dugme_izninde_not_kutusu_gorunur_ve_metni_dogrudur(qt_app):
     d = dialog(2)
     assert not d.lbl_bagimlilik_notu.isHidden() and d.lbl_bagimlilik_notu.text().startswith("ⓘ")
-    assert "'Kullanıcı & Personel'" in d.lbl_bagimlilik_notu.text() and "'Kullanıcı oluşturma'" in d.lbl_bagimlilik_notu.text()
+    assert "'Kullanıcı & Personel'" in d.lbl_bagimlilik_notu.text() and "Kullanıcı oluşturma" in d.lbl_bagimlilik_notu.text()
     assert d.bagimlilik_notu in d.lbl_bagimlilik_notu.text()
 
 
@@ -203,11 +213,12 @@ def matris_sayfasi(qt_app, matris=MATRIS):
 
 def test_matriste_notlu_izinlerin_yaninda_bilgi_dugmesi_ve_ipucu_vardir(qt_app):
     s = matris_sayfasi(qt_app)
-    normal, notlu = s.tablo.item(0, 0), s.tablo.item(1, 0)
+    # Bağlı izinler (Kullanıcı oluşturma + Rol atama) yan yana ve önde; bağımsız 'Rol ve izin yönetimi' sonda.
+    normal, notlu = s.tablo.item(2, 0), s.tablo.item(1, 0)
     assert normal.text() == "Rol ve izin yönetimi" and normal.toolTip() == "ROL_IZIN_YONET"
     assert notlu.text() == "Rol atama veya değiştirme"                              # ad metni değişmez; işaret düğmedir
     assert notlu.toolTip().startswith("ROL_ATAMA_DEGISTIRME\n\n") and "tek başına yeni bir sekme açmaz" in notlu.toolTip()
-    assert s.tablo.cellWidget(0, 0) is None and s.tablo.cellWidget(1, 0).findChild(QToolButton, "bilgiDugmesi") is not None
+    assert s.tablo.cellWidget(2, 0) is None and s.tablo.cellWidget(1, 0).findChild(QToolButton, "bilgiDugmesi") is not None
 
 
 def test_matriste_secili_satirin_izin_kimligi_isaretten_etkilenmez(qt_app):
@@ -236,28 +247,29 @@ OZEL_MATRIS = {**MATRIS, "izinler": [
 
 
 def test_not_getir_matristeki_gorunen_adi_kullanir():
-    assert "'Yeni kullanıcı kaydı açma'" in ib.not_getir("ROL_ATAMA_DEGISTIRME", OZEL_MATRIS)
-    assert "'Kullanıcı oluşturma'" in ib.not_getir("ROL_ATAMA_DEGISTIRME")                    # matris verilmezse menü adı
+    assert "Yeni kullanıcı kaydı açma" in ib.not_getir("ROL_ATAMA_DEGISTIRME", OZEL_MATRIS)
+    assert "Kullanıcı oluşturma" in ib.not_getir("ROL_ATAMA_DEGISTIRME")                    # matris verilmezse menü adı
 
 
 def test_dialog_notta_matristeki_gorunen_adi_kullanir(qt_app):
     d = dialog(2, OZEL_MATRIS)
-    assert "'Yeni kullanıcı kaydı açma'" in d.lbl_bagimlilik_notu.text()
+    assert "Yeni kullanıcı kaydı açma" in d.lbl_bagimlilik_notu.text()
 
 
 def test_matris_sayfasi_notlarda_ayni_gorunen_adi_kullanir(qt_app):
     s = matris_sayfasi(qt_app, OZEL_MATRIS)
-    assert "'Yeni kullanıcı kaydı açma'" in s.tablo.item(1, 0).toolTip()
+    assert "Yeni kullanıcı kaydı açma" in s.tablo.item(1, 0).toolTip()
 
 
 # ================================================================ tıklanabilir "i" düğmesi
 def test_bilgi_dugmesine_tiklaninca_aciklama_penceresi_acilir(qt_app):
     s = matris_sayfasi(qt_app)
     dugme = s.tablo.cellWidget(1, 0).findChild(QToolButton, "bilgiDugmesi")
-    with patch.object(QMessageBox, "information") as bilgi:
+    with patch.object(sri, "bilgi_goster") as bilgi:
         dugme.click()
-    assert bilgi.call_args.args[1] == "İzin Hakkında"
-    assert "Rol atama veya değiştirme" in bilgi.call_args.args[2] and "tek başına yeni bir sekme açmaz" in bilgi.call_args.args[2]
+    ebeveyn, baslik, izin_adi, metin = bilgi.call_args.args
+    assert baslik == "İzin Hakkında" and izin_adi == "Rol atama veya değiştirme"        # ad kalın başlıkta, not metinde
+    assert "tek başına yeni bir sekme açmaz" in metin
 
 
 def test_bilgi_dugmesi_yuvarlak_mavi_tiklanabilir_gorunur(qt_app):
@@ -270,12 +282,12 @@ def test_bilgi_dugmesi_yuvarlak_mavi_tiklanabilir_gorunur(qt_app):
 def test_her_satirin_dugmesi_kendi_notunu_gosterir(qt_app):
     veri = {**MATRIS, "izinler": IZINLER + [{"izin_id": 4, "izin_adi": "CIHAZ_EKLE", "gorunen_ad": "Cihaz ekleme"}]}
     s = matris_sayfasi(qt_app, veri)
-    with patch.object(QMessageBox, "information") as bilgi:
+    with patch.object(sri, "bilgi_goster") as bilgi:
         s.tablo.cellWidget(3, 0).findChild(QToolButton).click()
         s.tablo.cellWidget(1, 0).findChild(QToolButton).click()
     ilk, ikinci = bilgi.call_args_list
-    assert "Cihaz ekleme" in ilk.args[2] and "'Cihaz Envanteri'" in ilk.args[2]
-    assert "Rol atama veya değiştirme" in ikinci.args[2] and "'Kullanıcı & Personel'" in ikinci.args[2]
+    assert ilk.args[2] == "Cihaz ekleme" and "'Cihaz Envanteri'" in ilk.args[3]
+    assert ikinci.args[2] == "Rol atama veya değiştirme" and "'Kullanıcı & Personel'" in ikinci.args[3]
 
 
 def test_bilgi_dugmesi_satir_secimini_ve_izin_kimligini_bozmaz(qt_app):
@@ -412,7 +424,7 @@ def _yanit(durum=200):
 def test_kaydet_eksik_izin_varsa_sorar_hayir_denirse_hicbir_sey_gitmez(qt_app):
     d = dialog3(2)
     isaretle(d, 1)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.No) as soru, patch.object(rid, "oturum_kontrollu_istek") as put:
+    with patch.object(rid, "onay_sor", return_value=False) as soru, patch.object(rid, "oturum_kontrollu_istek") as put:
         d.kaydet()
     assert soru.call_args.args[1] == "Bağlı izinler de verilsin mi?" and "Kullanıcı oluşturma" in soru.call_args.args[2]
     assert not put.called and d.result() == 0
@@ -421,7 +433,7 @@ def test_kaydet_eksik_izin_varsa_sorar_hayir_denirse_hicbir_sey_gitmez(qt_app):
 def test_kaydet_onaylanirsa_once_eksik_izin_sonra_asil_izin_gonderilir(qt_app):
     d = dialog3(2)
     isaretle(d, 1)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), patch.object(QMessageBox, "information"), \
+    with patch.object(rid, "onay_sor", return_value=True), patch.object(QMessageBox, "information"), \
             patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
         d.kaydet()
     assert put.call_count == 2
@@ -434,16 +446,16 @@ def test_kaydet_onaylanirsa_once_eksik_izin_sonra_asil_izin_gonderilir(qt_app):
 def test_kaydet_eksik_izin_eklenemezse_asil_izin_kaydedilmez(qt_app):
     d = dialog3(2)
     isaretle(d, 1)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), patch.object(QMessageBox, "warning") as uyari, \
+    with patch.object(rid, "onay_sor", return_value=True), patch.object(QMessageBox, "warning") as uyari, \
             patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit(500)) as put:
         d.kaydet()
-    assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Eklenemedi" and d.result() == 0
+    assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Değiştirilemedi" and d.result() == 0
 
 
 def test_kaydet_eksik_yoksa_soru_cikmaz_normal_kaydeder(qt_app):
     d = dialog3(2)
     isaretle(d, 2)
-    with patch.object(QMessageBox, "question") as soru, patch.object(QMessageBox, "information"), \
+    with patch.object(rid, "onay_sor") as soru, patch.object(QMessageBox, "information"), \
             patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
         d.kaydet()
     assert not soru.called and put.call_count == 1
@@ -474,12 +486,47 @@ def test_etkilenen_izin_yoksa_ya_da_degisiklik_yoksa_kaldirma_uyarisi_cikmaz(qt_
     assert d.kaldirma_etkisi() is None
 
 
-def test_kaldirma_uyarisinda_hayir_denirse_sunucuya_hicbir_sey_gitmez(qt_app):
+def test_kaldirma_uyarisinda_vazgecilirse_sunucuya_hicbir_sey_gitmez(qt_app):
     d = dialog3(3, MATRIS_KALDIRMA)
     isaretle(d)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.No) as soru, patch.object(rid, "oturum_kontrollu_istek") as put:
+    with patch.object(d, "kaldirma_karari", return_value=None) as karar, patch.object(rid, "oturum_kontrollu_istek") as put:
         d.kaydet()
-    assert soru.call_count == 1 and not put.called and d.result() == 0
+    assert karar.call_count == 1 and "birlikte kaldırılır" in karar.call_args.args[0] and not put.called and d.result() == 0
+
+
+def test_kaldirmada_birlikte_secilirse_once_bagli_izin_sonra_asil_izin_kaldirilir(qt_app):
+    d = dialog3(3, MATRIS_KALDIRMA)
+    isaretle(d)
+    with patch.object(d, "kaldirma_karari", return_value="birlikte"), patch.object(QMessageBox, "information"), \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit()) as put:
+        d.kaydet()
+    assert put.call_count == 2
+    ilk, ikinci = put.call_args_list
+    assert ilk.args[1].endswith("/api/izinler/2") and sorted(ilk.kwargs["json"]["verilen_rol_idleri"]) == [6]      # Rol atama Memur'dan da çıktı
+    assert ikinci.args[1].endswith("/api/izinler/3") and sorted(ikinci.kwargs["json"]["verilen_rol_idleri"]) == [6]
+
+
+def test_kaldirmada_bagli_izin_cikarilamazsa_asil_izin_kaldirilmaz(qt_app):
+    d = dialog3(3, MATRIS_KALDIRMA)
+    isaretle(d)
+    with patch.object(d, "kaldirma_karari", return_value="birlikte"), patch.object(QMessageBox, "warning") as uyari, \
+            patch.object(rid, "oturum_kontrollu_istek", return_value=_yanit(500)) as put:
+        d.kaydet()
+    assert put.call_count == 1 and uyari.call_args.args[1] == "Bağlı İzin Değiştirilemedi" and d.result() == 0
+
+
+def test_kaldirma_karari_penceresinde_varsayilan_vazgectir_ve_yalniz_iki_secenek_vardir(qt_app):
+    d = dialog3(3, MATRIS_KALDIRMA)
+    gorulen = {}
+
+    def sahte_exec(kutu):
+        gorulen["varsayilan"] = kutu.btn_onay.text() if kutu.btn_onay.isDefault() else kutu.btn_vazgec.text()
+        gorulen["dugmeler"] = sorted([kutu.btn_onay.text(), kutu.btn_vazgec.text()])
+        return 0                                                                    # hiçbir düğmeye basılmadı: vazgeçildi
+    with patch.object(rid.onay_kutusu.OnayKutusu, "exec", sahte_exec):
+        assert d.kaldirma_karari("metin") is None
+    assert gorulen["varsayilan"] == "Vazgeç"
+    assert gorulen["dugmeler"] == sorted(["Bağlı izinlerle birlikte kaldır", "Vazgeç"])      # yarım bırakan "yalnız bunu kaldır" seçeneği yok
 
 
 # ================================================================ Enter tuşu Kaydet'e basar (İptal'e değil)

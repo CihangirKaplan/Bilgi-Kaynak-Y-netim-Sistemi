@@ -13,7 +13,7 @@ sayıların nasıl hesaplandığını, hangi verinin raporlara girmediğini ve r
 
 | # | Rapor | Menüde nerede | Kimler görür (varsayılan) | Dönem | Çıktı |
 |---|---|---|---|---|---|
-| 1 | Randevu Raporları | Randevu & Oda | Takvimi görenler (psikolog yalnızca kendi randevularını görür) | Evet | Ekran + Excel |
+| 1 | Randevu Raporları | Randevu & Oda | Tümü: Admin, Müdür, Memur. Psikolog yalnızca kendi randevularını görür | Evet | Ekran + Excel |
 | 2 | Oda Kullanım Raporu | Randevu & Oda | Admin, Müdür | Evet | Ekran + Excel |
 | 3 | Puan Raporu | Öğrenci & Faaliyet | Admin, Müdür, Memur, Proje Asistanı | Evet | Ekran + Excel |
 | 4 | Öğrenci Raporu | Öğrenci & Faaliyet | Admin, Müdür, Memur, Proje Asistanı | Hayır (güncel durum) | Ekran + Excel |
@@ -210,7 +210,7 @@ Aynı bilgi farklı raporlarda farklı sayı vermemelidir. Aşağıdaki eşleşm
 - **Yetki Raporu** parola ya da parola özeti içermez.
 - **Audit kayıtları** sonradan değiştirilemez (veritabanı tetikleyicisiyle korunur). Kalıcı silmelerde silinen verinin içeriği denetim kaydına yazılır; ancak
   saklama süresi (pasife alındıktan 2 yıl) dolumuyla yapılan **öğrenci silmesinde ad, telefon ve öğrenci numarası denetime yazılmaz** (yalnızca kimliksiz alanlar kaydedilir).
-- **Yetki sunucuda uygulanır.** Menüde görünmeyen bir rapora doğrudan istek göndermek de reddedilir. Psikolog, randevu raporunda yalnızca kendi randevularını görür.
+- **Yetki sunucuda uygulanır.** Menüde görünmeyen bir rapora doğrudan istek göndermek de reddedilir. "Rapor: Tüm Randevular" izni olmayan kullanıcı (varsayılan: Psikolog) randevu raporunda yalnızca kendi randevularını görür.
 - Giriş güvenliği (rapor değil ama denetim izine yansır): aynı hesapta art arda hatalı girişte geçici kilit ve aynı bilgisayardan çok sayıda hatalı girişte geçici engel.
 
 ## 7. Bilinen sınırlar ve varsayımlar
@@ -221,8 +221,8 @@ Aynı bilgi farklı raporlarda farklı sayı vermemelidir. Aşağıdaki eşleşm
 - Excel detay sayfaları kayıt sayısıyla sınırlıdır (rezervasyon ve faaliyet detayı en çok 5.000 kayıt, audit en çok 20.000 kayıt).
 - **Danışana göre devam raporu yoktur.** Danışan tarafı gizlilik açısından hassas olduğundan, ihtiyaç doğarsa yalnızca toplam sayılarla ve küçük gruplarda gizleme kuralıyla
   eklenmesi önerilir.
-- Randevu Raporları, takvimi görebilen her role açıktır (Danışma öğrencisi ve Proje asistanı dahil). Psikolog dışındaki roller tüm randevuların toplamını görür.
-  Bu davranış mevcut izin tanımından gelir; kısıtlanması isteniyorsa izin tanımı değiştirilmelidir.
+- Raporlar operasyon izinlerinden ayrı izinlerle açılır ("Rapor: ..." izinleri). Takvimi görmek randevu raporu açmaz: Danışma Öğrencisi ve Proje Asistanı takvimi
+  kullanır ama randevu raporunu görmez. Kapsam rol adına değil izne bağlıdır; yeni açılan bir rol izin verilmedikçe hiçbir raporu görmez.
 - Rapor çıktıları sistemdeki veriyi yansıtır; veri girişindeki eksiklikler (örn. bölümü girilmemiş öğrenci, nedeni kaydedilmemiş iptal) "Belirtilmemiş" olarak görünür.
 
 ## 8. Varsayılan yetki matrisi
@@ -231,11 +231,12 @@ Raporu görmek için gereken izin ve bu izne varsayılan olarak sahip roller:
 
 | Rapor | Gerekli izin | Admin | Müdür | Memur | Psikolog | Proje Asistanı | Danışma Öğrencisi |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| Randevu Raporları | Randevu takvimini görüntüleme | ✔ | ✔ | ✔ | ✔ (yalnızca kendi) | ✔ | ✔ |
-| Puan / Öğrenci / Faaliyet Raporu | Faaliyet kayıtlarını düzenleme | ✔ | ✔ | ✔ | – | ✔ | – |
+| Randevu Raporları (tüm psikologlar) | Rapor: Tüm Randevular | ✔ | ✔ | ✔ | – | – | – |
+| Randevu Raporları (yalnız kendi randevuları) | Rapor: Kendi Randevuları | ✔ | – | – | ✔ | – | – |
+| Puan / Öğrenci / Faaliyet Raporu | Rapor: Öğrenci ve Faaliyet | ✔ | ✔ | ✔ | – | ✔ | – |
 | Danışma Masası Raporları | Danışma masası raporlarını görüntüleme | ✔ | ✔ | ✔ | – | – | – |
-| Cihaz Raporları (Cihaz Rezervasyonu ve Geciken Bakım Planları sekmeleri dahil) | Cihaz raporlarını görüntüleme | ✔ | ✔ | ✔ | – | – | – |
-| Oda Kullanım Raporu, Yönetim Raporları ve İstatistikler | Yönetim raporlarını görüntüleme | ✔ | ✔ | – | – | – | – |
+| Cihaz Raporları (Cihaz Rezervasyonu ve Geciken Bakım Planları sekmeleri dahil) | Rapor: Cihaz (başka izin gerekmez) | ✔ | ✔ | ✔ | – | – | – |
+| Oda Kullanım Raporu, Yönetim Raporları ve İstatistikler | Rapor: Yönetim | ✔ | ✔ | – | – | – | – |
 | Yetki Raporu, Audit Kayıtları | Audit kayıtlarını inceleme | ✔ | ✔ | – | – | – | – |
 
 ## 9. Teknik ek: uç noktalar ve ilgili dosyalar

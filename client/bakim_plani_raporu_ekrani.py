@@ -61,7 +61,7 @@ class BakimPlaniRaporuEkrani(RaporSayfasiTaban):
 
     def ek_listeleri_yukle(self):
         try:
-            yanit = oturum_kontrollu_istek("GET", f"{self.api_url}/api/cihazlar", headers=self._headers(), timeout=15)
+            yanit = oturum_kontrollu_istek("GET", f"{self.api_url}/api/cihaz-raporlari/cihazlar", headers=self._headers(), timeout=15)
             if oturum_hatasi_mi(yanit):
                 return
             yanit.raise_for_status()

@@ -1,7 +1,7 @@
 # TKYS API Uç Listesi
 
 Bu dosya **sunucu kodundan otomatik üretilir** (`python scripts/api_uc_listesi_uret.py`); elle düzenlemeyin.
-Toplam **155** uç. **İzin** sütunu, ucu çağırmak için rolün sahip olması gereken izindir (`—`: yalnızca giriş yapmış olmak yeterli ya da uç kendi kuralını uygular;
+Toplam **156** uç. **İzin** sütunu, ucu çağırmak için rolün sahip olması gereken izindir (`—`: yalnızca giriş yapmış olmak yeterli ya da uç kendi kuralını uygular;
 gerekçeler `tests/security/test_uc_koruma_taramasi.py` içindedir).
 
 Etkileşimli API belgesi (`/docs`) **varsayılan olarak kapalıdır**; yalnızca teknik kişi gerektiğinde sunucunun `.env` dosyasına `TKYS_API_DOCS=1` yazarak açar.
@@ -26,7 +26,7 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/bakim-plani-raporu` | CIHAZ_ENVANTER_YONET | Geciken Bakım Planı Raporu: bugünkü durum. Geciken (sonraki görev tarihi geçmiş), yaklaşan ve planlı planlar,  |
+| GET | `/api/bakim-plani-raporu` | CIHAZ_RAPORLARI_GORUNTULE | Geciken Bakım Planı Raporu: bugünkü durum. Geciken (sonraki görev tarihi geçmiş), yaklaşan ve planlı planlar,  |
 
 ## /api/bakim-planlari
 
@@ -71,13 +71,14 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/cihaz-raporlari` | CIHAZ_ENVANTER_YONET | Bakım, kalibrasyon ve arıza kayıtlarını tarih/cihaz filtresiyle listeler (salt okunur). |
+| GET | `/api/cihaz-raporlari` | CIHAZ_RAPORLARI_GORUNTULE | Bakım, kalibrasyon ve arıza kayıtlarını tarih/cihaz filtresiyle listeler (salt okunur). |
+| GET | `/api/cihaz-raporlari/cihazlar` | CIHAZ_RAPORLARI_GORUNTULE | Cihaz raporu ekranlarının cihaz süzgeci için hafif liste (kimlik, kod, ad). "Rapor: Cihaz" izniyle açılır; "Ci |
 
 ## /api/cihaz-rezervasyon-raporu
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/cihaz-rezervasyon-raporu` | CIHAZ_ENVANTER_YONET | Cihaz Rezervasyon Raporu: cihaz, proje türü ve bölüm bazlı rezervasyon sayısı ve planlanan kullanım saati. |
+| GET | `/api/cihaz-rezervasyon-raporu` | CIHAZ_RAPORLARI_GORUNTULE | Cihaz Rezervasyon Raporu: cihaz, proje türü ve bölüm bazlı rezervasyon sayısı ve planlanan kullanım saati. |
 
 ## /api/cihaz-uygunluk
 
@@ -177,7 +178,7 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/faaliyet-raporu` | FAALIYET_KAYITLARI_DUZENLE | Faaliyet Raporu: dönemdeki (faaliyet tarihi) kayıtların faaliyet türü, birim ve öğrenci türü dağılımı ve puanl |
+| GET | `/api/faaliyet-raporu` | OGRENCI_FAALIYET_RAPORLARI | Faaliyet Raporu: dönemdeki (faaliyet tarihi) kayıtların faaliyet türü, birim ve öğrenci türü dağılımı ve puanl |
 
 ## /api/faaliyetler
 
@@ -289,7 +290,7 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/ogrenci-raporu` | FAALIYET_KAYITLARI_DUZENLE | Öğrenci Raporu: tür ve bölüm dağılımı, aktif/pasif, Gönüllü öğrenci kayıt saklama süresi (pasife alındıktan 2  |
+| GET | `/api/ogrenci-raporu` | OGRENCI_FAALIYET_RAPORLARI | Öğrenci Raporu: tür ve bölüm dağılımı, aktif/pasif, Gönüllü öğrenci kayıt saklama süresi (pasife alındıktan 2  |
 
 ## /api/ogrenciler
 
@@ -352,14 +353,14 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/puan-raporu` | FAALIYET_KAYITLARI_DUZENLE | Öğrenci puan sıralaması: seçilen dönemdeki toplam puana göre en yüksekten en düşüğe. |
+| GET | `/api/puan-raporu` | OGRENCI_FAALIYET_RAPORLARI | Öğrenci puan sıralaması: seçilen dönemdeki toplam puana göre en yüksekten en düşüğe. |
 
 ## /api/randevu-raporu
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/randevu-raporu` | TAKVIM_GORUNTULE | Randevu raporu: seçilen dönemde (randevunun başlangıç günü) durum sayıları, psikolog bazlı döküm, iptal nedenl |
-| GET | `/api/randevu-raporu/secenekler` | TAKVIM_GORUNTULE | Randevu raporu süzgeç listeleri: aktif psikologlar ve onların aktif odaları, ayrıca randevu geçmişi olan pasif |
+| GET | `/api/randevu-raporu` | RANDEVU_RAPORU_KENDI, RANDEVU_RAPORU_TUMU | Randevu raporu: seçilen dönemde (randevunun başlangıç günü) durum sayıları, psikolog bazlı döküm, iptal nedenl |
+| GET | `/api/randevu-raporu/secenekler` | RANDEVU_RAPORU_KENDI, RANDEVU_RAPORU_TUMU | Randevu raporu süzgeç listeleri: aktif psikologlar ve onların aktif odaları, ayrıca randevu geçmişi olan pasif |
 
 ## /api/randevular
 

@@ -26,7 +26,7 @@ def qt_app():
 def _bos_istek(yontem, url, **k):
     y = MagicMock()
     y.status_code = 200
-    y.json.return_value = [] if url.endswith("/api/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}}
+    y.json.return_value = [] if url.endswith("/api/cihaz-raporlari/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}}
     return y
 
 

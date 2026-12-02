@@ -115,7 +115,7 @@ def test_rezervasyon_olusturunca_toast_gosterilir_modal_pencere_acilmaz():
 def test_cihaz_raporlari_sayfaya_donuldugunde_yenilenir():
     assert mw.AnaPencere.SAYFA_YENILEME["Cihaz Raporları"] == ("aktif_cihaz_rapor_ekrani", "sayfa_gosterildi")
     def bos(yontem, url, **k):
-        return _yanit([] if url.endswith("/api/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}})
+        return _yanit([] if url.endswith("/api/cihaz-raporlari/cihazlar") else {"bakim_ozeti": {}, "bakimlar": [], "kalibrasyonlar": [], "arizalar": [], "ozet": {}})
     with patch.object(rapor_modulu, "oturum_kontrollu_istek", bos), patch.object(rapor_modulu, "oturum_hatasi_mi", return_value=False):
         e = rapor_modulu.CihazRaporlariEkrani("http://x", "t")
         with patch.object(e, "yenile") as yenile:

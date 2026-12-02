@@ -68,6 +68,9 @@ def test_menu_ve_aksiyonlardaki_izin_adlari_tabloda_vardir():
             "Bakım kayıtlarını görüntüleme", "Bakım kayıtlarını yönetme",
             "Kalibrasyon kayıtlarını görüntüleme", "Kalibrasyon kayıtlarını yönetme",
         ),
+        "Randevu raporlarını görüntüleme": (                    # iki rapor izninden biri yeter (kapsam: tümü / yalnız kendi)
+            "Tüm randevu raporlarını görüntüleme", "Kendi randevu raporunu görüntüleme",
+        ),
     }
 
     for bilesenler in birlesik_izinler.values():

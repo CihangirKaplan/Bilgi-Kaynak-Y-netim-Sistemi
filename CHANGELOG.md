@@ -10,6 +10,13 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Rol & İzin Yönetimi: ⓘ penceresi yeni stilli bilgi kutusuna taşındı (kalın izin adı, metin, tek "Tamam" düğmesi); tek başına çalışan izinlerin notu maddelendi ("Şu sayfaların görünmesi için de başka izinlerle birlikte verilmelidir:"); kapalı rol kutularında tekrar eden uzun parantez "(geçerli değil)" olarak kısaltıldı, neden ipucunda ve üstteki notta.
+- Yalnızca belirli role anlamlı izinler (Danışma Oturumu Yönet: yalnız Danışma Öğrencisi) artık başka rollere verilemez: İzin Düzenle'de diğer roller kapalı ve gerekçeli gelir, eski yanlış atama Kaydet'e basınca kalkar; matriste bu atamalar turuncu ⚠ ile işaretlenir ve üstteki bantta listelenir. Danışma Oturumu Yönet için açıklama notu eklendi.
+- Rol & İzin Yönetimi'ndeki ⓘ açıklamaları sadeleştirildi: önce izin ne açıyor (tek cümle), sonra madde madde "Birlikte verilmesi gerekenler" ve her birinin nedeni (sayfanın görünmesi için / pencere listeyi yüklediği için). Matris renkleri yumuşatıldı; bağımsız izinler nötr beyaz-gri satırlarla gruplardan net ayrılır.
+- Rol & İzin Yönetimi matrisinde birbirine bağlı izinler yan yana listelenir ve aynı renkli nokta ile çok açık aynı renk zeminle işaretlenir (Randevu/Oda, Cihaz, Kullanıcı, Rol & İzin, Faaliyet/Öğrenci gibi gruplar; temel izin önce, ona bağlı olanlar altında). Hiçbir izne bağlı olmayanlar renksiz ve en altta durur. Noktanın ipucu, birlikte çalışan izinleri listeler.
+- Rol & İzin Yönetimi'ndeki onay pencereleri (bağlı izinleri ver / bağlı izinlerle birlikte kaldır / eksik izinleri tamamla) ortak, düzenli bir kutuya taşındı: düğmeler eşit boyda ve aralıklı, onay düğmesi işlemi söylüyor ("Bağlı izinleri de ver") ve mavi, Vazgeç nötr; metin seçilip boyanmıyor; Esc ve varsayılan düğme güvenli (Vazgeç).
+- Rol & İzin Yönetimi: menüde hiç geçmeyen izinlerin bağları da tanımlandı: 'Öğrenci kaydını kalıcı silme' → 'Faaliyet kayıtlarını düzenleme' (Öğrenciler sayfası), 'Oda etkinliklerini yönetme' → 'Oda etkinliklerini görüntüleme'; yeni bir izin menüde geçmiyorsa bağının açıkça tanımlanması testle zorunlu.
+- Rol & İzin Yönetimi: 'Cihaz envanterini yönetme' verilirken artık 'Cihaz uygunluğunu görüntüleme' de önerilir (Cihaz Envanteri sayfası ikisini ister); izin kaldırılırken etkilenen izinler zincirleme hesaplanır ve bağlı izinlerle birlikte kaldırma onayı istenir (Bağlı izinlerle birlikte kaldır / Vazgeç; izni rolde yarım bırakan seçenek yoktur). Tüm izinler tek tek ekleme ve kaldırma tutarlılığı için testle taranır.
 - Rol & İzin Yönetimi'nde bağlı izinler otomatik tamamlanır: bir izin verilirken rolde çalışması için gereken başka izinler eksikse sistem onay sorar ve birlikte verir (Hayır denirse hiçbir şey kaydedilmez); eksik izinli roller sayfanın üstünde uyarılır ve tek tuşla tamamlanır. Oda Yönetimi sayfası oda listesi izni olmadan boş açılmaz.
 - Randevu Yönetimi'nde Yeni Randevu ve Randevu Düzenle düğmeleri, oda listesi izni (Oda kullanım durumunu görüntüleme) olmayan özel rollerde gizlenir; Rol & İzin Yönetimi notu bu bağı yazar (pencerede "yetki yok, bilgiler yüklenemedi" uyarısı çıkmaz).
 - Özel rollerde sayfa açılırken yüklenen verilerin izinleri (ör. Danışanlar için takvim ve oda listesi, Cihaz Envanteri için cihaz listesi; cihaz kayıt sayfalarında yeni kayıt düğmesi için cihaz listesi) sayfanın veya düğmenin görünürlüğüne ve Rol & İzin Yönetimi notlarına bağlandı; eksikse sayfa yarım çalışmak yerine menüde görünmez.
@@ -27,6 +34,16 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 - İzin tabanlı erişim: her API ucu bir izinle korunur; menüler sunucudan gelen yetkilere göre oluşur ve oturum açıkken yenilenir.
 - Rol & İzin Yönetimi ekranı: rol oluşturma/düzenleme/pasife alma, izin matrisi, izin ön koşulu uyarıları.
 - Rol hiyerarşisi: kullanıcı kendi seviyesindeki ya da üstündeki rolü yönetemez (kullanıcı ve personel işlemlerinde).
+- **Rapor izinleri ayrıldı (migration `a4c8e2f61d93`):** raporlar artık operasyon izinlerinden ayrı "Rapor: ..." izinleriyle açılır. Önceden Randevu Raporu
+  "Takvim Görüntüle" izniyle herkese açıktı; Danışma Öğrencisi ve Proje Asistanı tüm psikologların ayrıntılı randevu raporunu (danışan kodu, yaş grubu, terapi türü,
+  iptal nedeni) görüp Excel'e aktarabiliyordu. Yeni varsayılanlar: **Rapor: Tüm Randevular** Memur, Müdür, Admin; **Rapor: Kendi Randevuları** Psikolog, Admin
+  (yalnızca kendi randevuları); **Rapor: Öğrenci ve Faaliyet** (Puan/Öğrenci/Faaliyet raporları) ve **Rapor: Cihaz** bugünkü erişimi korur. Kapsam rol adına değil
+  izne bağlıdır: yeni açılan rol izin verilmedikçe hiçbir raporu görmez. Takvim ve randevu ekranları değişmedi (Danışma Öğrencisi randevu vermeye devam eder).
+- **Rol & İzin matrisi: rapor izinleri bir arada (migration `b7e3a1c5d842`):** bağımsız rapor izinleri (Kendi/Tüm Randevular, Öğrenci ve Faaliyet, Danışma Masası, Yönetim) listenin sonunda tek blokta durur; *Danışma Oturumu Görüntüle* izni "Rapor: Danışma Masası" adını aldı. **Cihaz raporları artık Cihaz uygunluğu iznine bağlı değil:** rapor ekranlarının cihaz süzgeci listesi yeni `GET /api/cihaz-raporlari/cihazlar` ucundan ("Rapor: Cihaz" izniyle) yüklenir; Rapor: Cihaz diğer rapor izinleriyle aynı blokta durur. Yetkiler değişmedi.
+- **Rol adları tekil:** sistem rolleriyle ya da birbiriyle aynı adda rol açılamaz; büyük/küçük harf, Türkçe harf (ı/i, ü/u, ş/s…), alt çizgi ve fazla boşluk farkı
+  ayrı ad sayılmaz (önceden "Müdür", "Proje Asistanı", "Danışma Öğrencisi" adlarıyla ikinci bir rol, "İdari" ile "idari" iki ayrı rol açılabiliyordu). Rol Düzenle'de ad
+  boşluklarla boşaltılamaz ve başka rolün adı verilemez (sunucu da denetler). Kullanıcı Oluştur / Rol Ata listesinde yalnızca işlemi yapanın atayabileceği roller görünür
+  (ör. Müdür listede "Müdür" rolünü görmez; önceden seçince kaydederken reddediliyordu).
 
 ### Kullanıcı ve personel
 

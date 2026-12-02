@@ -3,11 +3,12 @@ import os
 
 import requests
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QColor, QFontMetrics
+from PySide6.QtGui import QBrush, QColor, QFontMetrics, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
                                QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 import client.izin_bagimliliklari as izin_bagimliliklari
+from client.onay_kutusu import bilgi_goster, onay_sor
 from client.api_yoneticisi import hata_detayi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
 from client.rol_izin_diyaloglari import BAGLANTI_HATASI_METNI, izinleri_ekle
 
@@ -16,6 +17,28 @@ def rol_etiketi(rol):
     """Veritabanındaki görünen adı kullanır, yoksa teknik adı okunur hale getirir."""
     ad = rol.get("gorunen_ad") or rol["rol_adi"].replace("_", " ").title()
     return ad.replace(" ", "\n", 1)  # başlıkta iki satıra böl
+
+
+# Birbirine bağlı izinler (aynı grup): aynı renkli nokta + çok açık aynı renk zemin. (nokta rengi, zemin rengi)
+GRUP_RENKLERI = [
+    ("#2563EB", "#EEF4FF"), ("#16A34A", "#EEF9F1"), ("#D97706", "#FFF6E9"),
+    ("#7C3AED", "#F5F0FE"), ("#DB2777", "#FDF1F6"), ("#0891B2", "#EAF7FA"),
+]                                              # zeminler birbirine yakın yumuşaklıkta: hiçbir grup diğerlerinden baskın durmaz
+SATIR_RENKLERI = ("#FFFFFF", "#F6F7F9")        # bağımsız izinler: nötr beyaz / çok açık gri (hiçbir grup rengine benzemez)
+BOS_HUCRE_RENGI = "#B8C4D3"                    # "—" işareti: renkli zeminde de okunur
+
+
+def grup_noktasi(renk):
+    """Satırın başındaki, grubun rengini taşıyan yuvarlak."""
+    harita = QPixmap(16, 16)
+    harita.fill(Qt.GlobalColor.transparent)
+    cizici = QPainter(harita)
+    cizici.setRenderHint(QPainter.RenderHint.Antialiasing)
+    cizici.setBrush(QColor(renk))
+    cizici.setPen(Qt.PenStyle.NoPen)
+    cizici.drawEllipse(2, 2, 12, 12)
+    cizici.end()
+    return QIcon(harita)
 
 
 def izin_etiketi(izin):
@@ -105,7 +128,7 @@ class RolIzinSayfasi(QWidget):
         self.tablo.horizontalHeader().setMinimumHeight(56)
         self.tablo.horizontalHeader().setMinimumSectionSize(110)
         self.tablo.horizontalHeader().setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.tablo.setAlternatingRowColors(True)
+        self.tablo.setAlternatingRowColors(False)             # satır renkleri elle verilir: bağlı izinler grup rengiyle, diğerleri değişmeli
         self.tablo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.tablo.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.tablo.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -159,39 +182,78 @@ class RolIzinSayfasi(QWidget):
         self._eksik_rolleri_denetle(matris_verisi)
 
         notlar = izin_bagimliliklari.izin_notlari(matris_verisi)
-        self.lbl_aciklama.setVisible(any(izin["izin_adi"] in notlar for izin in izinler))
 
+        # Bağlı izinler yan yana ve aynı renkte: hangi iznin hangisiyle birlikte verileceği bir bakışta görünür.
+        izin_adi_haritasi = {izin["izin_adi"]: izin for izin in izinler if izin.get("izin_adi")}
+        siralama = izin_bagimliliklari.izin_gruplarini_getir(list(izin_adi_haritasi))
+        grup_no = dict(siralama)
+        izinler = [izin_adi_haritasi[kod] for kod, _ in siralama] + [i for i in izinler if not i.get("izin_adi")]
+        gruplar = {}
+        for kod, no in siralama:
+            if no is not None:
+                gruplar.setdefault(no, []).append(izin_etiketi(izin_adi_haritasi[kod]))
+        self.tablo.setRowCount(len(izinler))
+
+        aciklama = (
+            "Yanında mavi \"i\" düğmesi olan izinler, başka izinlerle birlikte verilmelidir "
+            "(tek başına yeni bir sekme açmayabilir ya da bir sayfanın görünmesi için başka izinler de gerekir). "
+            "Açıklamayı görmek için düğmeye tıklayın."
+        )
+        if gruplar:
+            aciklama += " Aynı renkli noktaya ve zemine sahip izinler birbirine bağlıdır; yan yana listelenir."
+        self.lbl_aciklama.setText(aciklama)
+        self.lbl_aciklama.setVisible(bool(gruplar) or any(izin["izin_adi"] in notlar for izin in izinler))
+
+        bagimsiz_sayac = 0
         for satir, izin in enumerate(izinler):
             izin_id = izin["izin_id"]
+            no = grup_no.get(izin.get("izin_adi"))
+            if no is not None:
+                nokta_rengi, zemin_rengi = GRUP_RENKLERI[no % len(GRUP_RENKLERI)]
+            else:
+                nokta_rengi, zemin_rengi = None, SATIR_RENKLERI[bagimsiz_sayac % 2]
+                bagimsiz_sayac += 1
+            zemin = QBrush(QColor(zemin_rengi))
 
             izin_notu = notlar.get(izin["izin_adi"])
             izin_item = QTableWidgetItem(izin_etiketi(izin))
             izin_item.setData(Qt.ItemDataRole.UserRole, izin_id)
-            izin_item.setToolTip(izin["izin_adi"] + (f"\n\n{izin_notu}" if izin_notu else ""))  # teknik ad + not
+            izin_item.setToolTip(
+                izin["izin_adi"]
+                + (f"\n\nBirlikte çalışan izinler (aynı renk): {', '.join(gruplar[no])}" if no is not None else "")
+                + (f"\n\n{izin_notu}" if izin_notu else "")
+            )  # teknik ad + grup + not
+            if nokta_rengi:
+                izin_item.setIcon(grup_noktasi(nokta_rengi))
+            izin_item.setBackground(zemin)
             yazi = izin_item.font()
             yazi.setBold(True)
             izin_item.setFont(yazi)
             if izin_notu:
                 # Metnin sağında "i" düğmesine yer aç; sütun genişliği bu ölçüye göre ayarlanır.
-                izin_item.setSizeHint(QSize(QFontMetrics(yazi).horizontalAdvance(izin_item.text()) + 56, 40))
+                izin_item.setSizeHint(QSize(QFontMetrics(yazi).horizontalAdvance(izin_item.text()) + 56 + (22 if nokta_rengi else 0), 40))
             self.tablo.setItem(satir, 0, izin_item)
             if izin_notu:
-                self.tablo.setCellWidget(satir, 0, self._bilgi_dugmesi(izin, izin_notu))
+                self.tablo.setCellWidget(satir, 0, self._bilgi_dugmesi(izin, izin_notu))   # kap saydam kalır: altındaki ad yazısı ve satır zemini görünür
 
             for sutun, rol in enumerate(roller, start=1):
                 verilmis = izin_id in rol_izin_map.get(str(rol["rol_id"]), [])
+                kisit = izin_bagimliliklari.izin_kisiti(izin.get("izin_adi"))
+                gecersiz = bool(kisit) and not izin_bagimliliklari.rol_icin_gecerli_mi(izin.get("izin_adi"), rol.get("rol_adi"))
 
-                hucre = QTableWidgetItem("✔" if verilmis else "—")
+                hucre = QTableWidgetItem("⚠" if gecersiz and verilmis else "✔" if verilmis else "—")
                 hucre.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                hucre.setForeground(QColor("#1D4ED8" if verilmis else "#CBD5E1"))
+                hucre.setForeground(QColor("#B45309" if gecersiz and verilmis else "#1D4ED8" if verilmis else BOS_HUCRE_RENGI))
+                hucre.setBackground(zemin)
                 if verilmis:
                     yazi = hucre.font()
                     yazi.setBold(True)
                     hucre.setFont(yazi)
-                hucre.setToolTip(
-                    f"{rol.get('gorunen_ad') or rol['rol_adi']}: "
-                    f"{'izin verilmiş' if verilmis else 'izin verilmemiş'}"
-                )
+                durum = "izin verilmiş" if verilmis else "izin verilmemiş"
+                if gecersiz:
+                    durum = (f"GEÇERSİZ atama: bu izin yalnızca {kisit[1]} rolünde çalışır. İzin Düzenle'de açıp Kaydet'e basınca kaldırılır."
+                             if verilmis else f"bu izin yalnızca {kisit[1]} rolü için geçerli")
+                hucre.setToolTip(f"{rol.get('gorunen_ad') or rol['rol_adi']}: {durum}")
                 self.tablo.setItem(satir, sutun, hucre)
 
         baslik = self.tablo.horizontalHeader()
@@ -216,9 +278,24 @@ class RolIzinSayfasi(QWidget):
             for kod in eksik:
                 self.eksik_planlar.setdefault(kod, set()).add(rol["rol_id"])
             satirlar.append(f"{rol.get('gorunen_ad') or rol['rol_adi']} ({', '.join(etiketler.get(k, k) for k in sorted(eksik))})")
+        # Yalnızca belirli role anlamlı izin başka bir rolde işaretliyse (ör. 'deneme' rolünde Danışma Oturumu Yönet): hiçbir işe yaramaz.
+        gecersiz = izin_bagimliliklari.gecersiz_atamalar(matris_verisi)
+        rol_adlari = {r["rol_id"]: r.get("gorunen_ad") or r["rol_adi"] for r in matris_verisi["roller"]}
+        gecersiz_satirlar = [
+            f"{rol_adlari[rol_id]} → {', '.join(etiketler.get(k, k) for k in kodlar)}"
+            for rol_id, kodlar in gecersiz.items()
+        ]
+        metinler = []
         if satirlar:
-            self.lbl_eksik.setText("⚠ Eksik bağlı izni olan roller: " + "; ".join(satirlar))
-        self.eksik_paneli.setVisible(bool(satirlar))
+            metinler.append("⚠ Eksik bağlı izni olan roller: " + "; ".join(satirlar))
+        if gecersiz_satirlar:
+            metinler.append(
+                "⚠ Bu role anlamsız izin atamaları (hiçbir işe yaramaz): " + "; ".join(gecersiz_satirlar)
+                + ". Kaldırmak için İzin Düzenle'de o izni açıp Kaydet'e basın."
+            )
+        self.lbl_eksik.setText("\n".join(metinler))
+        self.btn_eksik_tamamla.setVisible(bool(satirlar))          # tek tuşla tamamlama yalnızca eksik bağlı izinler için
+        self.eksik_paneli.setVisible(bool(metinler))
 
     def eksikleri_tamamla(self, tiklandi=False):
         """Eksik bağlı izinleri onayla tamamlar (her rol için eksikleri sayar), sonra matrisi yeniler."""
@@ -230,11 +307,9 @@ class RolIzinSayfasi(QWidget):
             f"  •  {etiketler.get(kod, kod)} → " + ", ".join(sorted(rol_adlari.get(r, str(r)) for r in roller))
             for kod, roller in sorted(self.eksik_planlar.items())
         )
-        if QMessageBox.question(
-            self, "Eksik izinler tamamlansın mı?",
-            f"Aşağıdaki izinler ilgili rollere verilecek:\n\n{satirlar}\n\nOnaylıyor musunuz?",
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
-        ) != QMessageBox.Yes:
+        if not onay_sor(self, "Eksik izinler tamamlansın mı?",
+                        f"Aşağıdaki izinler ilgili rollere verilecek:\n\n{satirlar}\n\nOnaylıyor musunuz?",
+                        "Eksik izinleri ver", onay_varsayilan=True):
             return
         if izinleri_ekle(self, self.api_url, self.token, self.matris_verisi, self.eksik_planlar):
             self.verileri_yukle()
@@ -262,7 +337,7 @@ class RolIzinSayfasi(QWidget):
         return kap
 
     def _notu_goster(self, izin_adi, izin_notu, tiklandi=False):
-        QMessageBox.information(self, "İzin Hakkında", f"{izin_adi}\n\n{izin_notu}")
+        bilgi_goster(self, "İzin Hakkında", izin_adi, izin_notu)
 
     def secili_izin_id(self):
         """Tabloda seçili satırdaki iznin ID'si; seçim yoksa None."""

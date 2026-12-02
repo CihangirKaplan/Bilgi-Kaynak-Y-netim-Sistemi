@@ -98,7 +98,7 @@ Başlığa tıklayarak sıralayabilir, arama ile süzebilirsiniz. Sayfanın sağ
 ## 2.2 Aktiflik, rol ve oda yetkisi
 - **Aktiflik Düzenle:** Seçili kullanıcıyı **pasife** alır ya da yeniden **aktif** eder. Pasif kullanıcı sisteme giremez. Hiçbir hesap silinmez; geçmişi korunur.
   Bir **psikoloğu pasife alırken** sistem bazı koşullar arar (örneğin ilerideki planlı randevuları, atanmış odaları, danışanları); bunlar çözülmeden pasife alma reddedilebilir ve nedenini yazar.
-- **Rol Ata / Değiştir:** Seçili kullanıcının rolünü değiştirir. **Kendi rolünüzü değiştiremezsiniz.** Rol değişikliği **denetim kaydına** yazılır (önceki ve yeni rol, personel kodu ve etkilenen danışan sayısıyla).
+- **Rol Ata / Değiştir:** Seçili kullanıcının rolünü değiştirir. **Kendi rolünüzü değiştiremezsiniz.** Rol listesinde yalnızca atayabileceğiniz roller görünür (Müdür ve Sistem Admin rolleri listede yoktur). Rol değişikliği **denetim kaydına** yazılır (önceki ve yeni rol, personel kodu ve etkilenen danışan sayısıyla).
 - **Oda Yetkileri:** Psikologun randevu verebileceği odaları belirler. Bir psikolog randevu açarken yalnızca kendisine atanmış odaları görür; "oda listesi boş" şikâyeti genellikle buradan çözülür. **Her psikologun en az bir odası olmalıdır.**
 
 ## 2.3 Rol hiyerarşisi

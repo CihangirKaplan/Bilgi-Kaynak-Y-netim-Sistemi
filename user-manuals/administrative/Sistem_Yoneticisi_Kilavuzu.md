@@ -42,6 +42,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
 
 ## 2.1 Rol Oluştur
 1. **＋ Rol Oluştur** → **ROL ADI**'nı yazın (örnek: *Gözlemci*) → **Kaydet**.
+   - Var olan bir rolle **aynı adı** veremezsiniz. Büyük/küçük harf ve Türkçe harf farkı ayrı ad sayılmaz: *Müdür* varken *mudur*, *İdari* varken *idari* açılamaz.
 2. Yeni rol **hiç izinsiz** başlar; hiçbir şey yapamaz. İzinleri **İzin Düzenle** ile verirsiniz. Yeni roller **rol hiyerarşisinde en altta** sayılır (bkz. bölüm 3).
 3. Yeni rolü **Kullanıcı & Personel → Kullanıcı Oluştur / Rol Ata** ekranlarından kullanıcılara verirsiniz.
 
@@ -50,6 +51,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
 - **Pasif bir roldeki kullanıcılar sisteme giremez** (yeni girişler ve açık oturumlar dahil). Pasife almadan önce sistem **etkilenecek kullanıcı sayısını** gösterip onay ister.
 - **Kendi rolünüzü pasife alamazsınız.**
 - Pasif role yeni kullanıcı oluşturulamaz ve rol atanamaz.
+- Rol adı boş bırakılamaz ve başka bir rolün adı (harf farkı gözetmeden) verilemez.
 - Rolün pasife alınması **önceki/yeni değerle ve etkilenen kullanıcı sayısıyla** denetim kaydına yazılır.
 
 ## 2.3 İzin Düzenle
@@ -67,13 +69,33 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
   | Randevu Yönetimi (Yeni Randevu ve Randevu Düzenle düğmeleri) | Randevu oluşturma/düzenleme + Oda kullanım durumunu görüntüleme (randevu penceresi oda listesini yükler; izin yoksa düğme gizlenir) |
   | Cihaz Rezervasyonu, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları | Sayfa kendi izniyle açılır; ancak **yeni kayıt düğmesi** cihaz listesini yüklediği için o düğmenin görünmesi için ayrıca Cihaz uygunluğunu görüntüleme izni gerekir (izin yoksa düğme gizlenir) |
 
+  | Öğrenciler sayfasında kalıcı silme (Süresi Dolan Kayıtlar penceresi) | Öğrenci kaydını kalıcı silme + Faaliyet kayıtlarını düzenleme (silme düğmesi Öğrenciler sayfasındadır; sayfa bu izinle açılır) |
+  | Oda Etkinlikleri'nde ekleme, düzenleme, iptal düğmeleri | Oda etkinliklerini yönetme + Oda etkinliklerini görüntüleme |
   | Oda Yönetimi | Oda ekleme + Oda düzenleme + Oda kullanım durumunu görüntüleme (oda tablosu bu izinle yüklenir) |
 
+- **Matriste bağlı izinler bir arada:** Rol & İzin Yönetimi tablosunda birbirine bağlı izinler (örneğin Randevu oluşturma, Randevu düzenleme ve Randevu takvimini görüntüleme) **yan yana** listelenir ve aynı **renkli nokta** ile **açık renkli zeminle** işaretlenir; bu sayede bir izni verirken ona bağlı diğer izinleri hemen görürsünüz. Noktanın üzerine gelince birlikte çalışan izinler yazılı görünür. Renksiz ve en altta duran izinler (Duyuruları yönetme, Audit kayıtlarını inceleme gibi) başka bir izne bağlı değildir.
 - **Bağlı izinler otomatik tamamlanır:** Bir izni rollere verirken (İzin Düzenle → Kaydet) o iznin çalışması için rolde eksik izinler varsa sistem **"Bağlı izinler de verilsin mi?"** diye sorar ve hangi izinlerin ekleneceğini listeler. **Evet** derseniz bağlı izinler de birlikte verilir; **Hayır** derseniz hiçbir şey kaydedilmez. Eklenenler yalnızca iznin çalışması için gerekenlerdir (örneğin Randevu oluşturma için takvim ve oda listesi); tek başına çalışan görüntüleme izinleri (Randevu takvimini görüntüleme gibi) başka izin getirmez.
+- **İzin kaldırırken:** Kaldırılan izin rolün başka izinlerinin çalışması için gerekliyse (örneğin *Cihaz uygunluğunu görüntüleme* kalkarsa Cihaz Envanteri sayfası ve cihaz düğmeleri çalışmaz) sistem etkilenecek izinleri rol rol listeler ve onay ister: **Bağlı izinlerle birlikte kaldır** ya da **Vazgeç** (varsayılan budur; hiçbir şey kaydedilmez). Bağlı izni rolde bırakıp çalışmaz hale getiren "yalnız bunu kaldır" seçeneği yoktur. Bağlı bir izin kaldırılamazsa asıl izin de kaldırılmaz.
+- **Yalnızca belirli role verilebilen izinler:** Bazı izinler yalnızca tek bir rol için anlamlıdır. Örneğin **Danışma Oturumu Yönet** (danışma masasındaki öğrencinin kendi vardiyası) yalnızca **Danışma Öğrencisi** rolü içindir; kişisel panel kullanıcının kendi öğrenci kaydına bağlıdır. İzin Düzenle'de diğer roller bu izin için **gri ve kapalı** gelir (nedeni yanında yazar), işaretlenemez. Bu rollerde eski bir atama kalmışsa matriste **turuncu ⚠** ile gösterilir ve tablonun üstündeki uyarıda listelenir; İzin Düzenle'de o izni açıp **Kaydet**'e basınca atama kaldırılır. (Danışma masasında sorumlunun öğrencileri yönetmesi **Danışma Oturumu Yönetim** iznidir, o her role verilebilir.)
 - **Eksik izinli roller:** Rol & İzin Yönetimi sayfasının üstünde, sahip olduğu izinler için başka izni eksik olan roller **kırmızı uyarıyla** listelenir. **Eksik izinleri tamamla…** düğmesi onayınızla bunları tek seferde verir (hazır roller zaten tamdır).
 
   Ayrıca **Randevu oluşturma** izni, **Randevu takvimini görüntüleme** olmayan bir role verilemez (sistem uyarır). Sayfa açılırken bir izin sonradan alınırsa sayfada kırmızı ham uç adı yerine **hangi iznin eksik olduğu** yazar.
 - Pencerelerde **Enter** tuşu kaydeder; rol ve izin listelerinde satıra **çift tıklayarak** düzenleme açılır. Hata olursa teknik bir kod değil, okunur bir mesaj görürsünüz.
+
+- **Rapor izinleri ("Rapor: ..."):** Raporlar, kayıt düzenleme ve takvim izinlerinden **ayrı** izinlerle açılır. Böylece birine kayıt düzenleme yetkisi vermeden
+  yalnızca rapor gösterebilir ya da tersini yapabilirsiniz. Menüde izni olmayan rapor görünmez; doğrudan istek de sunucuda reddedilir.
+
+  | İzin | Açtığı rapor | Varsayılan |
+  |---|---|---|
+  | Rapor: Kendi Randevuları | Randevu Raporları, **yalnızca kişinin kendi** randevuları | Psikolog, Admin |
+  | Rapor: Tüm Randevular | Randevu Raporları, **tüm psikologlar** (danışan kodu, yaş grubu, terapi türü, iptal nedeni, Excel) | Memur, Müdür, Admin |
+  | Rapor: Öğrenci ve Faaliyet | Puan Raporu, Öğrenci Raporu, Faaliyet Raporu | Memur, Müdür, Proje Asistanı, Admin |
+  | Rapor: Cihaz | Cihaz Raporları (bakım, kalibrasyon, arıza, cihaz rezervasyonu, geciken bakım planları) | Memur, Müdür, Admin |
+  | Rapor: Yönetim | Yönetim Raporları ve İstatistikler, Oda Kullanım Raporu | Müdür, Admin |
+
+  Danışma Masası Raporları *Rapor: Danışma Masası*, Yetki Raporu *Audit Kayıtları İncele* izniyle açılır (Audit izni Audit Kayıtları, Yetki Raporu ve Sistem Durumu sayfalarının ortak izni olduğu için adı "Rapor:" değildir).
+  Rol & İzin matrisinde bağımsız rapor izinleri (*Kendi Randevuları, Tüm Randevular, Öğrenci ve Faaliyet, Cihaz, Danışma Masası, Yönetim*) listenin sonunda tek blok olarak durur. *Rapor: Cihaz* başka bir cihaz iznine bağlı değildir: rapor ekranının cihaz süzgeci listesi kendi izniyle yüklenir (Cihaz uygunluğu izni gerekmez). **Tüm randevu raporu klinik bilgi içerir**; yalnızca
+  bu bilgileri izlemesi gereken rollere verin. Bir rolde hem "Kendi" hem "Tüm" izni varsa tümü geçerlidir. **Yeni oluşturduğunuz rol hiçbir raporu görmez**; gerekenleri siz verirsiniz.
 
 ## 2.4 Faaliyet Birimleri
 **Faaliyet Kayıtları** sayfasındaki **🏢 Faaliyet Birimleri** düğmesiyle (*Kişi, Saat* gibi) birimleri **eklersiniz, düzenlersiniz, silersiniz**. **Geçmiş faaliyet kayıtlarında kullanılmış** bir birim **silinemez** (sistem bunu uyarır); adını düzenleyebilirsiniz.

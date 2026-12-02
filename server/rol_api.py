@@ -3,10 +3,36 @@ from fastapi import APIRouter, HTTPException
 import psycopg2
 
 from server.denetim import ayrintili_kayit_yaz, denetim_kaydi_olustur, satiri_sil_ve_ayrintisini_al
+from server.kullanici_adi_kurali import kullanici_iskeleti
+from server.rol_hiyerarsisi import hiyerarsi_ihlali_var_mi
 from server.modeller import IzinDuzenleModeli, RolGorunenAdModeli, RolModeli
 from server.vt_ayarlari import VT_AYARLARI
 from server.vt_baglanti import vt_baglan
 from server.yetki_baglama import Hepsi, yetkiyle_bagla
+
+
+def rol_adi_anahtari(ad) -> str:
+    """Rol adlarını karşılaştırma anahtarı: büyük/küçük harf, Türkçe harf (ı/i, ş/s, ö/o, ü/u, ç/c, ğ/g), alt çizgi ve fazla boşluk farkı yok sayılır.
+
+    Böylece 'Müdür' ile 'MUDUR', 'İdari' ile 'idari', 'Proje Asistanı' ile 'PROJE_ASISTANI' aynı rol sayılır; birbirine benzeyen iki rol açılamaz.
+    """
+    return kullanici_iskeleti(" ".join(str(ad or "").replace("_", " ").split()))
+
+
+def _ayni_adli_rol(cursor, ad, haric_rol_id=None):
+    """Teknik adı ya da görünen adı `ad` ile aynı anahtara sahip başka bir rol varsa onun görünen adını, yoksa None döndürür."""
+    anahtar = rol_adi_anahtari(ad)
+    cursor.execute("SELECT rol_id, rol_adi, gorunen_ad FROM roller;")
+    for rol_id, rol_adi, gorunen_ad in cursor.fetchall():
+        if rol_id == haric_rol_id:
+            continue
+        if anahtar in (rol_adi_anahtari(rol_adi), rol_adi_anahtari(gorunen_ad)):
+            return gorunen_ad or rol_adi
+    return None
+
+
+def _ayni_ad_mesaji(mevcut):
+    return f"Bu adda bir rol zaten var: '{mevcut}'. Büyük/küçük harf ve Türkçe harf farkı (ı/i, ü/u vb.) ayrı ad sayılmaz; başka bir ad seçin."
 
 
 def rol_olustur(rol: RolModeli, kullanici_id: int | None = None):
@@ -16,16 +42,18 @@ def rol_olustur(rol: RolModeli, kullanici_id: int | None = None):
         conn = vt_baglan(VT_AYARLARI)
         cursor = conn.cursor()
  
-        gorunen_ad = rol.rol_adi.strip()
+        gorunen_ad = " ".join(rol.rol_adi.split())            # baş/son ve aradaki fazla boşluklar temizlenir
         if not gorunen_ad:
             raise HTTPException(status_code=422, detail="Rol adı boş olamaz.")
  
         # Teknik ad: büyük harfe çevrilir. Yazılan ad olduğu gibi görünen ad olarak da saklanır.
         rol_adi_upper = gorunen_ad.upper()
  
-        cursor.execute("SELECT 1 FROM roller WHERE rol_adi = %s;", (rol_adi_upper,))
-        if cursor.fetchone():
-            raise HTTPException(status_code=400, detail="Bu rol zaten sistemde mevcut.")
+        # Aynı anda iki kişi aynı adı eklemesin diye kontrol bitene kadar yeni rol eklenmesi bekletilir (okumalar etkilenmez).
+        cursor.execute("LOCK TABLE roller IN SHARE ROW EXCLUSIVE MODE;")
+        mevcut = _ayni_adli_rol(cursor, gorunen_ad)
+        if mevcut is not None:
+            raise HTTPException(status_code=400, detail=_ayni_ad_mesaji(mevcut))
  
         cursor.execute(
             "INSERT INTO roller (rol_adi, gorunen_ad) VALUES (%s, %s) RETURNING rol_id;",
@@ -54,6 +82,10 @@ def rol_olustur(rol: RolModeli, kullanici_id: int | None = None):
         if conn:
             conn.rollback()
         raise
+    except psycopg2.errors.UniqueViolation:
+        if conn:
+            conn.rollback()
+        raise HTTPException(status_code=400, detail="Bu adda bir rol zaten var; başka bir ad seçin.")
     except Exception:
         if conn:
             conn.rollback()
@@ -89,6 +121,15 @@ def rol_guncelle(rol_id: int, veri: RolGorunenAdModeli, kullanici_id: int | None
         if kayit[0] == "ADMIN":
             raise HTTPException(status_code=403, detail="SİSTEM UYARISI: ADMIN rolü düzenlenemez ve pasife alınamaz.")
 
+        # Görünen ad boş olamaz ve başka bir rolün adıyla (harf farkı gözetmeden) aynı olamaz. Ad değişmiyorsa (yalnız aktif/pasif) kontrol edilmez.
+        yeni_gorunen_ad = " ".join(veri.gorunen_ad.split())
+        if not yeni_gorunen_ad:
+            raise HTTPException(status_code=422, detail="Rol adı boş olamaz.")
+        if rol_adi_anahtari(yeni_gorunen_ad) != rol_adi_anahtari(kayit[2] if len(kayit) > 2 and kayit[2] else kayit[0]):
+            mevcut = _ayni_adli_rol(cursor, yeni_gorunen_ad, haric_rol_id=rol_id)
+            if mevcut is not None:
+                raise HTTPException(status_code=400, detail=_ayni_ad_mesaji(mevcut))
+
         # 3. Pasif rol = o roldeki kullanıcılar sisteme giremez (giriş ve her istek rol aktifliğini denetler). Kişi kendi rolünü
         #    pasife alıp kendini dışarıda bırakamaz.
         etkilenen = 0
@@ -104,7 +145,7 @@ def rol_guncelle(rol_id: int, veri: RolGorunenAdModeli, kullanici_id: int | None
         # 4. Güncelleme işlemi
         cursor.execute(
             "UPDATE roller SET gorunen_ad = %s, aktif_mi = %s WHERE rol_id = %s;",
-            (veri.gorunen_ad.strip(), veri.aktif_mi, rol_id),
+            (yeni_gorunen_ad, veri.aktif_mi, rol_id),
         )
 
         denetim_kaydi_olustur(
@@ -116,7 +157,7 @@ def rol_guncelle(rol_id: int, veri: RolGorunenAdModeli, kullanici_id: int | None
             mevcut_cursor=cursor,
             ayrinti={
                 "onceki": {"gorunen_ad": kayit[2] if len(kayit) > 2 else None, "aktif_mi": onceki_aktif},
-                "yeni": {"gorunen_ad": veri.gorunen_ad.strip(), "aktif_mi": veri.aktif_mi},
+                "yeni": {"gorunen_ad": yeni_gorunen_ad, "aktif_mi": veri.aktif_mi},
                 "girisi_engellenen_kullanici": etkilenen,
             },
         )
@@ -201,12 +242,22 @@ def rol_sil(rol_id: int, kullanici_id: int | None = None):
             conn.close()
 
 
-def _atanabilir_rolleri_getir():
+def _atanabilir_rolleri_getir(kullanici_id: int | None = None):
+    """Aktif ve ADMIN dışındaki roller. kullanici_id verilirse yalnızca o kişinin rol hiyerarşisine göre atayabileceği roller döner
+    (ör. Müdür kendi seviyesindeki 'Müdür' rolünü listede görmez; sunucu zaten reddederdi)."""
     conn = None
     cursor = None
     try:
         conn = vt_baglan(VT_AYARLARI)
         cursor = conn.cursor()
+        islem_yapan_rol = None
+        if kullanici_id is not None:
+            cursor.execute(
+                "SELECT r.rol_adi FROM kullanicilar k JOIN roller r ON r.rol_id = k.rol_id WHERE k.kullanici_id = %s;",
+                (kullanici_id,),
+            )
+            satir = cursor.fetchone()
+            islem_yapan_rol = satir[0] if satir else None
         cursor.execute("""
             SELECT rol_id, rol_adi, gorunen_ad
             FROM roller
@@ -221,6 +272,7 @@ def _atanabilir_rolleri_getir():
                 "gorunen_ad": kayit[2] or kayit[1],
             }
             for kayit in cursor.fetchall()
+            if islem_yapan_rol is None or not hiyerarsi_ihlali_var_mi(islem_yapan_rol, kayit[1])
         ]
     except Exception:
         raise HTTPException(
@@ -237,13 +289,13 @@ def _atanabilir_rolleri_getir():
 def olusturma_rolleri(
     kullanici_id: int | None = None
 ):
-    return _atanabilir_rolleri_getir()
+    return _atanabilir_rolleri_getir(kullanici_id)
 
 
 def degistirme_rolleri(
     kullanici_id: int | None = None
 ):
-    return _atanabilir_rolleri_getir()
+    return _atanabilir_rolleri_getir(kullanici_id)
 
 
 def rolleri_listele(kullanici_id: int | None = None):

@@ -26,7 +26,7 @@ BIRIM = "FAALIYET_BIRIMI_DUZENLE"
 # None (yalnızca oturum açmış olmak: kimlik bağımlılığı).
 AYRILANLAR = [
     (audit_api, [("GET", "/api/audit-kayitlari", "AUDIT_KAYITLARI_INCELE")]),
-    (cihaz_raporlari_api, [("GET", "/api/cihaz-raporlari", "CIHAZ_ENVANTER_YONET")]),
+    (cihaz_raporlari_api, [("GET", "/api/cihaz-raporlari", "CIHAZ_RAPORLARI_GORUNTULE"), ("GET", "/api/cihaz-raporlari/cihazlar", "CIHAZ_RAPORLARI_GORUNTULE")]),
     (danisma_raporlari_api, [("GET", "/api/danisma/raporlar", "DANISMA_OTURUMU_GORUNTULE")]),
     (yonetim_raporlari_api, [
         ("GET", "/api/yonetim-raporlari/randevu-ozet", YONETIM),
@@ -34,22 +34,22 @@ AYRILANLAR = [
         ("GET", "/api/yonetim-raporlari/ogrenci-ozet", YONETIM),
         ("GET", "/api/yonetim-raporlari/proje-etkinlik-ozet", YONETIM),
         ("GET", "/api/yonetim-raporlari/kullanim-ozet", YONETIM),
-        ("GET", "/api/cihaz-rezervasyon-raporu", "CIHAZ_ENVANTER_YONET"),
+        ("GET", "/api/cihaz-rezervasyon-raporu", "CIHAZ_RAPORLARI_GORUNTULE"),
         ("GET", "/api/oda-kullanim-raporu", YONETIM),
         ("GET", "/api/yetki-raporu", "AUDIT_KAYITLARI_INCELE"),
-        ("GET", "/api/ogrenci-raporu", "FAALIYET_KAYITLARI_DUZENLE"),
-        ("GET", "/api/faaliyet-raporu", "FAALIYET_KAYITLARI_DUZENLE"),
-        ("GET", "/api/bakim-plani-raporu", "CIHAZ_ENVANTER_YONET"),
+        ("GET", "/api/ogrenci-raporu", "OGRENCI_FAALIYET_RAPORLARI"),
+        ("GET", "/api/faaliyet-raporu", "OGRENCI_FAALIYET_RAPORLARI"),
+        ("GET", "/api/bakim-plani-raporu", "CIHAZ_RAPORLARI_GORUNTULE"),
         ("GET", "/api/yonetim-raporlari/bugun-merkezde", YONETIM),
         ("GET", "/api/yonetim-raporlari/gunluk-detay", YONETIM),
     ]),
     (cihaz_uygunluk_api, [("GET", "/api/cihaz-uygunluk", "CIHAZ_UYGUNLUK_GORUNTULE")]),
     (randevu_oda_raporlari_api, [
-        ("GET", "/api/randevu-raporu/secenekler", "TAKVIM_GORUNTULE"),
+        ("GET", "/api/randevu-raporu/secenekler", ("RANDEVU_RAPORU_TUMU", "RANDEVU_RAPORU_KENDI")),
         ("GET", "/api/oda-kullanimi", "ODA_DURUMU_GORUNTULE"),
-        ("GET", "/api/randevu-raporu", "TAKVIM_GORUNTULE"),
+        ("GET", "/api/randevu-raporu", ("RANDEVU_RAPORU_TUMU", "RANDEVU_RAPORU_KENDI")),
     ]),
-    (puan_raporu_api, [("GET", "/api/puan-raporu", "FAALIYET_KAYITLARI_DUZENLE")]),
+    (puan_raporu_api, [("GET", "/api/puan-raporu", "OGRENCI_FAALIYET_RAPORLARI")]),
     (surum_api, [("GET", "/api/surum", None), ("GET", "/api/sistem-durumu", "AUDIT_KAYITLARI_INCELE")]),
     (faaliyet_turleri_api, [
         ("GET", "/api/faaliyetler", FAALIYET),

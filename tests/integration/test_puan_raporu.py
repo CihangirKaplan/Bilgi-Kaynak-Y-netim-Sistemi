@@ -195,7 +195,7 @@ def test_yetkisiz_kullanici_403_alir_ve_hicbir_rapor_sorgusu_calismaz():
 
 def test_yetki_faaliyet_kayitlari_duzenleme_iznine_baglidir():
     from server import puan_raporu_api                           # uç server/puan_raporu_api.py'ye taşındı
-    assert ("/api/puan-raporu", puan_raporu_api.puan_raporu, "yetkili_id", "FAALIYET_KAYITLARI_DUZENLE") in puan_raporu_api.UCLAR
+    assert ("/api/puan-raporu", puan_raporu_api.puan_raporu, "yetkili_id", "OGRENCI_FAALIYET_RAPORLARI") in puan_raporu_api.UCLAR
 
 
 def test_veritabani_hatasinda_ic_hata_metni_sizmaz():
@@ -674,13 +674,15 @@ def test_excel_yazma_hatasinda_anlasilir_uyari(qt_app, tmp_path):
 def test_menude_puan_raporu_sayfasi_var_ve_mevcut_izne_baglidir():
     sayfalar = {oge["ad"]: oge for _, ogeler in main_window.MENU for oge in ogeler}
     oge = sayfalar["Puan Raporu"]
-    assert oge["izin"] == "Faaliyet kayıtlarını düzenleme" and oge["aksiyon"] == []
-    assert oge["izin"] in main_window.IZIN_KODLARI and main_window.IZIN_KODLARI[oge["izin"]] == ("FAALIYET_KAYITLARI_DUZENLE",)
+    assert oge["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" and oge["aksiyon"] == []
+    assert oge["izin"] in main_window.IZIN_KODLARI and main_window.IZIN_KODLARI[oge["izin"]] == ("OGRENCI_FAALIYET_RAPORLARI",)
 
 
-def test_puan_raporu_ogrenciler_sayfasiyla_ayni_yetkiyle_acilir():
+def test_puan_raporu_ayri_rapor_izniyle_acilir_varsayilan_rolleri_ogrenciler_sayfasiyla_ayni():
+    """Rapor görme izni kayıt düzenleme izninden ayrıdır; varsayılan olarak aynı roller (Memur, Müdür, Proje Asistanı, Admin) görür."""
     sayfalar = {oge["ad"]: oge for _, ogeler in main_window.MENU for oge in ogeler}
-    assert sayfalar["Puan Raporu"]["izin"] == sayfalar["Öğrenciler"]["izin"]
+    assert sayfalar["Puan Raporu"]["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" != sayfalar["Öğrenciler"]["izin"]
+    assert main_window.IZIN[sayfalar["Puan Raporu"]["izin"]][1] == main_window.IZIN[sayfalar["Öğrenciler"]["izin"]][1]
 
 
 def test_sayfa_acilinca_yenilenir_ve_kenar_cubugunda_ikonu_vardir():

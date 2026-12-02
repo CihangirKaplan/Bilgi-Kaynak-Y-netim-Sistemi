@@ -16,7 +16,6 @@ Bu kılavuz **Danışma Öğrencisi** ve **Proje Asistanı** rolleri içindir. G
 | **Danışanlar** | Danışan listesi ve bilgileri; **yeni danışan oluşturma** |
 | **Oda Kullanımı** | Odaların doluluk durumu |
 | **Oda Etkinlikleri** | Odalarda planlanan etkinlikleri görme |
-| **Randevu Raporları** | Randevu sayıları ve dağılımları |
 | **Danışma Masası** | Danışma masası **görevinizi başlatma ve bitirme** |
 
 Psikologlardan farkı: **tüm psikologlar adına** randevu oluşturabilirsiniz (psikolog alanını siz seçersiniz).
@@ -69,11 +68,11 @@ Danışanın yaş grubunu daha sonra **Bilgileri Düzenle** ile tamamlayabilir, 
 
 Randevu listesinde **dönem seçici** (*Tüm tarihler, Bugün, Bu hafta, Bu ay, Özel aralık*), **durum seçici** ve **İptalleri gizle** kutusu vardır. *Tüm tarihler* en yeni 2000 randevuyu getirir.
 
-## 4. Oda Kullanımı, Oda Etkinlikleri, Randevu Raporları
+## 4. Oda Kullanımı ve Oda Etkinlikleri
 
 - **Oda Kullanımı:** Odaların saatlik doluluğunu gösterir; randevu vermeden önce uygun oda ve saati buradan görebilirsiniz.
 - **Oda Etkinlikleri:** Odalarda planlanan etkinlikler (yalnızca görüntülersiniz). Etkinlik olan saatlerde o odaya randevu verilemez.
-- **Randevu Raporları:** Dönem seçerek randevu sayılarını ve dağılımlarını görürsünüz; **Dışa Aktar** ile dosyaya alabilirsiniz.
+- **Randevu Raporları** menünüzde yoktur: rapor danışan kodu, yaş grubu ve terapi türü gibi klinik bilgiler içerdiği için yalnızca Memur, Müdür ve Sistem Admin görür.
 
 ---
 
@@ -86,7 +85,6 @@ Randevu listesinde **dönem seçici** (*Tüm tarihler, Bugün, Bu hafta, Bu ay, 
 | **Ana Kontrol Paneli** | Günün özeti: bugünkü randevular, cihaz rezervasyonları ve oda etkinlikleri |
 | **Randevu Yönetimi** | Randevuları **yalnızca görüntüleme** |
 | **Oda Kullanımı** | Odaların doluluk durumu |
-| **Randevu Raporları** | Randevu sayıları ve dağılımları |
 | **Öğrenciler** | Öğrenci listesi ve bilgileri |
 | **Faaliyet Kayıtları** | Öğrenci faaliyetlerini ekleme, düzenleme, silme; faaliyet türlerini yönetme |
 | **Puan Raporu, Öğrenci Raporu, Faaliyet Raporu** | Öğrenci puanları ve faaliyet raporları |
