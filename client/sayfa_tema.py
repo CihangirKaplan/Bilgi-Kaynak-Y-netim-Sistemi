@@ -45,8 +45,18 @@ ACILIR_OK_STILI = f"""
 QComboBox {{ combobox-popup: 0; }}
 QComboBox::down-arrow {{ image: url("{_simge_yolu('tkys_ok_asagi.svg')}"); width: 14px; height: 14px; }}
 QComboBox::down-arrow:disabled {{ image: url("{_simge_yolu('tkys_ok_asagi_pasif.svg')}"); }}
-QDateTimeEdit[calendarPopup="true"]::down-arrow {{ image: url("{_simge_yolu('tkys_ok_asagi.svg')}"); width: 14px; height: 14px; }}
-QDateTimeEdit[calendarPopup="true"]::down-arrow:disabled {{ image: url("{_simge_yolu('tkys_ok_asagi_pasif.svg')}"); }}
+QDateTimeEdit[calendarPopup="true"]::down-arrow {{ image: url("{_simge_yolu('tkys_takvim.svg')}"); width: 16px; height: 16px; }}
+QDateTimeEdit[calendarPopup="true"]::down-arrow:disabled {{ image: url("{_simge_yolu('tkys_takvim_pasif.svg')}"); }}
+"""
+
+# Tarih kutuları (QDateEdit/QDateTimeEdit): beyaz zemin, mavi çerçeve, sağda takvim ikonu; pasifken gri. Uygulama genelinde her tarih kutusuna
+# `tarih_kutusu_stili.uygulamaya_kur()` ile uygulanır (sayfa/pencere stil sayfalarındaki eski kurallardan bağımsız, her yerde aynı görünüm).
+TARIH_KUTUSU_STILI = """
+QDateTimeEdit { background: white; color: #0A1F5C; border: 1.5px solid #93B4F5; border-radius: 10px; padding: 7px 4px 7px 10px; font-size: 13px; font-weight: 700; min-width: 0px; min-height: 22px; }
+QDateTimeEdit:hover { border: 1.5px solid #6E9AF2; }
+QDateTimeEdit:focus { border: 1.5px solid #3B82F6; }
+QDateTimeEdit:disabled { background: #F1F5F9; color: #94A3B8; border: 1.5px solid #E2E8F0; }
+QDateTimeEdit::drop-down { border: none; width: 26px; subcontrol-origin: padding; subcontrol-position: center right; }
 """
 
 LACIVERT = "#0A1F5C"
@@ -101,8 +111,9 @@ QComboBox QAbstractItemView {{ background: white; color: {METIN}; selection-back
                                border: 1px solid #C7D9FB; outline: none; }}
 
 QPushButton {{ border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; }}
-QPushButton#hayalet {{ background: #F1F5FD; color: {LACIVERT}; border: 1px solid #D1DFF3; }}
-QPushButton#hayalet:hover {{ background: #E3EDFF; border: 1px solid #93B4F5; }}
+QPushButton#hayalet {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1D4ED8, stop:1 #3B82F6); color: white; border: none; }}
+QPushButton#hayalet:hover {{ background: #1E40AF; }}
+QPushButton#hayalet:pressed {{ background: #172554; }}
 QPushButton#birincil {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1D4ED8, stop:1 #3B82F6); color: white; border: none; }}
 QPushButton#birincil:hover {{ background: #1E40AF; }}
 QPushButton#birincil:pressed {{ background: #172554; }}

@@ -1,5 +1,6 @@
 from datetime import datetime
 import requests
+from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_kontrollu_istek, oturum_hatasi_mi
 
@@ -396,6 +397,7 @@ class AuditKayitlariEkrani(QWidget):
         self.donem_secimi.addItems(["Tümü", "Bugün", "Son 7 Gün", "Son 30 Gün", "Tarih Aralığı"])
         self.donem_secimi.setCursor(Qt.CursorShape.PointingHandCursor)
         arama_satiri.addWidget(self.donem_secimi, 1)
+        self._donem_ipucu = ipucunu_satirin_ustune_koy(filtre_duzen, arama_satiri, self.donem_secimi)      # açıklama: satırın üstünde (kısa ekranda gizlenir)
 
         self.filtre_btn = QPushButton("Filtrele")
         self.filtre_btn.setObjectName("birincil")
@@ -747,6 +749,9 @@ class AuditKayitlariEkrani(QWidget):
         self._filtre_duzen.setContentsMargins(*((12, 6, 12, 6) if kompakt else (16, 12, 16, 12)))
         self._filtre_duzen.setSpacing(6 if kompakt else 10)
         self._sayfa_alt.setVisible(not kompakt)
+        ipucu = getattr(self, "_donem_ipucu", None)
+        if ipucu is not None:
+            ipucu.setVisible(not kompakt)                                   # kısa ekranda tabloya yer açmak için açıklama gizlenir
         ozet_kartlarini_kompakt(self._ozet_kartlari, self.ozet_degerleri, self._ozet_renkleri, kompakt)
         self.tablo.verticalHeader().setDefaultSectionSize(40 if kompakt else 52)
         self.tablo.setMinimumHeight(150 if kompakt else 260)

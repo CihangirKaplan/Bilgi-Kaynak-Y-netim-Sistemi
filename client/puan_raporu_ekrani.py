@@ -7,6 +7,7 @@ sıralama gösterir. Pasif öğrenciler de listelenir ("Durum" sütununda belirt
 from datetime import datetime
 
 import requests
+from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import (
     istek_hatasi_metni,
@@ -145,6 +146,7 @@ class PuanRaporuEkrani(QWidget):
 
         satir1.addStretch(1)
         ana.addLayout(satir1)
+        ipucunu_satirin_ustune_koy(ana, satir1, self.donem)                   # açıklama: satırın üstünde
 
         # ---- 2. satır: öğrenci süzgeçleri (tek satıra sığmadığında yazılar birbirine giriyordu)
         satir1b = QHBoxLayout()

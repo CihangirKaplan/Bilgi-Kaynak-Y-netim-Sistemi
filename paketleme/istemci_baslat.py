@@ -140,12 +140,15 @@ def main():
     from client.login_ekrani import LoginEkrani
     from client.qt_dil import turkce_ceviriyi_yukle
     from client.sayfa_tema import ACILIR_OK_STILI, KAYDIRMA_CUBUGU_STILI
+    from client import donem_ipucu, tarih_kutusu_stili
 
     gunlugu_kur()
     app = QApplication(sys.argv)
     turkce_ceviriyi_yukle(app)
     app.setStyle("Fusion")
     app.setStyleSheet(ACILIR_OK_STILI + KAYDIRMA_CUBUGU_STILI)
+    donem_ipucu.uygulamaya_kur()                     # 'Tarih Aralığı' öğesi olan açılır listelere fare ipucu (normal başlatıcıdaki gibi)
+    tarih_kutusu_stili.uygulamaya_kur()              # tüm tarih kutularında ortak görünüm
     pencere = LoginEkrani()
     pencere.show()
     return app.exec()

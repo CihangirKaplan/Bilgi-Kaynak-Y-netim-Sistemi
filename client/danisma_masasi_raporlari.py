@@ -6,7 +6,7 @@ import requests
 from client.ogrenci_gorunen_ad import gorunen_adlar
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.danisma_rapor_excel import excel_dosyasi_olustur
-from client.donem_ipucu import donem_ipucu_etiketi
+from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.sayfa_tema import ACILIR_OK_STILI
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
 from client.api_yoneticisi import (
@@ -183,7 +183,6 @@ class DanismaMasasiRaporlari(QWidget):
         self.donem.setObjectName("danismaDonem")
         self.donem.setFixedWidth(160)
         filtre_satiri.addWidget(self.donem)
-        filtre_satiri.addWidget(donem_ipucu_etiketi(self.donem))
 
         # Başlangıç/bitiş yalnızca "Tarih Aralığı" seçilince görünür (hazır dönemlerde tarihler alttaki satırda yazılıdır).
         self.tarih_alani = QWidget()
@@ -226,6 +225,7 @@ class DanismaMasasiRaporlari(QWidget):
         self.excel_btn.clicked.connect(self.excel_aktar)
 
         ana.addLayout(filtre_satiri)
+        ipucunu_satirin_ustune_koy(ana, filtre_satiri, self.donem)            # açıklama: satırın üstünde (ortada değil)
         self.donem_ozeti = QLabel("")
         self.donem_ozeti.setObjectName("donemOzeti")
         ana.addWidget(self.donem_ozeti)

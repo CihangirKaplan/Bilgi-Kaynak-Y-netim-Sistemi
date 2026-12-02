@@ -7,6 +7,7 @@ Danışanlar yalnızca kodla tutulduğundan rapor kişisel veri içermez (FR-008
 from datetime import datetime
 
 import requests
+from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_hatasi_mi, oturum_kontrollu_istek
 from client.randevu_rapor_excel import excel_dosyasi_olustur
@@ -155,6 +156,7 @@ class RandevuRaporlariEkrani(QWidget):
         self.excel_btn = disa_aktar_dugmesi_olustur(pasif=True, min_genislik=150)
         satir.addWidget(self.excel_btn)
         ana.addLayout(satir)
+        ipucunu_satirin_ustune_koy(ana, satir, self.donem)                    # açıklama: satırın üstünde
 
         kartlar = QHBoxLayout()
         kartlar.setSpacing(12)
