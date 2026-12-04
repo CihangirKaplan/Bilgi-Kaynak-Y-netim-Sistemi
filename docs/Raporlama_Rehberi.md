@@ -23,7 +23,7 @@ sayıların nasıl hesaplandığını, hangi verinin raporlara girmediğini ve r
 | 8 | Cihaz Rezervasyon Raporu (Cihaz Raporları sayfasında sekme) | Cihaz | Admin, Müdür, Memur | Evet | Ekran + Excel |
 | 9 | Geciken Bakım Planı Raporu (Cihaz Raporları sayfasında "Geciken Bakım Planları" sekmesi) | Cihaz | Admin, Müdür, Memur | Hayır (bugünkü durum) | Ekran + Excel |
 | 10 | Yetki Raporu | Yönetim & Denetim | Admin, Müdür | Hayır (güncel durum) | Ekran + Excel |
-| 11 | Audit Kayıtları | Yönetim & Denetim | Admin, Müdür | Evet | Ekran + Excel |
+| 11 | Denetim Kayıtları | Yönetim & Denetim | Admin, Müdür | Evet | Ekran + Excel |
 | 12 | Yönetim Raporları ve İstatistikler | Yönetim & Denetim | Admin, Müdür | Evet | Ekran + PDF |
 | 13 | Ana Kontrol Paneli (Dashboard) | Ana sayfa | Giriş yapan herkes (bazı kartlar için ilgili izin gerekir) | Bugün | Ekran |
 
@@ -107,7 +107,7 @@ sunucu da aynı izni her istekte ayrıca denetler (menüyü atlayarak doğrudan 
 - **Excel sayfaları:** Özet, Kullanıcılar, Roller, **Rol-İzin Matrisi** (hangi rol hangi izne sahip).
 - **Not:** parola ve parola özeti raporlarda hiçbir yerde yer almaz.
 
-### 3.11 Audit Kayıtları
+### 3.11 Denetim Kayıtları
 - **Ne gösterir:** sistemde yapılan işlemlerin değiştirilemez izi: giriş, başarısız giriş, oluşturma, güncelleme, silme, iptal, rol değişikliği vb.
   Silme kayıtlarında **silinen verinin içeriği** de saklanır ("Silinen Veri").
 - **Seçenekler:** kullanıcı, işlem türü, dönem. **Excel'e aktar:** seçime uyan kayıtlar, en çok 20.000 kayıt.
@@ -237,7 +237,7 @@ Raporu görmek için gereken izin ve bu izne varsayılan olarak sahip roller:
 | Danışma Masası Raporları | Danışma masası raporlarını görüntüleme | ✔ | ✔ | ✔ | – | – | – |
 | Cihaz Raporları (Cihaz Rezervasyonu ve Geciken Bakım Planları sekmeleri dahil) | Rapor: Cihaz (başka izin gerekmez) | ✔ | ✔ | ✔ | – | – | – |
 | Oda Kullanım Raporu, Yönetim Raporları ve İstatistikler | Rapor: Yönetim | ✔ | ✔ | – | – | – | – |
-| Yetki Raporu, Audit Kayıtları | Audit kayıtlarını inceleme | ✔ | ✔ | – | – | – | – |
+| Yetki Raporu, Denetim Kayıtları | Audit kayıtlarını inceleme | ✔ | ✔ | – | – | – | – |
 
 ## 9. Teknik ek: uç noktalar ve ilgili dosyalar
 
@@ -253,7 +253,7 @@ Raporu görmek için gereken izin ve bu izne varsayılan olarak sahip roller:
 | Cihaz Rezervasyon Raporu | `GET /api/cihaz-rezervasyon-raporu` | `client/cihaz_rezervasyon_raporu_ekrani.py` | `client/rapor_excel_genel.py` |
 | Geciken Bakım Planı Raporu | `GET /api/bakim-plani-raporu` | `client/bakim_plani_raporu_ekrani.py` | `client/rapor_excel_genel.py` |
 | Yetki Raporu | `GET /api/yetki-raporu` | `client/yetki_raporu_ekrani.py` | `client/rapor_excel_genel.py` |
-| Audit Kayıtları | `GET /api/audit-kayitlari` | `client/audit_kayitlari_ekrani.py` | `client/audit_excel.py` |
+| Denetim Kayıtları | `GET /api/audit-kayitlari` | `client/audit_kayitlari_ekrani.py` | `client/audit_excel.py` |
 | Yönetim Raporları | `GET /api/yonetim-raporlari/*` (randevu-ozet, cihaz-ozet, ogrenci-ozet, proje-etkinlik-ozet, kullanim-ozet, bugun-merkezde, gunluk-detay) ve yukarıdaki ayrıntılı rapor uçları | `client/yonetim_raporlari_panel.py` | `client/yonetim_raporlari_pdf.py` |
 
 Hesaplamalar: `server/rapor_kullanim.py` (oda/cihaz kullanımı, yetki), `server/rapor_ogrenci_faaliyet.py` (öğrenci, faaliyet), `server/rapor_bakim_plani.py` (bakım planı),

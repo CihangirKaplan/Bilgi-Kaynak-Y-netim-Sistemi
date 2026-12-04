@@ -414,7 +414,7 @@ class OgrenciYonetimEkrani(QWidget):
         self.arama.textChanged.connect(self.filtrele)
 
         self.grup = QComboBox()
-        self.grup.addItem("Tüm Öğrenciler", None)
+        self.grup.addItem("Tüm Gruplar", None)
         self.grup.addItem("Gönüllü Öğrenci", "GONULLU")
         self.grup.addItem("Danışma Masası Öğrencisi", "DANISMA_MASASI")
         self.grup.addItem("Asistan Öğrenci", "ASISTAN")
@@ -445,7 +445,7 @@ class OgrenciYonetimEkrani(QWidget):
         bilgiler = [
             ("total", "Toplam Öğrenci", "#1D4ED8"),
             ("active", "Aktif Öğrenci", "#0E9F6E"),
-            ("passive", "Pasif Öğrenci", "#DC2626"),
+            ("passive", "Pasif Öğrenci", "#64748B"),
             ("expired", "Süresi Dolan (İşlem Bekleyen)", "#D97706"),
         ]
         for sira, (anahtar, ad, renk) in enumerate(bilgiler):
@@ -477,6 +477,8 @@ class OgrenciYonetimEkrani(QWidget):
         self.aktiflik_btn = buton_olustur("Aktiflik Düzenle", self.aktiflik_duzenle, "hayalet")
         self.detay_btn = buton_olustur("Detay / Puanlar", self.detay_ac, "hayalet")
         self.sure_btn = buton_olustur("Süresi Dolan Kayıtlar", self.suresi_dolan_ac, "uyari")
+        for buton in (self.aktiflik_btn, self.detay_btn):
+            buton.setToolTip("Önce listeden bir öğrenci seçin.")
         for buton in (self.excel_btn, self.aktiflik_btn, self.detay_btn, self.sure_btn):
             liste_ust.addWidget(buton)
         yer.addLayout(liste_ust)
@@ -511,6 +513,8 @@ class OgrenciYonetimEkrani(QWidget):
 
         self.tablo.setItemDelegateForColumn(6, EtiketDelegate(self.tablo))
         self.tablo.cellDoubleClicked.connect(self.satir_cift_tiklandi)
+        self.tablo.itemSelectionChanged.connect(self._secim_butonlarini_guncelle)
+        self._secim_butonlarini_guncelle()
 
         yer.addWidget(self.tablo, 1)
         self.bos_mesaj = bos_mesaj_olustur("Henüz öğrenci kaydı yok.")
@@ -792,6 +796,12 @@ class OgrenciYonetimEkrani(QWidget):
             f"Görüntülenen {len(kayitlar)}"
         )
         self.sayac_rozeti.setText(f"{len(kayitlar)} öğrenci")
+
+    def _secim_butonlarini_guncelle(self):
+        """Satır seçmeden anlamsız olan düğmeler seçim yokken pasif kalır (Oda Etkinlikleri ile aynı davranış)."""
+        secili = bool(self.tablo.selectedItems())
+        for buton in (self.aktiflik_btn, self.detay_btn):
+            buton.setEnabled(secili)
 
     def secili_ogrenci(self):
         satir = self.tablo.currentRow()

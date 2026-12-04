@@ -5,7 +5,7 @@ from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_kontrollu_istek, oturum_hatasi_mi
 
 from PySide6.QtCore import Qt, QDate, QRectF
-from PySide6.QtGui import QColor, QPainter, QFontMetrics
+from PySide6.QtGui import QColor, QIcon, QPainter, QFontMetrics
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QBoxLayout,
     QLabel, QPushButton, QLineEdit, QComboBox,
@@ -19,7 +19,7 @@ from client.bilgi_rozeti import BilgiRozeti, ROZET_METNI
 from client.liste_excel import aktarimi_denetime_yaz
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
 from client.sayfa_tema import (
-    DurumRozetiDelegate, TABLO_STILI, VARSAYILAN_DURUM_RENGI, dialog_stili, kart_olustur, liste_sayfasi_stili, ozet_karti_olustur,
+    DurumRozetiDelegate, TABLO_STILI, VARSAYILAN_DURUM_RENGI, _simge_yolu, dialog_stili, kart_olustur, liste_sayfasi_stili, ozet_karti_olustur,
 )
 
 
@@ -248,7 +248,7 @@ class CokluIslemSecici(QPushButton):
                 border: 1px solid #C7D9FB;
                 border-radius: 10px;
                 text-align: left;
-                padding: 8px 14px;
+                padding: 8px 34px 8px 14px;
                 font-size: 13px;
                 font-weight: 700;
             }
@@ -284,7 +284,22 @@ class CokluIslemSecici(QPushButton):
             self.kutular[kod] = kutu
             kutu.toggled.connect(self.yaziyi_guncelle)
 
-        self.setMenu(menu)
+        # Menü düğmeye bağlanmaz (setMenu): Qt'nin kendi küçük üçgeni açılır kutulardaki ok simgesinden farklıydı, alt-öğe stil kuralı ise
+        # iç boşluğu sıfırlayıp yazıyı kenara yapıştırıyordu. Menü tıklamayla açılır, ok paintEvent'te çizilir.
+        self._menu = menu
+        self._ok = QIcon(_simge_yolu("tkys_ok_asagi.svg"))
+        self.clicked.connect(self._menuyu_ac)
+
+    def _menuyu_ac(self):
+        self._menu.setMinimumWidth(self.width())
+        self._menu.exec(self.mapToGlobal(self.rect().bottomLeft()))
+
+    def paintEvent(self, olay):
+        super().paintEvent(olay)
+        boyut = 14
+        painter = QPainter(self)
+        self._ok.paint(painter, self.width() - boyut - 12, (self.height() - boyut) // 2, boyut, boyut)
+        painter.end()
 
     def secilenler(self):
         return [

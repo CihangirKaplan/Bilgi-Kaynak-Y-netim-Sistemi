@@ -93,7 +93,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
   | Rapor: Cihaz | Cihaz Raporları (bakım, kalibrasyon, arıza, cihaz rezervasyonu, geciken bakım planları) | Memur, Müdür, Admin |
   | Rapor: Yönetim | Yönetim Raporları ve İstatistikler, Oda Kullanım Raporu | Müdür, Admin |
 
-  Danışma Masası Raporları *Rapor: Danışma Masası*, Yetki Raporu *Audit Kayıtları İncele* izniyle açılır (Audit izni Audit Kayıtları, Yetki Raporu ve Sistem Durumu sayfalarının ortak izni olduğu için adı "Rapor:" değildir).
+  Danışma Masası Raporları *Rapor: Danışma Masası*, Yetki Raporu *Audit Kayıtları İncele* izniyle açılır (Audit izni Denetim Kayıtları, Yetki Raporu ve Sistem Durumu sayfalarının ortak izni olduğu için adı "Rapor:" değildir).
   Rol & İzin matrisinde bağımsız rapor izinleri (*Kendi Randevuları, Tüm Randevular, Öğrenci ve Faaliyet, Cihaz, Danışma Masası, Yönetim*) listenin sonunda tek blok olarak durur. *Rapor: Cihaz* başka bir cihaz iznine bağlı değildir: rapor ekranının cihaz süzgeci listesi kendi izniyle yüklenir (Cihaz uygunluğu izni gerekmez). **Tüm randevu raporu klinik bilgi içerir**; yalnızca
   bu bilgileri izlemesi gereken rollere verin. Bir rolde hem "Kendi" hem "Tüm" izni varsa tümü geçerlidir. **Yeni oluşturduğunuz rol hiçbir raporu görmez**; gerekenleri siz verirsiniz.
 
@@ -121,7 +121,7 @@ Ayrıntı: [Müdür Kılavuzu bölüm 3–5](../director/Mudur_Kilavuzu.md). Yö
 | Sıklık | Ne? |
 |---|---|
 | **Her gün** | **Sistem Durumu** → *Son Yedek* kartı **yeşil** mi? Başarısız giriş sayısı olağan mı? |
-| **Her hafta** | **Audit Kayıtları** → *Başarısız Giriş*, *Silme*, *Rol Değişikliği*, *Parola Sıfırlama*, *Excel Aktarımı* kayıtlarına göz atın; aynı hesabın alışılmadık bir **İstemci Adresi**'nden girip girmediğine bakın. *Görüntüleme* kayıtları denetim kayıtlarına kimin baktığını gösterir |
+| **Her hafta** | **Denetim Kayıtları** → *Başarısız Giriş*, *Silme*, *Rol Değişikliği*, *Parola Sıfırlama*, *Excel Aktarımı* kayıtlarına göz atın; aynı hesabın alışılmadık bir **İstemci Adresi**'nden girip girmediğine bakın. *Görüntüleme* kayıtları denetim kayıtlarına kimin baktığını gösterir |
 | **Her ay** | **Yetki Raporu** → kilitli, hiç giriş yapmamış, kullanılmayan hesaplar; artık çalışmayanları pasife alın |
 
 ---
