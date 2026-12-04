@@ -25,9 +25,9 @@ def pencere(qt_app, secili_rol_id):
     return p
 
 
-def kaydet(p, aktif, cevap=None):
+def kaydet(p, aktif, cevap=True):
     p.switch_aktif.setChecked(aktif)
-    with patch.object(modul, "oturum_kontrollu_istek") as put, patch.object(QMessageBox, "question", return_value=cevap or QMessageBox.Yes) as soru, \
+    with patch.object(modul, "oturum_kontrollu_istek") as put, patch.object(modul, "onay_sor", return_value=cevap) as soru, \
             patch.object(QMessageBox, "warning") as uyari:
         put.return_value.status_code = 200
         p.rol_kaydet()
@@ -43,7 +43,7 @@ def test_kullanicisi_olan_rol_pasife_alinirken_sayi_soylenir(qt_app):
 
 
 def test_onay_verilmezse_rol_pasife_alinmaz(qt_app):
-    put, soru, _ = kaydet(pencere(qt_app, 3), aktif=False, cevap=QMessageBox.No)
+    put, soru, _ = kaydet(pencere(qt_app, 3), aktif=False, cevap=False)
     soru.assert_called_once()
     put.assert_not_called()
 
@@ -63,7 +63,7 @@ def test_aktif_kalan_rolde_uyari_cikmaz(qt_app):
 def test_sunucu_reddederse_sunucunun_mesaji_gosterilir(qt_app):
     p = pencere(qt_app, 3)
     p.switch_aktif.setChecked(False)
-    with patch.object(modul, "oturum_kontrollu_istek") as put, patch.object(QMessageBox, "question", return_value=QMessageBox.Yes), \
+    with patch.object(modul, "oturum_kontrollu_istek") as put, patch.object(modul, "onay_sor", return_value=True), \
             patch.object(QMessageBox, "warning") as uyari:
         put.return_value.status_code = 409
         put.return_value.json.return_value = {"detail": "Kendi rolünüzü pasife alamazsınız; oturumunuz kapanırdı."}

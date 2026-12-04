@@ -372,7 +372,6 @@ class DanismaMasasiRaporlari(QWidget):
                 tablo.setRowHeight(sira, satir)
         for duzen in (self._gorev_duzeni, self._ogrenci_duzeni):
             duzen.setContentsMargins(*((6, 4, 6, 4) if self._kompakt_duzen.kompakt else (12, 12, 12, 12)))
-        self.donem_ozeti.setVisible(not self._kompakt_duzen.kompakt)
         kompakt = bool(self._kompakt_duzen.kompakt)
         for kart, anahtar in zip(self._ozet_kartlari, self._ozet_renkleri):
             kart.layout().setContentsMargins(*((12, 6, 14, 6) if kompakt else (16, 14, 18, 14)))
