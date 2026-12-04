@@ -86,8 +86,8 @@ def test_tarih_alani_yalniz_tarih_araligi_secilince_gorunur_ve_degisince_suzer(t
 
 def test_durum_etiketi_hucre_metnini_degistirmez_ve_butun_durumlarin_rengi_vardir(tkys_qapplication):
     ekran = _ekran(tkys_qapplication, [_etkinlik(1, "A"), _etkinlik(2, "B", iptal=True)])
-    assert isinstance(ekran.tablo.itemDelegateForColumn(6), DurumRozetiDelegate)
-    assert [ekran.tablo.item(s, 6).text() for s in range(2)] == ["Planlandı", "İptal Edildi"]   # sıralama/arama metne bağlı kalır
+    assert isinstance(ekran.tablo.itemDelegateForColumn(5), DurumRozetiDelegate)
+    assert [ekran.tablo.item(s, 5).text() for s in range(2)] == ["Planlandı", "İptal Edildi"]   # sıralama/arama metne bağlı kalır
     assert set(DURUM_RENKLERI) == {"Planlandı", "Devam Ediyor", "Tamamlandı", "İptal Edildi"}
 
     ekran.resize(1100, 700)

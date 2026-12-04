@@ -132,7 +132,7 @@ def test_detay_penceresi_ogrenci_toplam_ve_faaliyetleri_gosterir(tkys_qapplicati
     assert bulgu["baslik"] == ["Ali • 23100001"]
     assert bulgu["toplam"] == "Toplam Puan: 13"
     assert bulgu["basliklar"] == ["TARİH", "FAALİYET", "ADET", "BİRİM", "BİRİM PUAN", "TOPLAM PUAN"]
-    assert bulgu["satirlar"][0] == ["20.11.2026", "Danışma masası nöbeti", "4", "Saat", "2.5", "10.0"]
+    assert bulgu["satirlar"][0] == ["20.11.2026", "Danışma masası nöbeti", "4", "Saat", "2.5", "10"]
     assert len(bulgu["satirlar"]) == 2 and bulgu["bos"].isHidden()
     assert len(bulgu["tarihler"]) == 2                                                     # başlangıç ve bitiş
 

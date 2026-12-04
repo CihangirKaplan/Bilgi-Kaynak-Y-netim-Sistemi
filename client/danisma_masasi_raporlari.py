@@ -127,9 +127,11 @@ class DanismaMasasiRaporlari(QWidget):
         """)
         self.setObjectName("danismaRaporlari")
         self.setStyleSheet(self.styleSheet() + '''
-            QComboBox#danismaDonem,
+            QComboBox#danismaDonem {
+                min-width: 170px;
+            }
             QComboBox#danismaOgrenci {
-                min-width: 0px;
+                min-width: 300px;
             }
             QLabel#filtreEtiket {
                 color: #4B5E7E;
@@ -199,7 +201,7 @@ class DanismaMasasiRaporlari(QWidget):
             self._tarih_alanlari
         )
         self.donem.setObjectName("danismaDonem")
-        self.donem.setFixedWidth(160)
+        self.donem.setFixedWidth(180)
         filtre_satiri.addWidget(self.donem)
 
         # Başlangıç/bitiş yalnızca "Tarih Aralığı" seçilince görünür (hazır dönemlerde tarihler alttaki satırda yazılıdır).
@@ -231,8 +233,10 @@ class DanismaMasasiRaporlari(QWidget):
         self.ogrenci_sec = QComboBox()
         self.ogrenci_sec.addItem("Tüm Öğrenciler", None)
         self.ogrenci_sec.setObjectName("danismaOgrenci")
-        self.ogrenci_sec.setMinimumWidth(170)
-        filtre_satiri.addWidget(self.ogrenci_sec, 1)
+        self.ogrenci_sec.setMinimumWidth(300)
+        self.ogrenci_sec.setMaximumWidth(460)          # geniş ekranda yana doğru aşırı uzamasın
+        filtre_satiri.addWidget(self.ogrenci_sec)
+        filtre_satiri.addStretch(1)                    # "Raporu Getir" eskisi gibi sağ uçta
 
         yenile_btn = QPushButton("↻ Raporu Getir")
         yenile_btn.clicked.connect(self.yenile)
