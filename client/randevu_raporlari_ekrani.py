@@ -38,6 +38,8 @@ def yuzde_metni(oran):
 class RandevuRaporlariEkrani(QWidget):
     NAVY = "#16294B"
     BLUE = "#285CE6"
+    SATIR_YUKSEKLIGI = 30            # tablo satır yüksekliği (eskiden 34)
+    UST_TABLO_PAYI, ALT_TABLO_PAYI = 3, 2     # dikey alan oranı: Psikologlara Göre + İptal Nedenleri : Görüşme/Terapi/Yaş tabloları
 
     def __init__(self, api_url, token, psikolog_mu=False, parent=None):
         super().__init__(parent)
@@ -60,14 +62,15 @@ class RandevuRaporlariEkrani(QWidget):
         kart = QFrame()
         kart.setStyleSheet("QFrame { background: white; border: 1px solid #E3EAF5; border-radius: 10px; } QLabel { border: none; }")
         icerik = QVBoxLayout(kart)
-        icerik.setContentsMargins(15, 12, 15, 12)
+        icerik.setContentsMargins(14, 6, 14, 6)                       # kompakt kart: tablolara yer açmak için (eskiden ~111 px, şimdi ~68 px)
+        icerik.setSpacing(0)
         etiket = QLabel(baslik)
         etiket.setStyleSheet("color: #697993; font-size: 12px;")
         deger = QLabel("—")
-        deger.setStyleSheet(f"color: {renk}; font-size: 24px; font-weight: bold;")
+        deger.setStyleSheet(f"color: {renk}; font-size: 20px; font-weight: bold;")
         alt = QLabel("")
         alt.setStyleSheet("color: #8A98B0; font-size: 11px;")
-        alt.setWordWrap(True)
+        alt.setWordWrap(False)                                        # tek satır: uzun açıklama kısaltılır, ayrıntısı fare ipucunda
         icerik.addWidget(etiket)
         icerik.addWidget(deger)
         icerik.addWidget(alt)
@@ -81,7 +84,7 @@ class RandevuRaporlariEkrani(QWidget):
         tablo.setEditTriggers(QAbstractItemView.NoEditTriggers)
         tablo.setSelectionMode(QAbstractItemView.NoSelection)
         tablo.verticalHeader().setVisible(False)
-        tablo.verticalHeader().setDefaultSectionSize(34)
+        tablo.verticalHeader().setDefaultSectionSize(self.SATIR_YUKSEKLIGI)        # sıkı satır: aynı alanda daha çok satır görünür
         baslik = tablo.horizontalHeader()
         baslik.setSectionResizeMode(QHeaderView.ResizeToContents)
         if ilk_genis:
@@ -89,7 +92,7 @@ class RandevuRaporlariEkrani(QWidget):
         tablo.setStyleSheet("""
             QTableWidget { background: white; gridline-color: #E3EAF5; color: #243653; border: 1px solid #E3EAF5; border-radius: 8px; }
             QTableWidget::item { padding: 3px 8px; }
-            QHeaderView::section { background: #E8F0FF; color: #16294B; font-weight: bold; padding: 8px 5px; border: none;
+            QHeaderView::section { background: #E8F0FF; color: #16294B; font-weight: bold; padding: 6px 5px; border: none;
                 border-right: 1px solid #D6E2F3; border-bottom: 1px solid #D6E2F3; }
         """)
         return tablo
@@ -119,8 +122,8 @@ class RandevuRaporlariEkrani(QWidget):
             QComboBox:focus, QDateEdit:focus { border: 1px solid #285CE6; }
         """)
         ana = QVBoxLayout(self)
-        ana.setContentsMargins(20, 16, 20, 20)
-        ana.setSpacing(12)
+        ana.setContentsMargins(20, 10, 20, 12)
+        ana.setSpacing(8)
 
         satir = QHBoxLayout()
         satir.setSpacing(8)
@@ -176,7 +179,7 @@ class RandevuRaporlariEkrani(QWidget):
         self.tablo_neden = self._tablo(NEDEN_SUTUNLARI)
         orta.addWidget(self._bolum("Psikologlara Göre", self.tablo_psikolog), 3)
         orta.addWidget(self._bolum("İptal Nedenleri", self.tablo_neden), 2)
-        ana.addLayout(orta, 1)
+        ana.addLayout(orta, self.UST_TABLO_PAYI)                       # Psikologlara Göre / İptal Nedenleri alttaki üç küçük tablodan daha çok yer alır (3:2)
 
         alt = QHBoxLayout()
         alt.setSpacing(14)
@@ -186,7 +189,7 @@ class RandevuRaporlariEkrani(QWidget):
         alt.addWidget(self._bolum("Görüşme Tipi (iptaller hariç)", self.tablo_gorusme), 1)
         alt.addWidget(self._bolum("Terapi Türü (iptaller hariç)", self.tablo_terapi), 1)
         alt.addWidget(self._bolum("Yaş Grubu (iptaller hariç)", self.tablo_yas), 1)
-        ana.addLayout(alt, 1)
+        ana.addLayout(alt, self.ALT_TABLO_PAYI)
 
         self.durum_etiketi = QLabel("")
         self.durum_etiketi.setStyleSheet("color: #697993; font-size: 12px;")
@@ -360,7 +363,8 @@ class RandevuRaporlariEkrani(QWidget):
         deger.setText(str(ozet.get("toplam", 0)))
         sonucsuz = ozet.get("sonucsuz_gecmis", 0)
         alt.setText(f"{ozet.get('danisan_sayisi', 0)} danışan · {ozet.get('planlandi', 0)} planlı"
-                    + (f" · {sonucsuz} geçmiş randevunun sonucu girilmemiş" if sonucsuz else ""))
+                    + (f" · {sonucsuz} sonuçsuz" if sonucsuz else ""))
+        alt.setToolTip(f"{sonucsuz} geçmiş randevunun sonucu (Tamamlandı / Gelmedi) girilmemiş" if sonucsuz else "")
         deger, alt = self.kartlar["tamamlandi"]
         deger.setText(str(ozet.get("tamamlandi", 0)))
         alt.setText(f"Tamamlanma oranı {yuzde_metni(ozet.get('tamamlanma_orani'))}")

@@ -14,7 +14,7 @@ import client.main_window as mw
 import client.yonetim_raporlari_panel as yp
 from client import tarih_kutusu_stili
 from client.akis_duzeni import AkisDuzeni
-from client.donem_ipucu import ARALIK_IPUCU_METNI, IPUCU_METNI, ipucunu_satirin_ustune_koy
+from client.donem_ipucu import IPUCU_METNI, ipucunu_satirin_ustune_koy
 from client.sayfa_tema import ACILIR_OK_STILI, TARIH_KUTUSU_STILI, liste_sayfasi_stili
 
 KOK = Path(__file__).resolve().parents[2]
@@ -186,13 +186,13 @@ def test_yonetim_raporlari_sigmayinca_alta_iner_once_rapor_sonra_tarih_grubu(tky
     dar.close()
 
 
-def test_yazi_satirin_ustunde_icerigi_secime_gore_degisir(tkys_qapplication):
+def test_yazi_satirin_ustunde_hazir_donemde_gorunur_aralikta_kalkar(tkys_qapplication):
     kap, s = _filtre_karti(1150, aralik=False)
     etiket = kap.findChild(QLabel, "donemIpucu")
     assert etiket is not None and etiket.text() == IPUCU_METNI
     assert _y(etiket, kap) < _y(s.donem, kap)                                      # yazı satırın üstünde (ortada değil)
     s.donem.setCurrentText("Tarih Aralığı")
-    assert etiket.text() == ARALIK_IPUCU_METNI and etiket.isVisible()
+    assert not etiket.isVisible()                                                  # Tarih Aralığı seçilince yazı kalkar, yer açılır
     kap.close()
 
 

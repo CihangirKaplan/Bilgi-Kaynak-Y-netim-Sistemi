@@ -138,8 +138,10 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
   (düğme gösterilince otomatik; `client/dugme_ikonlari.py`). Silme, iptal ve pasife alma düğmeleri koyu gri-lacivert görünür.
 - Danışma Masası'nda (görev ekleme, görev düzenleme, rapor süzgeci) öğrenci yalnızca adıyla görünür; numara ve tür fare üstüne gelince ipucunda çıkar.
 - **Tarih kutuları** tüm ekran ve pencerelerde aynı görünür: beyaz zemin, mavi çerçeve, sağda takvim ikonu; pasifken gri (`client/tarih_kutusu_stili.py`).
-- **Dönem süzgecinde açıklama yazısı** satırın ortasında değil **üstünde** durur: hazır dönemde «Kendi tarihlerinizi seçmek için «Tarih Aralığı»nı seçin», "Tarih Aralığı" seçilince "Başlangıç ve bitiş tarihini seçin"
-  (Yönetim, Cihaz, Randevu, Puan, Faaliyet/Öğrenci, Danışma Masası raporları, Denetim Kayıtları, Oda Etkinlikleri).
+- **Dönem süzgecinde açıklama yazısı** satırın ortasında değil **üstünde** durur: hazır dönem seçiliyken «Kendi tarihlerinizi seçmek için «Tarih Aralığı»nı seçin»; "Tarih Aralığı" seçilince (tarih kutuları zaten
+  ortada) yazı kalkar, yer açılır (Yönetim, Cihaz, Randevu, Puan, Faaliyet/Öğrenci, Danışma Masası raporları, Denetim Kayıtları, Oda Etkinlikleri).
+- **Randevu Raporları** daha çok satır gösterir: özet kartları kompakt (111 → 68 px, açıklama tek satır, uzun ayrıntı fare ipucunda), tablo satırları 34 → 30 px, "Psikologlara Göre" ve "İptal Nedenleri" alttaki
+  üç küçük tablodan daha çok dikey yer alır (3:2). 1366x768 pencerede bu tablolar 3 yerine 7 satır gösterir.
 - **"Hayalet" düğmeler** (Yenile, Dönemler Hakkında, Önceki/Sonraki, Aktiflik Düzenle vb.) soluk gri-mavi yerine koyu mavi dolgulu, beyaz yazılı görünür; tarih kutuları ve açılır kutularla aynı yükseklikte.
 - **Yönetim Raporları:** "Tarih Aralığı" seçilince tarih kutuları Dönem'in yanında açılır; 1366 px'lik ekranda hepsi (Dönem, tarihler, Rapor, düğmeler) tek satıra sığar, daha dar pencerede yalnızca sığmayan kısım alta iner. Eskiden her seferinde alta yeni bir satır açılıyordu.
 - Kısa başarı bildirimleri (ör. "Randevu iptal edildi.") pencerenin altında, sol menü hariç sağdaki içerik alanının ortasında görünür.
