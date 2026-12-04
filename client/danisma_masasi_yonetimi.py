@@ -234,7 +234,7 @@ class DanismaMasasiYonetimi(QWidget):
         basliklar.addWidget(sayfa_alt)
         baslik_satiri.addLayout(basliklar, 1)
 
-        self.ekle_btn = QPushButton("+ Yeni Görev Ekle")
+        self.ekle_btn = QPushButton("+ Görev Kaydı Ekle")
         self.ekle_btn.clicked.connect(self.yeni_gorev_penceresi)
         yenile_btn = QPushButton("↻ Yenile")
         yenile_btn.clicked.connect(self.yenile)
@@ -739,13 +739,13 @@ class DanismaMasasiYonetimi(QWidget):
             return
 
         pencere = QDialog(self)
-        pencere.setWindowTitle("Yeni Danışma Masası Görevi")
+        pencere.setWindowTitle("Görev Kaydı Ekle")
         pencere.setMinimumWidth(440)
 
         form = QFormLayout(pencere)
         _gorev_formunu_stille(
             pencere, form,
-            "Yeni Danışma Masası Görevi",
+            "Görev Kaydı Ekle",
             "Öğrenci için yeni görev kaydı oluşturun. "
             f"Bir görev en fazla {GOREV_EN_UZUN_SAAT} saat olabilir."
         )

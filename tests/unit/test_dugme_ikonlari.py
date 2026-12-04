@@ -16,7 +16,7 @@ from client.tkys_sidebar_refined import PATHS
 
 @pytest.mark.parametrize("etiket,simge,yazi,ikon", [
     ("＋  Yeni Randevu", "＋", "Yeni Randevu", "plus"),
-    ("+ Yeni Görev Ekle", "+", "Yeni Görev Ekle", "plus"),
+    ("+ Görev Kaydı Ekle", "+", "Görev Kaydı Ekle", "plus"),
     ("✎  Faaliyet Düzenle", "✎", "Faaliyet Düzenle", "pencil"),
     ("🗑️ Faaliyet Sil", "🗑️", "Faaliyet Sil", "trash"),
     ("🗑  Odayı Sil", "🗑", "Odayı Sil", "trash"),
