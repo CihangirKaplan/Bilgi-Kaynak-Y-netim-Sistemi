@@ -14,7 +14,7 @@ def test_yonetim_ve_denetimde_oda_yonetimi_basta_yonetim_raporlari_en_altta():
     adlar = _gruplar()["YÖNETİM & DENETİM"]
     assert adlar[0] == "Oda Yönetimi"
     assert adlar[-1] == "Yönetim Raporları ve İstatistikler"
-    assert sorted(adlar) == sorted(["Oda Yönetimi", "Kullanıcı & Personel", "Audit Kayıtları", "Yetki Raporu", "Sistem Durumu",
+    assert sorted(adlar) == sorted(["Oda Yönetimi", "Kullanıcı & Personel", "Denetim Kayıtları", "Yetki Raporu", "Sistem Durumu",
                                     "Yönetim Raporları ve İstatistikler"])               # hiçbir öğe kaybolmadı
 
 

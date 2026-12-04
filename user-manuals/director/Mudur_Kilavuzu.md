@@ -14,7 +14,7 @@ Randevuyu **siz oluşturmazsınız** (randevu sayfasını izlersiniz); psikolog 
 | **Klinik Operasyon** | Randevu Yönetimi (görüntüleme), Randevu Raporları |
 | **Öğrenci & Faaliyet Yönetimi** | Öğrenciler, Faaliyet Kayıtları, Puan Raporu, Öğrenci Raporu, Faaliyet Raporu, Danışma Masası Raporları, Oda Etkinlikleri |
 | **Cihaz Yaşam Döngüsü** | Cihaz Uygunluğu, Cihaz Envanteri, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları, Cihaz Raporları |
-| **Yönetim & Denetim** | **Yönetim Raporları ve İstatistikler**, **Kullanıcı & Personel**, **Audit Kayıtları**, **Yetki Raporu**, **Sistem Durumu**, Oda Yönetimi |
+| **Yönetim & Denetim** | **Yönetim Raporları ve İstatistikler**, **Kullanıcı & Personel**, **Denetim Kayıtları**, **Yetki Raporu**, **Sistem Durumu**, Oda Yönetimi |
 
 Rol ve izinleri değiştirmek (**Rol & İzin Yönetimi**), kullanıcıya **parola sıfırlamak** ve danışma masası görev **onayı/yönetimi** varsayılan olarak **Sistem Admin** ve **Memur**'a aittir.
 Yetkileriniz sistem yöneticisi tarafından değiştirilmiş olabilir; menüde olmayan bir sayfa için yetkiniz yoktur.
@@ -109,7 +109,7 @@ Engellenen işlemde "Kendi rolünüzle aynı ya da daha yüksek seviyedeki bir r
 
 ---
 
-# 3. Audit Kayıtları
+# 3. Denetim Kayıtları
 
 Sistemde yapılan önemli işlemlerin **değiştirilemez** izidir (kim, ne zaman, ne yaptı). **Salt okunur**dur; kayıt silinemez ya da değiştirilemez.
 
@@ -169,5 +169,5 @@ Aşağıdaki sayfalar için adım adım anlatım [Memur Kılavuzu](../administra
 **Her ay**
 - Yönetim Raporları → **Bu Ay / Geçen Ay** karşılaştırması ve Excel.
 - **Yetki Raporu** → kullanılmayan hesaplar, kilitli hesaplar.
-- **Audit Kayıtları** → olağandışı silme, rol değişikliği ya da çok satırlı Excel aktarımları.
+- **Denetim Kayıtları** → olağandışı silme, rol değişikliği ya da çok satırlı Excel aktarımları.
 - **Öğrenciler** → süresi dolan gönüllü kayıtları.

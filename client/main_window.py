@@ -417,7 +417,7 @@ MENU = [
                       ("🔁  Rol Ata / Değiştir", "Rol atama/değiştirme"),
                       ("🏠  Oda Yetkileri", "Rol atama/değiştirme"),
                       ("🔑  Parola Sıfırla", "Kullanıcı parola sıfırlama")]),
-        dict(ikon="🧾", ad="Audit Kayıtları", izin="Audit kayıtlarını inceleme",
+        dict(ikon="🧾", ad="Denetim Kayıtları", izin="Audit kayıtlarını inceleme",
              aciklama="Sistem denetim izleri", aksiyon=[]),
         dict(ikon="🛂", ad="Yetki Raporu", izin="Audit kayıtlarını inceleme",
              aciklama="Kullanıcılar, roller, son girişler, kilitli hesaplar ve rol-izin matrisi", aksiyon=[]),
@@ -2274,7 +2274,7 @@ QLabel {
         "Danışma Masası": ("danisma_ekrani", "yenile"),
         "Danışma Masası Yönetimi": ("danisma_yonetim_ekrani", "yenile"),
         "Danışma Masası Raporları": ("danisma_rapor_ekrani", "yenile"),
-        "Audit Kayıtları": ("audit_ekrani", "kayitlari_getir"),
+        "Denetim Kayıtları": ("audit_ekrani", "kayitlari_getir"),
         "Rol & İzin Yönetimi": ("rol_izin_sayfasi", "verileri_yukle"),
     }
     # Sağ panelin sayfa çevresindeki boşlukları (sol, üst, sağ, alt). Tablo/takvim gibi dikey alan isteyen sayfalar daha dar boşlukla açılır.
@@ -2728,7 +2728,7 @@ QLabel {
             )
             lay.addWidget(self.danisma_ekrani, 1)
 
-        elif oge["ad"] == "Audit Kayıtları":
+        elif oge["ad"] == "Denetim Kayıtları":
             from client.audit_kayitlari_ekrani import AuditKayitlariEkrani
 
             self.audit_ekrani = AuditKayitlariEkrani(

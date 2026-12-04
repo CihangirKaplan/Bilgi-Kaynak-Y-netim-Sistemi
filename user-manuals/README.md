@@ -52,7 +52,7 @@ yetkileri değiştirebilir; bu durumda menünüz farklı olabilir. Menüde göre
 | Cihaz Raporları (beş sekme: Bakım Geçmişi, Kalibrasyon, Arızalar, Cihaz Rezervasyonu, Geciken Bakım Planları) | – | – | – | ✔ | ✔ | ✔ |
 | Yönetim Raporları ve İstatistikler | – | – | – | – | ✔ | ✔ |
 | Kullanıcı & Personel | – | – | – | – | ✔ | ✔ |
-| Audit Kayıtları, Yetki Raporu, Sistem Durumu | – | – | – | – | ✔ | ✔ |
+| Denetim Kayıtları, Yetki Raporu, Sistem Durumu | – | – | – | – | ✔ | ✔ |
 | Oda Yönetimi | – | – | – | ✔ | ✔ | ✔ |
 | Rol & İzin Yönetimi | – | – | – | – | – | ✔ |
 | Ana panelde duyuru yayınlama (＋ Yeni duyuru) | ✔ | – | ✔ | ✔ | ✔ | ✔ |

@@ -80,7 +80,7 @@ PAGE_ICONS = {
     "Arıza Kayıtları": "warning",
     "Cihaz Raporları": "chart",
     "Kullanıcı & Personel": "users",
-    "Audit Kayıtları": "file",
+    "Denetim Kayıtları": "file",
     "Sistem Durumu": "shield",
     "Oda Yönetimi": "building",
     "Rol & İzin Yönetimi": "shield",

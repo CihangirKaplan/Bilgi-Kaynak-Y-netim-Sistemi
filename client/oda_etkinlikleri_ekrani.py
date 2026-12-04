@@ -1336,6 +1336,17 @@ class OdaEtkinlikleriEkrani(QWidget):
         self.iptal_btn.setEnabled(self.yonetebilir and islenebilir)
         self.oturum_gor_btn.setEnabled(bool(kayit))
 
+        # Düğmeler seçim yokken gri kalır; nedenini üzerine gelince söyler.
+        if not kayit:
+            ipucu = "Önce listeden bir etkinlik seçin."
+        elif kayit.get("iptal_edildi_mi"):
+            ipucu = "İptal edilmiş etkinlik düzenlenemez; oturumlarına bakabilirsiniz."
+        else:
+            ipucu = ""
+        self.duzenle_btn.setToolTip(ipucu)
+        self.iptal_btn.setToolTip(ipucu)
+        self.oturum_gor_btn.setToolTip("Önce listeden bir etkinlik seçin." if not kayit else "")
+
     def ekle(self):
         dialog = OdaEtkinlikFormu(
             self.odalar, self.personeller, parent=self

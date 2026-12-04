@@ -7,7 +7,7 @@ from client.ogrenci_gorunen_ad import gorunen_adlar
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.danisma_rapor_excel import excel_dosyasi_olustur
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
-from client.sayfa_tema import ACILIR_OK_STILI
+from client.sayfa_tema import ACILIR_OK_STILI, DurumRozetiDelegate, TABLO_STILI, liste_sayfasi_stili, ozet_karti_olustur
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
 from client.api_yoneticisi import (
     oturum_kontrollu_istek,
@@ -33,6 +33,17 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+
+# Durum hücreleri diğer sayfalardaki gibi renkli rozet olarak çizilir (hücre metni değişmez).
+ROZET_RENKLERI = {
+    "Tamamlandı": ("#15803D", "#DCFCE7"),
+    "Devam Ediyor": ("#1D4ED8", "#DBEAFE"),
+    "Onaylandı": ("#15803D", "#DCFCE7"),
+    "Onay Bekliyor": ("#B45309", "#FEF3C7"),
+    "Aktif": ("#15803D", "#DCFCE7"),
+    "Pasif": ("#B91C1C", "#FEE2E2"),
+}
 
 
 class DanismaMasasiRaporlari(QWidget):
@@ -86,25 +97,13 @@ class DanismaMasasiRaporlari(QWidget):
         tablo.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch
         )
+        tablo.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         tablo.verticalHeader().setVisible(False)
-        tablo.verticalHeader().setDefaultSectionSize(36)
-        tablo.setStyleSheet("""
-            QTableWidget {
-                background: white;
-                gridline-color: #E3EAF5;
-                color: #243653;
-                border: 1px solid #E3EAF5;
-            }
-            QHeaderView::section {
-                background: #E8F0FF;
-                color: #16294B;
-                font-weight: bold;
-                padding: 9px 5px;
-                border: none;
-                border-right: 1px solid #D6E2F3;
-                border-bottom: 1px solid #D6E2F3;
-            }
-        """)
+        tablo.verticalHeader().setDefaultSectionSize(48)
+        tablo.setShowGrid(False)
+        tablo.setFrameShape(QFrame.NoFrame)
+        tablo.setFocusPolicy(Qt.NoFocus)
+        tablo.setStyleSheet(TABLO_STILI)
         return tablo
 
     def _arayuz_kur(self):
@@ -153,11 +152,25 @@ class DanismaMasasiRaporlari(QWidget):
             QComboBox:focus, QDateEdit:focus { border: 1px solid #2563EB; }
             QDateEdit:disabled { background: #F1F5FB; color: #8192AD; }
             QComboBox::drop-down, QDateEdit::drop-down { border: none; width: 26px; }
-        ''' + ACILIR_OK_STILI)
+        ''' + liste_sayfasi_stili() + ACILIR_OK_STILI)
 
         ana = QVBoxLayout(self)
         ana.setContentsMargins(20, 16, 20, 20)
         ana.setSpacing(13)
+
+        # Başlık ve ana işlem (diğer liste sayfalarıyla aynı düzen)
+        ust = QHBoxLayout()
+        ust.setSpacing(16)
+        basliklar = QVBoxLayout()
+        basliklar.setSpacing(3)
+        sayfa_baslik = QLabel("Danışma Masası Raporları")
+        sayfa_baslik.setObjectName("baslik")
+        sayfa_alt = QLabel("Danışma masası öğrencilerinin görev kayıtları, çalışma süreleri ve onay durumları.")
+        sayfa_alt.setObjectName("altBaslik")
+        basliklar.addWidget(sayfa_baslik)
+        basliklar.addWidget(sayfa_alt)
+        ust.addLayout(basliklar, 1)
+        ana.addLayout(ust)
 
         # Filtreler
         filtre_satiri = QHBoxLayout()
@@ -224,6 +237,8 @@ class DanismaMasasiRaporlari(QWidget):
         self.excel_btn = disa_aktar_dugmesi_olustur(pasif=True)
         self.excel_btn.clicked.connect(self.excel_aktar)
 
+        ust.addWidget(self.excel_btn, 0, Qt.AlignTop)
+
         ana.addLayout(filtre_satiri)
         ipucunu_satirin_ustune_koy(ana, filtre_satiri, self.donem)            # açıklama: satırın üstünde (ortada değil)
         self.donem_ozeti = QLabel("")
@@ -247,45 +262,13 @@ class DanismaMasasiRaporlari(QWidget):
             ("onaylanan_calisma_saniye",
              "Onaylı Çalışma Süresi", "#16803C"),
         ]:
-            kart = QFrame()
-            kart.setStyleSheet("""
-                QFrame {
-                    background: white;
-                    border: 1px solid #E3EAF5;
-                    border-radius: 10px;
-                }
-                QLabel {
-                    border: none;
-                }
-            """)
-
-            icerik = QVBoxLayout(kart)
-            icerik.setContentsMargins(15, 12, 15, 12)
-
-            etiket = QLabel(baslik)
-            etiket.setStyleSheet(
-                "color: #697993; font-size: 12px;"
-            )
-
-            deger = QLabel("0")
-            deger.setStyleSheet(
-                f"color: {renk}; font-size: 24px;"
-                "font-weight: bold;"
-            )
-
-            icerik.addWidget(etiket)
-            icerik.addWidget(deger)
-
+            kart, deger = ozet_karti_olustur(baslik, renk)
             self.kartlar[anahtar] = deger
             kart_satiri.addWidget(kart, 1)
 
         ana.addLayout(kart_satiri)
 
-        # Excel aktarımı her iki rapor sekmesi için ortak.
-        excel_satiri = QHBoxLayout()
-        excel_satiri.addStretch()
-        excel_satiri.addWidget(self.excel_btn)
-        ana.addLayout(excel_satiri)
+        # Excel aktarımı (sayfa başlığındaki düğme) her iki rapor sekmesi için ortaktır.
 
         # İki sekmeli raporlama alanı
         self.rapor_sekmeleri = QTabWidget()
@@ -328,6 +311,8 @@ class DanismaMasasiRaporlari(QWidget):
             "Onay Durumu"
         ])
 
+        for sutun in (4, 5):
+            self.gorev_tablo.setItemDelegateForColumn(sutun, DurumRozetiDelegate(ROZET_RENKLERI, self.gorev_tablo))
         gorev_layout.addWidget(self.gorev_tablo)
 
         self.rapor_sekmeleri.addTab(
@@ -350,6 +335,7 @@ class DanismaMasasiRaporlari(QWidget):
             "Onaylı Süre"
         ])
 
+        self.ogrenci_tablo.setItemDelegateForColumn(2, DurumRozetiDelegate(ROZET_RENKLERI, self.ogrenci_tablo))
         ogrenci_layout.addWidget(self.ogrenci_tablo)
 
         self.rapor_sekmeleri.addTab(
