@@ -488,7 +488,7 @@ class RolDuzenleDialog(KaydirmaliDiyalog):
                          "Rolü pasife almak istiyor musunuz?")
             else:
                 metin = f"'{yeni_ad}' rolü pasife alınacak (bu rolde aktif kullanıcı yok).\n\nDevam edilsin mi?"
-            if QMessageBox.question(self, "Rolü Pasife Al", metin, QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            if not onay_sor(self, "Rolü Pasife Al", metin, "Rolü pasife al"):
                 return
 
         headers = {"Authorization": f"Bearer {self.token}"}
