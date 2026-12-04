@@ -29,6 +29,8 @@ from PySide6.QtWidgets import (
 )
 from client.tablo_siralama import siralama_durumunu_al, siralamayi_geri_yukle, siralanabilir_yap
 from client.tablo_tasarimi import bos_mesaj_olustur
+from client.kisa_ekran import KompaktDuzen, kaydirmali_icerik
+from client.sayfa_tema import DurumRozetiDelegate, TABLO_STILI, liste_sayfasi_stili, ozet_karti_olustur
 from client.bildirim_toast import basari_bildirimi
 
 # Sunucudaki sınırla aynı: bir görev en fazla mesai süresi (08:00-18:00) kadar olabilir.
@@ -158,6 +160,15 @@ def _gorev_formunu_stille(pencere, form, baslik, aciklama):
     form.addRow(alt_yazi)
 
 
+# Durum hücreleri diğer sayfalardaki gibi renkli rozet olarak çizilir (hücre metni değişmez).
+ROZET_RENKLERI = {
+    "Tamamlandı": ("#15803D", "#DCFCE7"),
+    "Devam Ediyor": ("#1D4ED8", "#DBEAFE"),
+    "Onaylandı": ("#15803D", "#DCFCE7"),
+    "Onay Bekliyor": ("#B45309", "#FEF3C7"),
+}
+
+
 class DanismaMasasiYonetimi(QWidget):
     NAVY = "#16294B"
     BLUE = "#285CE6"
@@ -200,24 +211,44 @@ class DanismaMasasiYonetimi(QWidget):
                 background: #DCE2EB;
                 color: #8491A5;
             }
-            QTableWidget {
-                background: white;
-                border: 1px solid #E7ECF4;
-                gridline-color: #E7ECF4;
-            }
-        """)
+        """ + liste_sayfasi_stili())
 
         self.setObjectName("danismaYonetim")
 
-        ana = QVBoxLayout(self)
-        ana.setContentsMargins(20, 20, 20, 20)
+        # Ekran kısaysa içerik kayan bir alana konur; yeterli ekranda kaydırma çubuğu çıkmaz.
+        icerik, self._kaydirma = kaydirmali_icerik(self, "danismaIcerik")
+        ana = QVBoxLayout(icerik)
+        ana.setContentsMargins(24, 20, 24, 18)
         ana.setSpacing(16)
+
+        # Başlık ve ana işlemler (diğer liste sayfalarıyla aynı düzen)
+        baslik_satiri = QHBoxLayout()
+        baslik_satiri.setSpacing(10)
+        basliklar = QVBoxLayout()
+        basliklar.setSpacing(3)
+        sayfa_baslik = QLabel("Danışma Masası Yönetimi")
+        sayfa_baslik.setObjectName("baslik")
+        sayfa_alt = QLabel("Danışma masası öğrencilerinin görevlerini ekleyin, düzenleyin ve onaylayın.")
+        sayfa_alt.setObjectName("altBaslik")
+        basliklar.addWidget(sayfa_baslik)
+        basliklar.addWidget(sayfa_alt)
+        baslik_satiri.addLayout(basliklar, 1)
+
+        self.ekle_btn = QPushButton("+ Yeni Görev Ekle")
+        self.ekle_btn.clicked.connect(self.yeni_gorev_penceresi)
+        yenile_btn = QPushButton("↻ Yenile")
+        yenile_btn.clicked.connect(self.yenile)
+        baslik_satiri.addWidget(self.ekle_btn, 0, Qt.AlignTop)
+        baslik_satiri.addWidget(yenile_btn, 0, Qt.AlignTop)
+        ana.addLayout(baslik_satiri)
 
         # Görev özet kartları
         ozet_satiri = QHBoxLayout()
         ozet_satiri.setSpacing(12)
 
         self.ozet_kartlari = {}
+        self._kart_widgetlari = []
+        self._kart_renkleri = {}
 
         for anahtar, baslik, renk in [
             ("toplam", "Toplam Görev", "#16294B"),
@@ -225,37 +256,10 @@ class DanismaMasasiYonetimi(QWidget):
             ("bekleyen", "Onay Bekleyen", "#B86B08"),
             ("onaylanan", "Onaylanan", "#16803C"),
         ]:
-            kart = QFrame()
-            kart.setStyleSheet("""
-                QFrame {
-                    background-color: #FFFFFF;
-                    border: 1px solid #E3EAF5;
-                    border-radius: 10px;
-                }
-                QLabel {
-                    border: none;
-                    background: transparent;
-                }
-            """)
-
-            kart_icerik = QVBoxLayout(kart)
-            kart_icerik.setContentsMargins(16, 12, 16, 12)
-            kart_icerik.setSpacing(5)
-
-            baslik_etiketi = QLabel(baslik)
-            baslik_etiketi.setStyleSheet(
-                "font-size: 12px; color: #697993;"
-            )
-
-            sayi_etiketi = QLabel("0")
-            sayi_etiketi.setStyleSheet(
-                f"font-size: 25px; font-weight: bold; color: {renk};"
-            )
-
-            kart_icerik.addWidget(baslik_etiketi)
-            kart_icerik.addWidget(sayi_etiketi)
-
+            kart, sayi_etiketi = ozet_karti_olustur(baslik, renk)
             self.ozet_kartlari[anahtar] = sayi_etiketi
+            self._kart_widgetlari.append(kart)
+            self._kart_renkleri[anahtar] = renk
             ozet_satiri.addWidget(kart, 1)
 
         ana.addLayout(ozet_satiri)
@@ -269,44 +273,23 @@ class DanismaMasasiYonetimi(QWidget):
         ust.addWidget(self.ozet)
         ust.addStretch()
 
-        self.ekle_btn = QPushButton("+ Yeni Görev Ekle")
-        self.ekle_btn.clicked.connect(self.yeni_gorev_penceresi)
-        ust.addWidget(self.ekle_btn)
-
-        yenile_btn = QPushButton("↻ Yenile")
-        yenile_btn.clicked.connect(self.yenile)
-        ust.addWidget(yenile_btn)
-
         ana.addLayout(ust)
 
         kart = QFrame()
-        kart.setObjectName("yonetimKart")
+        kart.setObjectName("kart")
         kart_layout = QVBoxLayout(kart)
         kart_layout.setContentsMargins(14, 14, 14, 14)
 
         self.tablo = QTableWidget()
         siralanabilir_yap(self.tablo)
         self.tablo.setAlternatingRowColors(False)
-        self.tablo.setStyleSheet("""
-            QTableWidget {
-                background-color: #FFFFFF;
-                alternate-background-color: #FFFFFF;
-                color: #243653;
-                gridline-color: #E3EAF5;
-                selection-background-color: #DCEAFF;
-                selection-color: #16294B;
-            }
-            QHeaderView::section {
-                background-color: #E8F0FF;
-                color: #16294B;
-                font-weight: bold;
-                padding: 9px 5px;
-                border: none;
-                border-right: 1px solid #D6E2F3;
-                border-bottom: 1px solid #D6E2F3;
-            }
-        """)
-        self.tablo.verticalHeader().setDefaultSectionSize(39)
+        # Yedi sütun (tarihler saniyeli) dar pencerede sığsın diye hücre iç boşlukları ortak stilden biraz dar.
+        self.tablo.setStyleSheet(TABLO_STILI + "QTableWidget::item { padding: 6px 8px; } QHeaderView::section { padding: 12px 8px; }")
+        self.tablo.setShowGrid(False)
+        self.tablo.setFrameShape(QFrame.NoFrame)
+        self.tablo.setFocusPolicy(Qt.NoFocus)
+        self.tablo.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.tablo.verticalHeader().setDefaultSectionSize(48)
         self.tablo.setColumnCount(7)
         self.tablo.setHorizontalHeaderLabels([
             "Öğrenci",
@@ -332,7 +315,10 @@ class DanismaMasasiYonetimi(QWidget):
         baslik = self.tablo.horizontalHeader()
         baslik.setSectionResizeMode(QHeaderView.ResizeToContents)
         baslik.setSectionResizeMode(0, QHeaderView.Stretch)
-        baslik.setMinimumSectionSize(110)
+        baslik.setMinimumSectionSize(80)
+        self.tablo.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        for sutun in (5, 6):
+            self.tablo.setItemDelegateForColumn(sutun, DurumRozetiDelegate(ROZET_RENKLERI, self.tablo))
 
         kart_layout.addWidget(self.tablo)
         self.bos_mesaj = bos_mesaj_olustur("Henüz görev kaydı yok.")
@@ -368,6 +354,34 @@ class DanismaMasasiYonetimi(QWidget):
             self._secim_degisti
         )
 
+        # Kısa ekranda başlık alt yazısı gizlenir, boşluklar ve satırlar daralır: liste daha çok satır gösterir.
+        self._kompakt_duzen = KompaktDuzen(
+            ana, sayfa_alt, baslik_satiri, [], {}, {}, self.tablo, satir_yuksekligi=48,
+        )
+        self._kompakt_duzen.guncelle(self.height())
+
+    def _kompakt_guncelle(self):
+        self._kompakt_duzen.guncelle(self.height())
+        kompakt = bool(self._kompakt_duzen.kompakt)
+        satir = 36 if kompakt else 48
+        self.tablo.verticalHeader().setDefaultSectionSize(satir)
+        for sira in range(self.tablo.rowCount()):
+            self.tablo.setRowHeight(sira, satir)
+        for kart, anahtar in zip(self._kart_widgetlari, self._kart_renkleri):
+            kart.layout().setContentsMargins(*((12, 6, 14, 6) if kompakt else (16, 14, 18, 14)))
+            renk = self._kart_renkleri[anahtar]
+            self.ozet_kartlari[anahtar].setStyleSheet(
+                f"QLabel#ozetDeger {{ color: {renk}; font-size: 20px; }}" if kompakt else f"QLabel#ozetDeger {{ color: {renk}; }}"
+            )
+
+    def resizeEvent(self, olay):
+        super().resizeEvent(olay)
+        self._kompakt_guncelle()
+
+    def showEvent(self, olay):
+        super().showEvent(olay)
+        self._kompakt_guncelle()
+
     def _headers(self):
         return {
             "Authorization": f"Bearer {self.token}"
@@ -379,7 +393,7 @@ class DanismaMasasiYonetimi(QWidget):
             return "—"
         try:
             return datetime.fromisoformat(deger).strftime(
-                "%d.%m.%Y %H:%M:%S"
+                "%d.%m.%Y %H:%M"
             )
         except (ValueError, TypeError):
             return str(deger)
@@ -486,6 +500,7 @@ class DanismaMasasiYonetimi(QWidget):
                         font.setBold(True)
                         hucre.setFont(font)
                         hucre.setForeground(QColor("#16294B"))
+                        hucre.setToolTip(str(deger))                 # dar pencerede ad kısalırsa tamamı ipucunda
 
                     elif sutun == 1:
                         hucre.setForeground(QColor("#617493"))

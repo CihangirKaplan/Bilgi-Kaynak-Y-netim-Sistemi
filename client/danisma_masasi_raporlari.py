@@ -7,6 +7,7 @@ from client.ogrenci_gorunen_ad import gorunen_adlar
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.danisma_rapor_excel import excel_dosyasi_olustur
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
+from client.kisa_ekran import KompaktDuzen, kaydirmali_icerik
 from client.sayfa_tema import ACILIR_OK_STILI, DurumRozetiDelegate, TABLO_STILI, liste_sayfasi_stili, ozet_karti_olustur
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
 from client.api_yoneticisi import (
@@ -94,9 +95,11 @@ class DanismaMasasiRaporlari(QWidget):
         tablo.setSelectionMode(
             QAbstractItemView.SingleSelection
         )
-        tablo.horizontalHeader().setSectionResizeMode(
-            QHeaderView.Stretch
-        )
+        # Öğrenci adı kalan genişliği alır (kısaltılmaz); diğer sütunlar içeriğine göre boyutlanır.
+        tablo.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        tablo.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        tablo.horizontalHeader().setMinimumSectionSize(110)
+        tablo.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         tablo.horizontalHeader().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         tablo.verticalHeader().setVisible(False)
         tablo.verticalHeader().setDefaultSectionSize(48)
@@ -154,9 +157,11 @@ class DanismaMasasiRaporlari(QWidget):
             QComboBox::drop-down, QDateEdit::drop-down { border: none; width: 26px; }
         ''' + liste_sayfasi_stili() + ACILIR_OK_STILI)
 
-        ana = QVBoxLayout(self)
-        ana.setContentsMargins(20, 16, 20, 20)
-        ana.setSpacing(13)
+        # Ekran kısaysa (ör. 768 piksellik monitör) içerik kayan bir alana konur; yeterli ekranda kaydırma çubuğu çıkmaz.
+        icerik, self._kaydirma = kaydirmali_icerik(self, "danismaIcerik")
+        ana = QVBoxLayout(icerik)
+        ana.setContentsMargins(24, 20, 24, 18)
+        ana.setSpacing(16)
 
         # Başlık ve ana işlem (diğer liste sayfalarıyla aynı düzen)
         ust = QHBoxLayout()
@@ -240,7 +245,7 @@ class DanismaMasasiRaporlari(QWidget):
         ust.addWidget(self.excel_btn, 0, Qt.AlignTop)
 
         ana.addLayout(filtre_satiri)
-        ipucunu_satirin_ustune_koy(ana, filtre_satiri, self.donem)            # açıklama: satırın üstünde (ortada değil)
+        self._donem_ipucu = ipucunu_satirin_ustune_koy(ana, filtre_satiri, self.donem)            # açıklama: satırın üstünde (ortada değil)
         self.donem_ozeti = QLabel("")
         self.donem_ozeti.setObjectName("donemOzeti")
         ana.addWidget(self.donem_ozeti)
@@ -251,6 +256,8 @@ class DanismaMasasiRaporlari(QWidget):
         kart_satiri.setSpacing(12)
 
         self.kartlar = {}
+        self._ozet_kartlari = []
+        self._ozet_renkleri = {}
 
         for anahtar, baslik, renk in [
             ("toplam_gorev", "Toplam Görev", "#16294B"),
@@ -264,6 +271,8 @@ class DanismaMasasiRaporlari(QWidget):
         ]:
             kart, deger = ozet_karti_olustur(baslik, renk)
             self.kartlar[anahtar] = deger
+            self._ozet_kartlari.append(kart)
+            self._ozet_renkleri[anahtar] = renk
             kart_satiri.addWidget(kart, 1)
 
         ana.addLayout(kart_satiri)
@@ -300,6 +309,7 @@ class DanismaMasasiRaporlari(QWidget):
         # 1. sekme: Görev Kayıtları
         gorev_sayfasi = QWidget()
         gorev_layout = QVBoxLayout(gorev_sayfasi)
+        self._gorev_duzeni = gorev_layout
         gorev_layout.setContentsMargins(12, 12, 12, 12)
 
         self.gorev_tablo = self._tablo_olustur([
@@ -322,6 +332,7 @@ class DanismaMasasiRaporlari(QWidget):
         # 2. sekme: Öğrencilere Göre Raporlar
         ogrenci_sayfasi = QWidget()
         ogrenci_layout = QVBoxLayout(ogrenci_sayfasi)
+        self._ogrenci_duzeni = ogrenci_layout
         ogrenci_layout.setContentsMargins(12, 12, 12, 12)
 
         self.ogrenci_tablo = self._tablo_olustur([
@@ -345,6 +356,38 @@ class DanismaMasasiRaporlari(QWidget):
         # Görev kayıtları varsayılan olarak açık olsun.
         self.rapor_sekmeleri.setCurrentIndex(0)
         ana.addWidget(self.rapor_sekmeleri, 1)
+
+        # Kısa ekranda başlık alt yazısı gizlenir, boşluklar ve satırlar daralır: liste daha çok satır gösterir. Altı kart tek satıra sığmadığı için kartlar yan yana kalır, yalnızca alçalır.
+        self._kompakt_duzen = KompaktDuzen(
+            ana, sayfa_alt, filtre_satiri, [], {}, {}, self.gorev_tablo, satir_yuksekligi=48,
+        )
+        self._kompakt_duzen.guncelle(self.height())
+
+    def _kompakt_guncelle(self):
+        self._kompakt_duzen.guncelle(self.height())
+        satir = 36 if self._kompakt_duzen.kompakt else 48
+        for tablo in (self.gorev_tablo, self.ogrenci_tablo):
+            tablo.verticalHeader().setDefaultSectionSize(satir)
+            for sira in range(tablo.rowCount()):
+                tablo.setRowHeight(sira, satir)
+        for duzen in (self._gorev_duzeni, self._ogrenci_duzeni):
+            duzen.setContentsMargins(*((6, 4, 6, 4) if self._kompakt_duzen.kompakt else (12, 12, 12, 12)))
+        self.donem_ozeti.setVisible(not self._kompakt_duzen.kompakt)
+        kompakt = bool(self._kompakt_duzen.kompakt)
+        for kart, anahtar in zip(self._ozet_kartlari, self._ozet_renkleri):
+            kart.layout().setContentsMargins(*((12, 6, 14, 6) if kompakt else (16, 14, 18, 14)))
+            self.kartlar[anahtar].setStyleSheet(
+                f"QLabel#ozetDeger {{ color: {self._ozet_renkleri[anahtar]}; font-size: 20px; }}" if kompakt
+                else f"QLabel#ozetDeger {{ color: {self._ozet_renkleri[anahtar]}; }}"
+            )
+
+    def resizeEvent(self, olay):
+        super().resizeEvent(olay)
+        self._kompakt_guncelle()
+
+    def showEvent(self, olay):
+        super().showEvent(olay)
+        self._kompakt_guncelle()
 
     def _tarih_alanlari(self, *args):
         secim = self.donem.currentText()
