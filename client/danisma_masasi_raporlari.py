@@ -231,8 +231,10 @@ class DanismaMasasiRaporlari(QWidget):
         self.ogrenci_sec = QComboBox()
         self.ogrenci_sec.addItem("Tüm Öğrenciler", None)
         self.ogrenci_sec.setObjectName("danismaOgrenci")
-        self.ogrenci_sec.setMinimumWidth(170)
-        filtre_satiri.addWidget(self.ogrenci_sec, 1)
+        self.ogrenci_sec.setMinimumWidth(220)
+        self.ogrenci_sec.setMaximumWidth(340)          # geniş ekranda yana doğru aşırı uzamasın
+        filtre_satiri.addWidget(self.ogrenci_sec)
+        filtre_satiri.addStretch(1)
 
         yenile_btn = QPushButton("↻ Raporu Getir")
         yenile_btn.clicked.connect(self.yenile)

@@ -119,7 +119,7 @@ AYRINTI_ETIKETLERI = {
     "oda_id": "Oda no", "organize_eden_personel_id": "Düzenleyen personel no", "katilimci_sayisi": "Katılımcı sayısı",
     "etkinlik_adi": "Etkinlik adı", "gunler": "Günler", "silinen_faaliyet_kaydi_sayisi": "Silinen faaliyet kaydı",
     "silinen_erteleme_kaydi_sayisi": "Silinen erteleme kaydı", "liste": "Liste", "satir_sayisi": "Satır sayısı",
-    "ne": "Ne", "yeni_uyari_tarihi": "Yeni uyarı tarihi",
+    "ne": "Açıklama", "yeni_uyari_tarihi": "Yeni uyarı tarihi",
 }
 
 
@@ -486,7 +486,7 @@ class AuditKayitlariEkrani(QWidget):
         self.tablo = QTableWidget()
         self.tablo.setMinimumHeight(260)
         self.tablo.setColumnCount(5)
-        self.tablo.setHorizontalHeaderLabels(["TARİH / SAAT", "İŞLEMİ YAPAN", "İŞLEM TÜRÜ", "İLGİLİ KAYIT TÜRÜ", "DETAY"])
+        self.tablo.setHorizontalHeaderLabels(["TARİH / SAAT", "İŞLEMİ YAPAN", "İŞLEM TÜRÜ", "İLGİLİ KAYIT", "DETAY"])
         self.tablo.setStyleSheet(TABLO_STILI)
         self.tablo.setShowGrid(False)
         self.tablo.setFrameShape(QFrame.NoFrame)
@@ -937,7 +937,7 @@ class AuditKayitlariEkrani(QWidget):
                     kayit.get("olay_turu"),
                     kayit.get("olay_turu")
                 ),
-                HEDEF_TABLO_ADLARI.get(hedef, hedef),
+                hedef_metni(kayit),                           # "Kullanıcı: ayse", "Randevu (no 12)": kimin/hangi kaydın etkilendiği listede görünür
             ]
 
             for sutun_no, deger in enumerate(alanlar):
@@ -954,7 +954,7 @@ class AuditKayitlariEkrani(QWidget):
                     yazi_tipi = hucre.font()
                     yazi_tipi.setBold(True)
                     hucre.setFont(yazi_tipi)                   # tarih satırın ana bilgisi
-                hucre.setToolTip(metin)
+                hucre.setToolTip(olay_cumlesi(kayit) if sutun_no == 3 else metin)
                 self.tablo.setItem(satir_no, sutun_no, hucre)
 
             self._satir_kayitlari.append((dict(kayit), tarih))

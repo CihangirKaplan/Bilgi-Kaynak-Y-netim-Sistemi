@@ -30,6 +30,17 @@ from client.sayfa_tema import (
 from client.tablo_tasarimi import bos_mesaj_olustur
 
 
+def aralik_yaz(baslangic, bitis):
+    """"19.11.2026 13:00 – 14:00" (aynı gün) ya da "19.11.2026 13:00 – 25.11.2027 14:00": başlangıç ve bitiş tek hücrede."""
+    ilk = tarih_yaz(baslangic)
+    son = tarih_yaz(bitis)
+    if ilk == "—" or son == "—":
+        return ilk if son == "—" else son
+    if ilk.split(" ")[0] == son.split(" ")[0]:
+        return f"{ilk} – {son.split(' ')[1]}"
+    return f"{ilk} – {son}"
+
+
 def tarih_yaz(deger):
     if not deger:
         return "—"
@@ -727,8 +738,8 @@ class OdaEtkinlikleriEkrani(QWidget):
         liste_duzen.addLayout(liste_ust)
 
         self.tablo = QTableWidget()
-        self.tablo.setColumnCount(7)
-        self.tablo.setHorizontalHeaderLabels(["ETKİNLİK", "ODA", "DÜZENLEYEN", "KATILIMCI", "BAŞLANGIÇ", "BİTİŞ", "DURUM"])
+        self.tablo.setColumnCount(6)
+        self.tablo.setHorizontalHeaderLabels(["ETKİNLİK", "ODA", "DÜZENLEYEN", "KATILIMCI", "TARİH VE SAAT", "DURUM"])
         self.tablo.setStyleSheet(TABLO_STILI)
         self.tablo.setShowGrid(False)
         self.tablo.setFrameShape(QFrame.NoFrame)
@@ -740,7 +751,7 @@ class OdaEtkinlikleriEkrani(QWidget):
         self.tablo.setMouseTracking(True)
         self.tablo.verticalHeader().setVisible(False)
         self.tablo.verticalHeader().setDefaultSectionSize(52)
-        self.tablo.setItemDelegateForColumn(6, DurumRozetiDelegate(parent=self.tablo))
+        self.tablo.setItemDelegateForColumn(5, DurumRozetiDelegate(parent=self.tablo))
 
         # Etkinlik adı ve oda adı kalan genişliği paylaşır (uzun oda adı iki satıra bölünmesin); diğerleri içeriğine göre boyutlanır.
         sutun_basliklari = self.tablo.horizontalHeader()
@@ -1117,8 +1128,7 @@ class OdaEtkinlikleriEkrani(QWidget):
                     if e.get("katilimci_sayisi") is not None
                     else "—"
                 ),
-                tarih_yaz(e["baslangic_zamani"]),
-                tarih_yaz(e["bitis_zamani"]),
+                aralik_yaz(e["baslangic_zamani"], e["bitis_zamani"]),
                 durum,
             ]
 
@@ -1137,9 +1147,9 @@ class OdaEtkinlikleriEkrani(QWidget):
                     oge.setFont(yazi_tipi)                      # etkinlik adı satırın ana bilgisi
                 if sutun == 3:
                     oge.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-                if durum == "İptal Edildi" and sutun < 6:
+                if durum == "İptal Edildi" and sutun < 5:
                     oge.setForeground(QColor("#8A9BC0"))        # iptal edilen etkinliğin satırı soluk görünür (durum etiketi kırmızı kalır)
-                elif sutun in (1, 2, 4, 5):
+                elif sutun in (1, 2, 4):
                     oge.setForeground(QColor("#3B4C6B"))
 
                 self.tablo.setItem(satir, sutun, oge)

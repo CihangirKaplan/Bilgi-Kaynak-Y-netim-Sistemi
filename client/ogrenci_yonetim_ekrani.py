@@ -343,8 +343,16 @@ QPushButton#uyari:disabled { background: #F4F6FA; color: #A3B1CE; border: 1px so
 DETAY_PENCERESI_STILI = """
 QLabel#puanKart { background: #EEF4FF; color: #1D4ED8; border: none; border-radius: 12px; padding: 10px 18px;
                   font-size: 18px; font-weight: 800; }
+QLabel#puanMiniKart { background: #F6F8FD; color: #1E2A55; border: 1px solid #E0E8F7; border-radius: 12px; padding: 8px 16px;
+                      font-size: 13px; font-weight: 700; }
+QPushButton#hizliDonem { background: #EEF4FF; color: #1D4ED8; border: none; border-radius: 10px; padding: 7px 12px;
+                         font-size: 12px; font-weight: 700; }
+QPushButton#hizliDonem:hover { background: #DCE8FF; }
 QLabel#bosMesaj { font-size: 14px; font-weight: 700; color: #8A9BC0; padding: 30px; }
 """
+
+
+_BIRIM_ADLARI = {"KISI": "Kişi", "SAAT": "Saat", "ADET": "Adet"}
 
 
 class EtiketDelegate(DurumRozetiDelegate):
@@ -419,6 +427,8 @@ class OgrenciYonetimEkrani(QWidget):
         self.grup.addItem("Danışma Masası Öğrencisi", "DANISMA_MASASI")
         self.grup.addItem("Asistan Öğrenci", "ASISTAN")
         self.grup.setCursor(Qt.PointingHandCursor)
+        self.grup.setMinimumWidth(190)
+        self.grup.setMaximumWidth(260)           # geniş ekranda yana doğru aşırı uzamasın
         self.grup.currentIndexChanged.connect(self.filtrele)
 
         self.durum_filtresi = QComboBox()
@@ -432,7 +442,7 @@ class OgrenciYonetimEkrani(QWidget):
         yenile.setToolTip("Öğrencileri sunucudan yeniden yükle")
 
         filtreler.addWidget(self.arama, 4)
-        filtreler.addWidget(self.grup, 2)
+        filtreler.addWidget(self.grup)
         filtreler.addWidget(self.durum_filtresi, 1)
         filtreler.addWidget(temizle)
         filtreler.addWidget(yenile)
@@ -954,9 +964,15 @@ class OgrenciYonetimEkrani(QWidget):
 
         # Dönem seçimi ve toplam puan (tek beyaz kartta)
         donem_karti = kart_olustur()
-        tarih_satiri = QHBoxLayout(donem_karti)
-        tarih_satiri.setContentsMargins(16, 12, 16, 12)
+        kart_duzen = QVBoxLayout(donem_karti)
+        kart_duzen.setContentsMargins(16, 12, 16, 12)
+        kart_duzen.setSpacing(10)
+        tarih_satiri = QHBoxLayout()
         tarih_satiri.setSpacing(10)
+        kart_duzen.addLayout(tarih_satiri)
+        sonuc_satiri = QHBoxLayout()
+        sonuc_satiri.setSpacing(10)
+        kart_duzen.addLayout(sonuc_satiri)
 
         baslangic = QDateEdit()
         baslangic.setCalendarPopup(True)
@@ -990,8 +1006,23 @@ class OgrenciYonetimEkrani(QWidget):
         tarih_satiri.addWidget(bit_etiketi)
         tarih_satiri.addWidget(bitis)
 
+        hizli = QHBoxLayout()
+        hizli.setSpacing(6)
+        for etiket, aralik in (("Bu Ay", "ay"), ("Son 30 Gün", "30"), ("Tümü", "tum")):
+            dugme = QPushButton(etiket)
+            dugme.setObjectName("hizliDonem")
+            dugme.setCursor(Qt.PointingHandCursor)
+            dugme.clicked.connect(lambda _=False, a=aralik: hizli_donem(a))
+            hizli.addWidget(dugme)
+        tarih_satiri.addSpacing(10)
+        tarih_satiri.addLayout(hizli)
+
         tarih_satiri.addStretch()
-        tarih_satiri.addWidget(toplam)
+        faaliyet_sayisi = QLabel("Faaliyet: —")
+        faaliyet_sayisi.setObjectName("puanMiniKart")
+        sonuc_satiri.addWidget(faaliyet_sayisi)
+        sonuc_satiri.addStretch()
+        sonuc_satiri.addWidget(toplam)
 
         ana.addWidget(donem_karti)
 
@@ -1016,12 +1047,16 @@ class OgrenciYonetimEkrani(QWidget):
         tablo.setAlternatingRowColors(False)
         tablo.setFocusPolicy(Qt.NoFocus)
         tablo.setWordWrap(False)
-        tablo.verticalHeader().setDefaultSectionSize(46)
+        tablo.verticalHeader().setDefaultSectionSize(42)
         baslik_cubugu = tablo.horizontalHeader()
         baslik_cubugu.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         baslik_cubugu.setSectionResizeMode(QHeaderView.ResizeToContents)
         baslik_cubugu.setSectionResizeMode(1, QHeaderView.Stretch)
         baslik_cubugu.setMinimumSectionSize(90)
+        for sutun in (2, 4, 5):
+            baslik_hucresi = tablo.horizontalHeaderItem(sutun)
+            if baslik_hucresi is not None:
+                baslik_hucresi.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
         tablo_duzen.addWidget(tablo, 1)
 
@@ -1033,6 +1068,18 @@ class OgrenciYonetimEkrani(QWidget):
         bos_faaliyet.setVisible(False)
         tablo_duzen.addWidget(bos_faaliyet)
         ana.addWidget(tablo_karti, 1)
+
+        def hizli_donem(a):
+            bugun = QDate.currentDate()
+            bitis.blockSignals(True)
+            baslangic.blockSignals(True)
+            bitis.setDate(bugun)
+            baslangic.setDate(
+                bugun.addDays(1 - bugun.day()) if a == "ay" else bugun.addDays(-30) if a == "30" else QDate(2000, 1, 1)
+            )
+            bitis.blockSignals(False)
+            baslangic.blockSignals(False)
+            puanlari_hesapla()
 
         def tarih_degisti(*_):
             """Tarih değişince sonuç kendiliğinden yenilenir; aralık henüz geçersizse (yazarken) yalnızca temizlenir."""
@@ -1089,6 +1136,9 @@ class OgrenciYonetimEkrani(QWidget):
 
             faaliyetler = veri["faaliyetler"]
 
+            faaliyet_sayisi.setText(f"Faaliyet: {len(faaliyetler)}")
+            pencere.resize(pencere.width(), max(500, min(660, 400 + 42 * len(faaliyetler))))   # az kayıtta pencere küçülür
+
             tablo.setRowCount(len(faaliyetler))
             bos_faaliyet.setVisible(not faaliyetler)
             tablo.setVisible(bool(faaliyetler))
@@ -1100,9 +1150,9 @@ class OgrenciYonetimEkrani(QWidget):
                     tarih_goster(faaliyet["tarih"]),
                     faaliyet["faaliyet"],
                     str(faaliyet["adet"]),
-                    faaliyet["birim"],
-                    str(faaliyet["birim_puan"]),
-                    str(faaliyet["toplam_puan"]),
+                    _BIRIM_ADLARI.get(str(faaliyet["birim"]).upper(), str(faaliyet["birim"]).capitalize()),
+                    f"{faaliyet['birim_puan']:g}",
+                    f"{faaliyet['toplam_puan']:g}",
                 ]
 
                 for sutun, deger in enumerate(alanlar):
@@ -1114,6 +1164,8 @@ class OgrenciYonetimEkrani(QWidget):
                         hucre.setFont(yazi_tipi)             # faaliyet adı satırın ana bilgisi
                     elif sutun == 5:
                         hucre.setForeground(QColor("#1D4ED8"))
+                    if sutun in (2, 4, 5):
+                        hucre.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)   # sayılar sağa hizalı
                     tablo.setItem(satir, sutun, hucre)
 
         baslangic.dateChanged.connect(tarih_degisti)

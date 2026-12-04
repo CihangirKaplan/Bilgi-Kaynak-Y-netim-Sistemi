@@ -110,3 +110,10 @@ def test_danisma_yonetimi_ortak_gorunum_ve_kisa_ekran(tkys_qapplication):
     assert w.tablo.verticalHeader().defaultSectionSize() == 36
     assert w.tablo.item(0, 3).text() == "01.11.2026 10:30"                    # saniyesiz: dar pencerede sütunlar sığar
     assert w.ekle_btn.isVisible()
+
+
+def test_oda_etkinligi_baslangic_ve_bitis_tek_hucrede():
+    from client.oda_etkinlikleri_ekrani import aralik_yaz
+    assert aralik_yaz("2026-11-19T13:00:00", "2026-11-19T14:00:00") == "19.11.2026 13:00 – 14:00"
+    assert aralik_yaz("2026-12-28T13:00:00", "2027-11-25T14:00:00") == "28.12.2026 13:00 – 25.11.2027 14:00"
+    assert aralik_yaz(None, None) == "—"
