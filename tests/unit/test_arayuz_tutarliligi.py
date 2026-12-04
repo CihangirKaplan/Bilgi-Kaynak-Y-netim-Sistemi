@@ -72,3 +72,41 @@ def test_danisma_raporu_ortak_gorunum(tkys_qapplication):
     assert w.gorev_tablo.horizontalHeader().defaultAlignment() & Qt.AlignLeft
     assert not w.gorev_tablo.showGrid()
     assert w.gorev_tablo.itemDelegateForColumn(4) is not None and w.gorev_tablo.itemDelegateForColumn(5) is not None
+
+
+def _gorev_listesi():
+    return {"oturumlar": [{"oturum_id": i, "ogrenci_id": 1, "ad_soyad": "Danışma Test Öğrencisi", "ogrenci_numarasi": "D1",
+                           "baslangic_zamani": f"2026-11-{i:02d}T10:00:00", "bitis_zamani": f"2026-11-{i:02d}T10:30:00",
+                           "toplam_saniye": 1800, "durum": "TAMAMLANDI", "onaylandi_mi": i % 2 == 0} for i in range(1, 13)],
+            "ozet": {"toplam": 12, "aktif": 0, "bekleyen": 6, "onaylanan": 6}}
+
+
+def test_danisma_raporu_kisa_ekranda_listeyi_buyutur(tkys_qapplication):
+    with patch.object(danisma_modul, "oturum_kontrollu_istek", return_value=_yanit({"ozet": {}, "ogrenci_ozetleri": [], "oturumlar": []})), \
+            patch.object(danisma_modul, "oturum_hatasi_mi", return_value=False):
+        w = danisma_modul.DanismaMasasiRaporlari("http://x", "t")
+    w.resize(950, 545)
+    w.show()
+    tkys_qapplication.processEvents()
+    kisa = w.gorev_tablo.verticalHeader().defaultSectionSize()
+    w.resize(1300, 900)
+    tkys_qapplication.processEvents()
+    uzun = w.gorev_tablo.verticalHeader().defaultSectionSize()
+    assert kisa < uzun                                                      # kısa ekranda satırlar daralır, liste daha çok satır gösterir
+    assert w.gorev_tablo.horizontalHeader().sectionResizeMode(0).name == "Stretch"       # öğrenci adı kısaltılmaz
+
+
+def test_danisma_yonetimi_ortak_gorunum_ve_kisa_ekran(tkys_qapplication):
+    import client.danisma_masasi_yonetimi as yonetim_modul
+    with patch.object(yonetim_modul, "oturum_kontrollu_istek", return_value=_yanit(_gorev_listesi())):
+        w = yonetim_modul.DanismaMasasiYonetimi("http://x", "t")
+        w.yenile_timer.stop()
+        w.resize(950, 545)
+        w.show()
+        tkys_qapplication.processEvents()
+    basliklar = [e.text() for e in w.findChildren(yonetim_modul.QLabel) if e.objectName() == "baslik"]
+    assert basliklar == ["Danışma Masası Yönetimi"]
+    assert not w.tablo.showGrid()
+    assert w.tablo.verticalHeader().defaultSectionSize() == 36
+    assert w.tablo.item(0, 3).text() == "01.11.2026 10:30"                    # saniyesiz: dar pencerede sütunlar sığar
+    assert w.ekle_btn.isVisible()
