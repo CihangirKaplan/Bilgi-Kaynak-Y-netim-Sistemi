@@ -1,5 +1,6 @@
 from server.modeller import DanismaGorevOlusturModeli
 from fastapi import FastAPI, HTTPException, Depends, Query, Request, Response
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import psycopg2
 from psycopg2.errors import ExclusionViolation, DeadlockDetected
@@ -103,7 +104,19 @@ def fastapi_olustur(belgeler_acik: bool) -> FastAPI:
     )
 
 
+# Yanıt sıkıştırma: büyük liste yanıtları (randevu, rezervasyon, faaliyet, rapor) gzip ile 10-40 kat küçülür; Wi-Fi'daki istemciler için
+# asıl bekleme süresi sunucu değil ağdır. İstemci (requests) gzip'i kendiliğinden açar. 1 KB altı yanıtlara dokunulmaz.
+# Sorun çıkarsa .env içinde TKYS_YANIT_SIKISTIRMA=0 yazıp sunucuyu yeniden başlatmak yeterlidir (kod değişikliği gerekmez).
+SIKISTIRMA_AYARLARI = {"minimum_size": 1024, "compresslevel": 5}
+
+
+def yanit_sikistirma_acik_mi() -> bool:
+    return os.getenv("TKYS_YANIT_SIKISTIRMA", "1").strip() != "0"
+
+
 app = fastapi_olustur(api_belgeleri_acik_mi())
+if yanit_sikistirma_acik_mi():
+    app.add_middleware(GZipMiddleware, **SIKISTIRMA_AYARLARI)       # en içteki katman: güvenlik başlıkları sıkıştırılmış yanıta da eklenir
 # Bozuk girdi (NUL karakter, taşan sayı) ve veritabanı kural hataları 500 yerine anlamlı hata döndürür.
 app.add_middleware(NulVeSayiKorumasi)
 app.add_middleware(GuvenlikBasliklari)

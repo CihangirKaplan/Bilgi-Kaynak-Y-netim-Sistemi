@@ -177,6 +177,11 @@ Adım adım yönerge: **`docs/test-reports/SEC-001_Canli_Deneme_Rehberi.md`**. B
 
 - [ ] 3–5 kişi aynı anda ana panel, Danışanlar ve bir rapor sayfasını açıp 5 dakika kullanır: sayfa açılışları **birkaç saniyeyi aşmıyor**, istemcide zaman aşımı hatası yok, `logs\sunucu.log` içinde 500 hatası yok.
 - [ ] Bölüm 1'deki bağlantı sayısı kontrolü bu kullanım sırasında tekrarlandı; sayı sınırlı kalıyor.
+- [ ] **Otomatik ölçüm** (salt okunur, yalnızca GET): önce sunucu bilgisayarında, sonra **bir istemci bilgisayarda (okul Wi-Fi'ı)** çalıştırın; ağ süresi yalnızca istemciden ölçülebilir. Parolayı betik gizli sorar:
+
+      python scripts/canli_performans_olcumu.py --adres https://SUNUCU:8443 --ca C:\TKYS\sertifika\sertifika.pem --hesap admin --istemci 10 --sure 30
+
+  Beklenen: çıkış kodu 0 ve `SONUÇ: İYİ` (hata yok, %95 gecikme 500 ms altı). "Tek tek uçlar" tablosunda büyük yanıtların `sıkıştırma` sütununda `gzip` yazmalı. Oluşan `canli_performans_*.txt` dosyası `docs/test-reports/kanit/` altına konur (içinde parola/token yoktur).
 
 ## 7. Temizlik
 
