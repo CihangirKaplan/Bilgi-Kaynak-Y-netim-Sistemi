@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPixmap
 from client.main_window import AnaPencere, dinamik_rol_tanimla
-from client import donem_ipucu, tarih_kutusu_stili
+from client import donem_ipucu, tarih_kutusu_stili, ok_tuslari
 from client.sayfa_tema import ACILIR_OK_STILI, KAYDIRMA_CUBUGU_STILI
 from client.sifre_degistir_ekrani import SifreDegistirEkrani
 from client.parola_talebi_dialog import ParolaTalebiDialog
@@ -613,6 +613,7 @@ if __name__ == "__main__":
     app.setStyleSheet(ACILIR_OK_STILI + KAYDIRMA_CUBUGU_STILI)      # uygulama genelinde: ana pencereye bağlı olmayan pencereler dahil tüm açılır kutularda aşağı ok
     tarih_kutusu_stili.uygulamaya_kur()                              # tüm tarih kutularında ortak görünüm
     donem_ipucu.uygulamaya_kur()                                     # 'Tarih Aralığı' öğesi olan her açılır listeye fare ipucu
+    ok_tuslari.uygulamaya_kur()                      # yukarı/aşağı ok: tabloda satır değiştirir, sayfada kaydırır
     pencere = LoginEkrani()
     pencere.show()
     sys.exit(app.exec())

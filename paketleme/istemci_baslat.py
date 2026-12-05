@@ -140,7 +140,7 @@ def main():
     from client.login_ekrani import LoginEkrani
     from client.qt_dil import turkce_ceviriyi_yukle
     from client.sayfa_tema import ACILIR_OK_STILI, KAYDIRMA_CUBUGU_STILI
-    from client import donem_ipucu, tarih_kutusu_stili
+    from client import donem_ipucu, tarih_kutusu_stili, ok_tuslari
 
     gunlugu_kur()
     app = QApplication(sys.argv)
@@ -149,6 +149,7 @@ def main():
     app.setStyleSheet(ACILIR_OK_STILI + KAYDIRMA_CUBUGU_STILI)
     donem_ipucu.uygulamaya_kur()                     # 'Tarih Aralığı' öğesi olan açılır listelere fare ipucu (normal başlatıcıdaki gibi)
     tarih_kutusu_stili.uygulamaya_kur()              # tüm tarih kutularında ortak görünüm
+    ok_tuslari.uygulamaya_kur()                      # yukarı/aşağı ok: tabloda satır değiştirir, sayfada kaydırır
     pencere = LoginEkrani()
     pencere.show()
     return app.exec()
