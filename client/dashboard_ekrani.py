@@ -7,6 +7,7 @@ from client.sayfa_tema import KAYDIRMA_CUBUGU_STILI as CUBUK_STILI      # tek or
 from client.ikon_kutusu import renkli_ikon_pixmap, ikon_pixmap
 from client.bildirim_ikonlari import cizgi_ikonu, ikon_boyutu
 from client.api_yoneticisi import (
+    OturumSonaErdiHatasi,
     istek_hatasi_metni,
     oturum_kontrollu_istek,
     oturum_hatasi_mi,
@@ -487,7 +488,9 @@ class DashboardEkrani(QWidget):
             self._ag_yok = True
             raise
         if oturum_hatasi_mi(yanit):
-            return
+            # Oturum bitti (sunucu 401 döndü): None döndürmek, sonucu işleyen yükleyicilerde ("özet.get", "len(...)") çökmeye yol açıyordu.
+            # Hata fırlatılır; her yükleyici "yüklenemedi" yoluna düşer, oturum bildirimini genel oturum yönetimi gösterir ve giriş ekranına döner.
+            raise OturumSonaErdiHatasi("Oturum sona erdi.")
         yanit.raise_for_status()
         return yanit.json()
 
@@ -589,6 +592,8 @@ class DashboardEkrani(QWidget):
                 deger.setText("?")
                 alt.setText("Özet yüklenemedi.")
             return
+        if not isinstance(self.ozet, dict):
+            return                          # oturum bitti (`_getir` None verdiyse): kartlara dokunulmaz, oturum bildirimini genel oturum yönetimi gösterir
         for anahtar in ("aktif_cihaz", "bakimdaki_cihaz", "kalibrasyondaki_cihaz", "arizali_cihaz"):
             self.kartlar[anahtar][0].setText(str(self.ozet.get(anahtar, 0)))
         self.kartlar["aktif_cihaz"][1].setText(f"Toplam {self.ozet.get('toplam_cihaz', 0)} cihaz içinde")

@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Oturum süresi dolduğunda (veya hesap başka yerden çıkış yapınca) Ana Sayfa artık çökmez: istemci "Oturum sona erdi" akışına yönlenir ve giriş ekranına döner.
 - Yukarı/Aşağı ok tuşları her sayfada çalışır: tabloya tıklayınca ↑/↓ seçili satırı bir önceki/sonraki satıra taşır (ilk/son satırda durur, satır görünür kalır); satır seçilemeyen tablolarda ve kaydırma çubuğu olan sayfalarda alanı yukarı/aşağı kaydırır. Açılır liste, sayı/tarih kutusu ve çok satırlı metin kutusu kendi ok davranışını korur; tabloya tıklayınca daha önce odaktaki açılır liste ok tuşunu kapmaz.
 - Sunucu yanıtları gzip ile sıkıştırılır (1 KB üstü): büyük listeler ağda 10-40 kat küçülür (rezervasyonlar 1366 KB → 33 KB, randevular 582 KB → 21 KB); Wi-Fi'daki istemcilerde ekran açılışı hızlanır, istemci gzip'i kendiliğinden açar. Sorun çıkarsa `.env` içinde `TKYS_YANIT_SIKISTIRMA=0` yazılıp sunucu yeniden başlatılır (kod değişikliği gerekmez).
 - Yeni araç `scripts/canli_performans_olcumu.py`: canlı sunucuya salt okunur (yalnızca GET) performans ölçümü; tek tek uç süreleri, ağdan geçen boyut ve sıkıştırma durumu ile N eşzamanlı kullanıcıda gecikme (medyan, %95, %99) ve hata sayısını raporlar, kanıt dosyası yazar (parola/token içermez). Canlı doğrulama listesi §6'ya eklendi.
