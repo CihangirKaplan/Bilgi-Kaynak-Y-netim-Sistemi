@@ -14,8 +14,16 @@ from fastapi import HTTPException
 import server.sunucu as sunucu
 from server.modeller import RezervasyonOlusturModeli
 
+
+def gelecek_is_gunu_10():
+    """Bugünden 30+ gün sonrasının ilk iş günü 10:00 (sabit tarih zamanla geçmişte kalıp 422 verir; hafta sonu atlanır)."""
+    gun = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)
+    while gun.weekday() >= 5:
+        gun += timedelta(days=1)
+    return gun
+
 KOK = Path(__file__).resolve().parents[2]
-GEL = datetime(2027, 1, 5, 10)
+GEL = gelecek_is_gunu_10()
 
 
 def rezervasyon(oda_cakismalari=None, oda_id=1, bitis_saat=1, hata_ekleme=None):

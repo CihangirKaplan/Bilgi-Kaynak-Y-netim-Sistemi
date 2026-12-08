@@ -31,6 +31,14 @@ from client.randevu_ekranlari import RandevuAnaEkrani, RandevuDuzenleFormu, Rand
 from server.sunucu import app, mevcut_kullanici_id, randevu_olustur
 
 
+def gelecek_is_gunu_10():
+    """Bugünden 7+ gün sonrasının ilk iş günü 10:00 (sabit tarih zamanla geçmişte kalıp 422 verir; hafta sonu da reddedilir)."""
+    gun = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=7)
+    while gun.weekday() >= 5:
+        gun += timedelta(days=1)
+    return gun
+
+
 # ------------------------------------------------------------------ kurallar
 def test_istemci_ve_sunucu_listeleri_ayni():
     assert dict(siniflandirma.YAS_GRUPLARI) == modeller.YAS_GRUPLARI
@@ -82,7 +90,7 @@ def test_bilgi_modeli_yalnizca_yas_grubu_ve_kapali_liste_alanlari():
 
 
 def test_randevu_modeli_gorusme_tipi_varsayilan_yuz_yuze_ve_gecersiz_deger_reddedilir():
-    zaman = datetime(2026, 12, 7, 10, 0)
+    zaman = gelecek_is_gunu_10()
     ortak = dict(danisan_kod_id="D", psikolog_id=1, oda_id=1, baslangic_zamani=zaman, bitis_zamani=zaman + timedelta(hours=1))
     assert RandevuOlusturModeli(**ortak).gorusme_tipi == "YUZ_YUZE"
     assert RandevuOlusturModeli(**ortak, gorusme_tipi="ONLINE").gorusme_tipi == "ONLINE"
@@ -164,7 +172,7 @@ def test_danisan_bilgileri_yetki_ve_hata_durumlari(istemci):
 
 
 # ------------------------------------------------------------------ sunucu: randevu
-BAS = datetime(2026, 12, 7, 10, 0)
+BAS = gelecek_is_gunu_10()
 
 
 def _randevu_olustur(danisan_yas, **alanlar):
@@ -234,7 +242,7 @@ def test_randevu_listesi_yeni_alanlari_dondurur(istemci):
 def _guncelle(istemci, govde, yas=("COCUK",)):
     conn = MagicMock()
     c = conn.cursor.return_value
-    mevcut = ("DAN-2026-0001", 3, 2, datetime(2026, 12, 7, 10, 0), datetime(2026, 12, 7, 11, 0), "PLANLANDI", "YUZ_YUZE", None)
+    mevcut = ("DAN-2026-0001", 3, 2, BAS, BAS + timedelta(hours=1), "PLANLANDI", "YUZ_YUZE", None)
     c.fetchone.side_effect = [
         (1,),          # Yetki kontrolü
         (2,),          # İlk oda ID
