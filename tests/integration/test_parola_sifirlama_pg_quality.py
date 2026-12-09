@@ -54,7 +54,7 @@ def test_parola_sifirlama_gercek_postgresql():
                 ("hedef", "MEMUR"),
             ):
                 kullanici_adi = f"qa_reset_{ad}_{kod}"
-                parola = f"Test!{kod}Aa"
+                parola = f"Test!1{kod}Aa"
 
                 cursor.execute("""
                     INSERT INTO kullanicilar
@@ -175,7 +175,7 @@ def test_parola_sifirlama_gercek_postgresql():
             assert gecici_giris["sifre_degistirme_gerekli"] is True
 
             # Kullanıcı kendine yeni parola belirlemeli.
-            yeni_parola = f"Yeni!{kod}Bb"
+            yeni_parola = f"Yeni!1{kod}Bb"
 
             degistirme = client.post(
                 "/api/sifre-degistir",
@@ -210,8 +210,8 @@ def test_parola_sifirlama_gercek_postgresql():
                 ),
                 json={
                     "eski_parola": "YanlisParola123!",
-                    "yeni_parola": f"Farkli!{kod}Cc",
-                    "yeni_parola_tekrar": f"Farkli!{kod}Cc",
+                    "yeni_parola": f"Farkli!1{kod}Cc",
+                    "yeni_parola_tekrar": f"Farkli!1{kod}Cc",
                 },
             )
             assert yanlis.status_code == 401, yanlis.text

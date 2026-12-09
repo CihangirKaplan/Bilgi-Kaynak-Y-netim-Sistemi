@@ -17,7 +17,7 @@ def test_gecici_parola_suresi_ve_yonetici_korumasi_gercek_veritabaninda():
     assert os.getenv("TKYS_PG_TEST_ONAY") == "EVET"
     assert VT_AYARLARI["dbname"] == "crkys_alembic_test"
     kod = uuid4().hex[:10]
-    parola = f"Test!{kod}Aa"
+    parola = f"Test!1{kod}Aa"
     conn = psycopg2.connect(**VT_AYARLARI)
     conn.autocommit = True
     c = conn.cursor()
@@ -75,7 +75,7 @@ def test_gecici_parola_suresi_ve_yonetici_korumasi_gercek_veritabaninda():
         yeni = istemci.post(f"/api/kullanicilar/{hesaplar['memur']['id']}/parola-sifirla", headers=baslik).json()["gecici_parola"]
         gecici_giris = giris(hesaplar["memur"], yeni)
         assert gecici_giris.status_code == 200 and gecici_giris.json()["sifre_degistirme_gerekli"] is True
-        kalici = f"Yeni!{kod}Bb"
+        kalici = f"Yeni!1{kod}Bb"
         degistirme = istemci.post(
             "/api/sifre-degistir", headers={"Authorization": f"Bearer {gecici_giris.json()['access_token']}"},
             json={"eski_parola": yeni, "yeni_parola": kalici, "yeni_parola_tekrar": kalici},

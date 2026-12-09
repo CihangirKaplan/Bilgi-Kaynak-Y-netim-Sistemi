@@ -10,6 +10,8 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Faaliyet Kayıtları'ndaki "Faaliyet Sil" düğmesi diğer sayfalardaki silme/iptal düğmeleriyle aynı koyu gri-lacivert stile alındı (düğmeye özel kırmızı stil kaldırıldı).
+- Test düzeltmesi: PostgreSQL parola testlerinde rastgele kısa kod (hex) bazen hiç rakam içermediği için parola politikası (en az bir rakam) testi çok nadiren kırıyordu; test parolalarına sabit bir rakam eklendi.
 - Test düzeltmesi: `test_yas_terapi_gorusme.py` sabit randevu tarihi (7 Aralık 2026) geçmişte kalınca başarısız oluyordu; tarihler artık "şimdi"ye göre (ilk iş günü 10:00) üretilir. Tüm testler tarandı: sabit `2027-01-05` ile çalışan iki cihaz rezervasyonu test dosyası (oda çakışması, bölüm/proje türü) da aynı şekilde "şimdi"ye göre düzeltildi (5 Ocak 2027'de kırılacaktı).
 - Oturum süresi dolduğunda (veya hesap başka yerden çıkış yapınca) Ana Sayfa artık çökmez: istemci "Oturum sona erdi" akışına yönlenir ve giriş ekranına döner.
 - Yukarı/Aşağı ok tuşları her sayfada çalışır: tabloya tıklayınca ↑/↓ seçili satırı bir önceki/sonraki satıra taşır (ilk/son satırda durur, satır görünür kalır); satır seçilemeyen tablolarda ve kaydırma çubuğu olan sayfalarda alanı yukarı/aşağı kaydırır. Açılır liste, sayı/tarih kutusu ve çok satırlı metin kutusu kendi ok davranışını korur; tabloya tıklayınca daha önce odaktaki açılır liste ok tuşunu kapmaz.
