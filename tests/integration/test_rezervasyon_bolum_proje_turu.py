@@ -15,6 +15,14 @@ import server.sunucu as sunucu
 from server.modeller import BolumOlusturModeli, ProjeTuruOlusturModeli, RezervasyonOlusturModeli
 
 
+def gelecek_is_gunu_10():
+    """Bugünden 30+ gün sonrasının ilk iş günü 10:00 (sabit tarih zamanla geçmişte kalıp 422 verir; hafta sonu atlanır)."""
+    gun = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=30)
+    while gun.weekday() >= 5:
+        gun += timedelta(days=1)
+    return gun
+
+
 def baglanti(satirlar=None, bir_satir=None, hata=None):
     conn = MagicMock()
     imlec = conn.cursor.return_value
@@ -50,7 +58,7 @@ def test_proje_turu_modeli_bosluklari_atar_ve_sinirlari_uygular():
 
 
 def test_rezervasyon_modeli_bolum_istege_bagli_ama_gecerli_olmali():
-    gel = datetime(2027, 1, 5, 10)
+    gel = gelecek_is_gunu_10()
     ortak = dict(cihaz_id=1, baslangic_zamani=gel, bitis_zamani=gel + timedelta(hours=1))
     assert RezervasyonOlusturModeli(**ortak).bolum_id is None                           # eski istemci
     assert RezervasyonOlusturModeli(**ortak, bolum_id=3).bolum_id == 3
@@ -134,7 +142,7 @@ def test_es_zamanli_ayni_proje_turu_veritabani_kisitiyla_409_verir():
 
 # ---------------------------------------------------------------- rezervasyonda bölüm
 def rezervasyon_yap(bolum_id, bolum_var):
-    gel = datetime(2027, 1, 5, 10)
+    gel = gelecek_is_gunu_10()
     conn = MagicMock()
     imlec = conn.cursor.return_value
 
@@ -191,7 +199,7 @@ def test_rezervasyon_odalari_aktif_psikologa_atanmamis_aktif_odalari_listeler():
 
 
 def oda_ile_rezervasyon(oda_id, oda_cihaz_odasi_mi):
-    gel = datetime(2027, 1, 5, 10)
+    gel = gelecek_is_gunu_10()
     conn = MagicMock()
     imlec = conn.cursor.return_value
     imlec.execute.side_effect = lambda sorgu, *a, **k: setattr(imlec, "son", str(sorgu))
