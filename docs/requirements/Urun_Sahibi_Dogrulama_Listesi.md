@@ -12,7 +12,7 @@ Bir satır ✘ ise "Not" sütununa gördüğünüzü yazıp geliştiriciye ileti
 
 | # | Adım | Beklenen sonuç | Sonuç | Not |
 |---|---|---|---|---|
-| 1 | Sol menüden **Öğrenciler** sayfasını açın | Liste şu sütunlarla açılır: Ad Soyad, Öğrenci No, Telefon, Öğrenci Grubu, Bağlı Hesap, Kayıt Tarihi, Durum. Üstte toplam / aktif / pasif / süresi dolan kartları görünür | ☐ | |
+| 1 | Sol menüden **Öğrenciler** sayfasını açın | Liste şu sütunlarla açılır: Ad Soyad, Öğrenci No, Telefon, Öğrenci Grubu, Kullanıcı Adı, Kayıt Tarihi, Durum. Üstte toplam / aktif / pasif / süresi dolan kartları görünür | ☐ | |
 | 2 | Arama kutusuna bir öğrencinin adından bir parça yazın | Liste siz yazdıkça daralır; Türkçe karakter ve büyük/küçük harf fark etmez | ☐ | |
 | 3 | **Öğrenci grubu** ve **Durum** seçicilerini değiştirin, sonra **Filtreleri Temizle**'ye basın | Liste seçime göre süzülür; temizleyince hepsi geri gelir | ☐ | |
 | 4 | Bir öğrenciyi seçip **Detay / Puanlar**'a basın | Öğrencinin faaliyetleri ve puanları görüntülenir | ☐ | |

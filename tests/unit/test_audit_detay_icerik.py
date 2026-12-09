@@ -106,3 +106,13 @@ def test_sayfa_ve_pencere_bellekten_serbest_birakilir(qt_app):
     del ekran
     gc.collect()
     assert referans() is None
+
+
+def test_olusturma_kaydi_alanlari_tek_tek_ve_okunur_tarihle_gosterir(qt_app):
+    sonuc = _pencereyi_incele(qt_app, _kayit("CREATE", hedef_tablo="oda_etkinlikleri", hedef_kayit_id=10, ayrinti={
+        "yeni": {"oda_id": 12, "bitis_zamani": "2026-12-09 14:00:00", "baslangic_zamani": "2026-12-09 13:00:00"}}))
+    etiketler = sonuc["etiketler"]
+    assert "Kaydedilen Bilgiler" in etiketler
+    assert etiketler.index("Başlangıç") < etiketler.index("Bitiş")                      # başlangıç, bitişten önce
+    assert "09.12.2026 13:00" in etiketler and "09.12.2026 14:00" in etiketler           # ISO biçimi gösterilmez
+    assert not any("2026-12-09" in e for e in etiketler)

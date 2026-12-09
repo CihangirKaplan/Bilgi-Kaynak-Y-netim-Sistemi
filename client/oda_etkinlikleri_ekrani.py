@@ -75,11 +75,16 @@ class TekrarliOturumDialog(KaydirmaliDiyalog):
         super().__init__(parent)
         self.setWindowTitle("Tekrarlı Oturum Ekle")
         self.setMinimumWidth(560)
-        self.setStyleSheet(dialog_stili())
+        self.setStyleSheet(dialog_stili() + """
+            QPushButton#gunDugmesi { background: white; color: #4B5E7E; border: 1px solid #C7D9FB; border-radius: 10px;
+                                     font-size: 13px; font-weight: 700; padding: 0; }
+            QPushButton#gunDugmesi:hover { background: #F2F7FF; border-color: #93B4F5; }
+            QPushButton#gunDugmesi:checked { background: #1D4ED8; color: white; border-color: #1D4ED8; }
+        """)
 
         ana, alt_yerlesim = self.kaydirmali_kur()      # alanlar kaydırılır; düğmeler altta sabit kalır
         ana.setContentsMargins(22, 20, 22, 18)
-        ana.setSpacing(12)
+        ana.setSpacing(14)
 
         baslik = QLabel("Düzenli oturumları tek seferde ekleyin")
         baslik.setObjectName("formBaslik")
@@ -100,44 +105,72 @@ class TekrarliOturumDialog(KaydirmaliDiyalog):
         self.bit_tarih.setCalendarPopup(True)
         self.bit_tarih.setDisplayFormat("dd.MM.yyyy")
 
+        izgara = QGridLayout()
+        izgara.setHorizontalSpacing(14)
+        izgara.setVerticalSpacing(14)
+        izgara.setColumnMinimumWidth(0, 100)
+        izgara.setColumnStretch(1, 1)
+
+        def satir_etiketi(metin):
+            etiket = QLabel(metin)
+            etiket.setObjectName("alanAdi")
+            return etiket
+
+        def ayrac():
+            etiket = QLabel("–")
+            etiket.setAlignment(Qt.AlignCenter)
+            return etiket
+
+        # 1) Tarih aralığı
         tarih_satiri = QHBoxLayout()
         tarih_satiri.setSpacing(10)
-        tarih_satiri.addWidget(QLabel("İlk gün"))
         tarih_satiri.addWidget(self.bas_tarih, 1)
-        tarih_satiri.addSpacing(8)
-        tarih_satiri.addWidget(QLabel("Son gün"))
+        tarih_satiri.addWidget(ayrac())
         tarih_satiri.addWidget(self.bit_tarih, 1)
-        ana.addLayout(tarih_satiri)
+        izgara.addWidget(satir_etiketi("Tarih aralığı"), 0, 0)
+        izgara.addLayout(tarih_satiri, 0, 1)
 
+        # 2) Haftanın günleri: tıklanınca dolan gün düğmeleri
         gun_satiri = QHBoxLayout()
-        gun_satiri.setSpacing(8)
-        gun_satiri.addWidget(QLabel("Günler"))
+        gun_satiri.setSpacing(6)
         self.gun_kutulari = []
         for sira, ad in enumerate(GUN_ADLARI):
-            kutu = QCheckBox(ad)
+            kutu = QPushButton(ad)
+            kutu.setObjectName("gunDugmesi")
+            kutu.setCheckable(True)
+            kutu.setCursor(Qt.PointingHandCursor)
+            kutu.setFixedSize(48, 38)
             kutu.setChecked(sira == ilk.dayOfWeek() - 1)                    # Qt: Pazartesi=1 ... Pazar=7
             kutu.toggled.connect(self.guncelle)
             self.gun_kutulari.append(kutu)
             gun_satiri.addWidget(kutu)
-        gun_satiri.addStretch()
+        gun_satiri.addSpacing(8)
         self.hafta_ici_btn = QPushButton("Hafta içi")
+        self.hafta_ici_btn.setObjectName("hayalet")
+        self.hafta_ici_btn.setCursor(Qt.PointingHandCursor)
         self.hafta_ici_btn.setToolTip("Pazartesi–Cuma günlerini seç")
         self.hafta_ici_btn.clicked.connect(self.hafta_ici_sec)
         gun_satiri.addWidget(self.hafta_ici_btn)
-        ana.addLayout(gun_satiri)
+        gun_satiri.addStretch()
+        izgara.addWidget(satir_etiketi("Günler"), 1, 0)
+        izgara.addLayout(gun_satiri, 1, 1)
 
+        # 3) Saat
         self.saat_bas = QTimeEdit(QTime(13, 0))
         self.saat_bas.setDisplayFormat("HH:mm")
         self.saat_bit = QTimeEdit(QTime(14, 0))
         self.saat_bit.setDisplayFormat("HH:mm")
+        for alan in (self.saat_bas, self.saat_bit):
+            alan.setFixedWidth(120)
         saat_satiri = QHBoxLayout()
         saat_satiri.setSpacing(10)
-        saat_satiri.addWidget(QLabel("Saat"))
-        saat_satiri.addWidget(self.saat_bas, 1)
-        saat_satiri.addWidget(QLabel("–"))
-        saat_satiri.addWidget(self.saat_bit, 1)
-        saat_satiri.addStretch(2)
-        ana.addLayout(saat_satiri)
+        saat_satiri.addWidget(self.saat_bas)
+        saat_satiri.addWidget(ayrac())
+        saat_satiri.addWidget(self.saat_bit)
+        saat_satiri.addStretch()
+        izgara.addWidget(satir_etiketi("Saat"), 2, 0)
+        izgara.addLayout(saat_satiri, 2, 1)
+        ana.addLayout(izgara)
 
         self.onizleme = QLabel("")
         self.onizleme.setObjectName("onizleme")

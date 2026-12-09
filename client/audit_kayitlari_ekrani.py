@@ -1,11 +1,12 @@
 from datetime import datetime
+import re
 import requests
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_kontrollu_istek, oturum_hatasi_mi
 
 from PySide6.QtCore import Qt, QDate, QRectF
-from PySide6.QtGui import QColor, QIcon, QPainter, QFontMetrics
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QFontMetrics
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QBoxLayout,
     QLabel, QPushButton, QLineEdit, QComboBox,
@@ -127,6 +128,25 @@ def alan_adi(anahtar):
     return AYRINTI_ETIKETLERI.get(anahtar) or str(anahtar).replace("_", " ").capitalize()
 
 
+_ISO_TARIH = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$")
+ALAN_SIRASI = ("etkinlik_adi", "oda_id", "baslangic_zamani", "bitis_zamani", "katilimci_sayisi", "organize_eden_personel_id")
+
+
+def tarih_guzelle(metin):
+    """"2026-12-09 14:00:00" -> "09.12.2026 14:00", "2026-12-09" -> "09.12.2026"; tarih gibi görünmeyen metne dokunmaz."""
+    eslesme = _ISO_TARIH.match(metin)
+    if not eslesme:
+        return metin
+    yil, ay, gun, saat, dakika = eslesme.groups()
+    return f"{gun}.{ay}.{yil}" + (f" {saat}:{dakika}" if saat else "")
+
+
+def alanlari_sirala(sozluk):
+    """Alanları okunur sıraya koyar: bilinenler (ad, oda, başlangıç, bitiş...) önce, kalanlar kendi sıralarında."""
+    bilinen = [a for a in ALAN_SIRASI if a in sozluk]
+    return bilinen + [a for a in sozluk if a not in bilinen]
+
+
 def biçimle(deger):
     if deger is None:
         return "—"
@@ -135,8 +155,8 @@ def biçimle(deger):
     if isinstance(deger, (list, tuple)):
         return ", ".join(biçimle(d) for d in deger) if deger else "—"
     if isinstance(deger, dict):                                         # önceki/yeni gibi iç içe değerler: "Alan: değer, Alan: değer"
-        return ", ".join(f"{alan_adi(a)}: {biçimle(d)}" for a, d in deger.items()) if deger else "—"
-    return str(deger)
+        return ", ".join(f"{alan_adi(a)}: {biçimle(deger[a])}" for a in alanlari_sirala(deger)) if deger else "—"
+    return tarih_guzelle(str(deger))
 
 
 def hedef_metni(kayit):
@@ -210,6 +230,8 @@ def ayrinti_satirlari(ayrinti):
             satirlar.append((alan_adi(anahtar), LISTE_ADLARI.get(deger, deger)))
         elif anahtar == "degisen_alanlar" and isinstance(deger, (list, tuple)):
             satirlar.append((alan_adi(anahtar), biçimle([alan_adi(a) for a in deger])))
+        elif anahtar == "yeni" and "onceki" not in ayrinti and isinstance(deger, dict):   # oluşturma kaydı: alanlar tek tek satır
+            satirlar.extend((alan_adi(a), biçimle(deger[a])) for a in alanlari_sirala(deger))
         elif anahtar == "silinen" and isinstance(deger, dict):
             satirlar.extend((alan_adi(a), biçimle(d)) for a, d in deger.items())
         elif anahtar == "maskelenen_alanlar":
@@ -606,7 +628,12 @@ class AuditKayitlariEkrani(QWidget):
             ("İstemci Adresi", kayit.get("istemci_adresi")),
             ("Kayıt No", kayit.get("denetim_id")),
         ]
-        duzen.addLayout(self._alan_izgarasi(bilgiler, 12))
+        bilgi_karti = QFrame()
+        bilgi_karti.setObjectName("oturumSatiri")
+        bilgi_duzen = QVBoxLayout(bilgi_karti)
+        bilgi_duzen.setContentsMargins(18, 14, 18, 14)
+        bilgi_duzen.addLayout(self._alan_izgarasi(bilgiler, 10))
+        duzen.addWidget(bilgi_karti)
 
         ayrinti = kayit.get("ayrinti")
         onceki_yeni = (
@@ -617,14 +644,23 @@ class AuditKayitlariEkrani(QWidget):
         )
         if onceki_yeni or kalan:
             alt_baslik = QLabel(
-                {"DELETE": "Silinen Veri", "EXPORT": "Aktarım Ayrıntısı"}.get(olay, "Değişiklik Ayrıntısı")
+                {"DELETE": "Silinen Veri", "EXPORT": "Aktarım Ayrıntısı", "CREATE": "Kaydedilen Bilgiler"}.get(
+                    olay, "Değişiklik Ayrıntısı"
+                )
             )
             alt_baslik.setObjectName("formBaslik")
+            alt_baslik.setStyleSheet("QLabel#formBaslik { font-size: 14px; }")
+            duzen.addSpacing(4)
             duzen.addWidget(alt_baslik)
             if onceki_yeni:
                 duzen.addWidget(self._degisiklik_tablosu(ayrinti["onceki"], ayrinti["yeni"]))
             if kalan:
-                duzen.addLayout(self._alan_izgarasi(kalan, 8))
+                kalan_karti = QFrame()
+                kalan_karti.setObjectName("oturumSatiri")
+                kalan_duzen = QVBoxLayout(kalan_karti)
+                kalan_duzen.setContentsMargins(18, 14, 18, 14)
+                kalan_duzen.addLayout(self._alan_izgarasi(kalan, 10))
+                duzen.addWidget(kalan_karti)
 
         kapat = QPushButton("Kapat")
         kapat.setObjectName("birincil")
@@ -633,6 +669,13 @@ class AuditKayitlariEkrani(QWidget):
         kapat.clicked.connect(pencere.accept)
 
         duzen.addWidget(kapat, alignment=Qt.AlignRight)
+        # Kaydırmasız yerleşimde sarmalı yazılar, pencere varsayılan boyutla açılınca kesilir; yüksekliği genişliğe göre hesapla.
+        genislik = max(pencere.minimumWidth(), 660)
+        yukseklik = duzen.totalHeightForWidth(genislik)
+        ekran = QGuiApplication.primaryScreen()
+        if ekran is not None:
+            yukseklik = min(yukseklik, ekran.availableGeometry().height() - 60)
+        pencere.resize(genislik, yukseklik)
         pencere.exec()
         pencere.deleteLater()
 
@@ -672,7 +715,7 @@ class AuditKayitlariEkrani(QWidget):
             etiket.setObjectName("ipucu")
             etiket.setStyleSheet("font-size: 11px; font-weight: 800; color: #6B7FA8;")
             izgara.addWidget(etiket, 0, sutun)
-        anahtarlar = list(onceki) + [a for a in yeni if a not in onceki]
+        anahtarlar = alanlari_sirala({**onceki, **{a: None for a in yeni if a not in onceki}})
         for sira, anahtar in enumerate(anahtarlar, start=1):
             eski_deger, yeni_deger = biçimle(onceki.get(anahtar)), biçimle(yeni.get(anahtar))
             degisti = eski_deger != yeni_deger

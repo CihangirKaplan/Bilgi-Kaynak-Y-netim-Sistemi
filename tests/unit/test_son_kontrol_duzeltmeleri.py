@@ -119,7 +119,7 @@ def test_denetim_ekrani_yeni_ayrinti_alanlarini_turkce_gosterir():
     assert satirlar["Önceki değer"] == "Puan: 8" and satirlar["Yeni değer"] == "Puan: 12"
     assert satirlar["Geçmiş kayıtlara uygulandı"] == "Evet" and satirlar["Güncellenen geçmiş kayıt"] == "4"
     gorev = dict(ayrinti_satirlari({"onceki": {"baslangic_zamani": "2026-11-20 09:00"}}))
-    assert gorev["Önceki değer"] == "Başlangıç: 2026-11-20 09:00"
+    assert gorev["Önceki değer"] == "Başlangıç: 20.11.2026 09:00"      # tarihler okunur biçimde gösterilir
 
 
 # ------------------------------------------------------------------ rol-izin ekranları

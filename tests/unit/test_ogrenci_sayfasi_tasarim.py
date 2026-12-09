@@ -77,7 +77,7 @@ def test_ust_dugmeler_ve_basliklar(tkys_qapplication):
     assert ekran.ekle_btn.objectName() == "birincil" and ekran.sure_btn.objectName() == "uyari"
     assert ekran.sure_btn.text() == "Süresi Dolan Kayıtlar (0)"
     basliklar = [ekran.tablo.horizontalHeaderItem(i).text() for i in range(ekran.tablo.columnCount())]
-    assert basliklar == ["AD SOYAD", "ÖĞRENCİ NO", "TELEFON", "ÖĞRENCİ GRUBU", "BAĞLI HESAP", "KAYIT TARİHİ", "DURUM"]
+    assert basliklar == ["AD SOYAD", "ÖĞRENCİ NO", "TELEFON", "ÖĞRENCİ GRUBU", "KULLANICI ADI", "KAYIT TARİHİ", "DURUM"]
 
 
 def test_sayfa_silinince_temizlenir_cikista_qt_cokmez(tkys_qapplication):
