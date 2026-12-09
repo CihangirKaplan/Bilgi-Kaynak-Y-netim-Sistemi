@@ -135,3 +135,12 @@ def test_islem_dugmeleri_kucuk_ve_sag_yaslidir(pencere_ac):
     sag = max(d.mapTo(sayfa, d.rect().topRight()).x() for d in dugmeler)
     sol = min(d.mapTo(sayfa, d.rect().topLeft()).x() for d in dugmeler)
     assert sag > sayfa.width() - 60 and sag <= sayfa.width()          # sağa yaslı: son düğme sayfanın sağ kenarında
+
+
+def test_faaliyet_sil_dugmesi_ortak_tehlike_stilinde_kirmizi_degil(pencere_ac):
+    ana = pencere_ac(["FAALIYET_KAYITLARI_DUZENLE", "FAALIYET_BIRIMI_DUZENLE"])
+    sayfaya_git(ana, "Faaliyet Kayıtları")
+    sil = [d for d in _aksiyon_dugmeleri(ana.stack.currentWidget()) if "Faaliyet Sil" in d.text()]
+    assert len(sil) == 1
+    assert sil[0].objectName() == "aksiyonTehlike"                    # silme/iptal düğmeleriyle aynı koyu gri-lacivert
+    assert "E74C3C" not in sil[0].styleSheet().upper() and not sil[0].styleSheet()   # düğmeye özel kırmızı stil yok

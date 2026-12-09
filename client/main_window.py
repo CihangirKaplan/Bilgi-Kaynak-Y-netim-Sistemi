@@ -2695,7 +2695,6 @@ QLabel {
                     btn.clicked.connect(self.faaliyet_duzenle_tetikle)
                 elif "Faaliyet Sil" in etiket:
                     btn.clicked.connect(self.faaliyet_sil_tetikle)
-                    btn.setStyleSheet("background-color: #E74C3C; color: white; font-weight: bold; border-radius: 4px;") # Kan kırmızı tehlike butonu
                 elif "Rol Oluştur" in etiket:
                     btn.clicked.connect(self.rol_olustur_ac)
                 elif "Rol Düzenle" in etiket:
