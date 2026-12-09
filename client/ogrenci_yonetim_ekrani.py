@@ -502,7 +502,7 @@ class OgrenciYonetimEkrani(QWidget):
             "ÖĞRENCİ NO",
             "TELEFON",
             "ÖĞRENCİ GRUBU",
-            "BAĞLI HESAP",
+            "KULLANICI ADI",
             "KAYIT TARİHİ",
             "DURUM",
         ])
@@ -655,7 +655,7 @@ class OgrenciYonetimEkrani(QWidget):
         listeyi_excele_aktar(
             self, "Öğrenci Listesi", "ogrenci_listesi",
             [("Ad Soyad", None), ("Öğrenci No", None), ("Telefon", None), ("Öğrenci Grubu", None),
-             ("Bağlı Hesap", None), ("Kayıt Tarihi", None), ("Durum", None)],
+             ("Kullanıcı Adı", None), ("Kayıt Tarihi", None), ("Durum", None)],
             [[o.get("ad_soyad") or "", str(o.get("ogrenci_numarasi") or ""), telefon_goster(o.get("telefon"), ""),
               o.get("tur_etiketi") or "", o.get("kullanici_adi") or "", tarih_goster(o.get("olusturulma_tarihi")),
               "Aktif" if o.get("aktif_mi") else "Pasif"]

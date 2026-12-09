@@ -94,7 +94,7 @@ Randevu listesinde **dönem seçici** (*Tüm tarihler, Bugün, Bu hafta, Bu ay, 
 
 ## 1. Öğrencileri görmek
 
-**Öğrenciler** sayfasında öğrenci listesini, **Ad Soyad, Öğrenci No, Telefon, Öğrenci Grubu, Bağlı Hesap, Kayıt Tarihi, Durum** sütunlarıyla görürsünüz.
+**Öğrenciler** sayfasında öğrenci listesini, **Ad Soyad, Öğrenci No, Telefon, Öğrenci Grubu, Kullanıcı Adı, Kayıt Tarihi, Durum** sütunlarıyla görürsünüz.
 Arama kutusuna ad, numara ya da telefon yazabilir; öğrenci grubuna ve duruma (**Aktif / Pasif**) göre süzebilirsiniz.
 Telefon `0555 000 00 00` biçiminde görünür. **Dışa Aktar** ekranda görünen öğrencileri dosyaya yazar (telefon dahil; dosyayı paylaşırken dikkatli olun).
 Bir öğrencinin **Detay / Puanlar** düğmesiyle faaliyetlerini ve puanlarını görebilirsiniz.

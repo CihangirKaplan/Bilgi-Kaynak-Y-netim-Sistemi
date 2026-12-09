@@ -156,7 +156,7 @@ def test_ogrenci_excel_gorunen_ogrencileri_bicimli_telefonla_yazar(kaydet):
     ekran.excele_aktar()
     _, sayfa = _oku(kaydet.yol)
     satirlar = _hucreler(sayfa)
-    assert satirlar[0] == ["Ad Soyad", "Öğrenci No", "Telefon", "Öğrenci Grubu", "Bağlı Hesap", "Kayıt Tarihi", "Durum"]
+    assert satirlar[0] == ["Ad Soyad", "Öğrenci No", "Telefon", "Öğrenci Grubu", "Kullanıcı Adı", "Kayıt Tarihi", "Durum"]
     assert satirlar[1][:3] == ["Ayşe Yılmaz", "0012", "0555 000 00 00"]        # baştaki sıfır korunur, telefon okunur
     assert satirlar[1][6] == "Aktif" and satirlar[2][6] == "Pasif"
     assert sayfa["A3"].data_type == "s"                                         # formül gibi görünen ad düz metin

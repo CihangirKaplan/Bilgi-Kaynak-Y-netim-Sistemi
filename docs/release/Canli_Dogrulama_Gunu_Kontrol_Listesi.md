@@ -34,7 +34,7 @@ bu gün orada yazan sunucu güncelleme ve smoke test adımlarının **provasıd�
   | `sec_psikolog_a`, `sec_psikolog_b` | Psikolog | randevu denemeleri, yetkisizlik |
   | `sec_memur` | Memur | cihaz, bakım, danışma masası onayı |
   | `sec_asistan` | Proje Asistanı | rezervasyon, faaliyet |
-  | `sec_ogrenci` | Danışma Öğrencisi | danışma masası görevi, "Bekleyen işlerim" (hesap bir **öğrenci kaydına bağlı** olmalı: Öğrenciler ekranında "Bağlı hesap") |
+  | `sec_ogrenci` | Danışma Öğrencisi | danışma masası görevi, "Bekleyen işlerim" (hesap bir **öğrenci kaydına bağlı** olmalı: Öğrenciler ekranında "Kullanıcı Adı" sütunu) |
   | `sec_mudur` | Müdür | raporlar, kullanıcı yönetimi |
   | `sec_kilit`, `sec_pasif` | Memur / Asistan | hesap kilidi ve pasifleştirme denemeleri |
   | Yönetici hesabınız | Yönetici | yönetim işlemleri |
