@@ -1,0 +1,63 @@
+Canlı doğrulama — Temiz veritabanı kurulumu, yedekleme ve geri yükleme kanıtı (GO/NO-GO madde 9 ve 10)
+Tarih: 10.12.2026   Sunucu: Windows, C:\TKYS, veritabanı: tkys (PostgreSQL 18), develop c896e79 -> f9c67c1
+Not: Çıktılar terminalden olduğu gibi alınmıştır. Parola yoktur. Bu kanıt, 27.11.2026 tarihli
+canli_yedek_geri_yukleme_20261127.txt dosyasının YENİ (temiz) veritabanı için tekrarıdır.
+
+================================================================================
+ÖN BİLGİ — Temiz veritabanına geçiş
+================================================================================
+Canlıya geçmeden önce test verisini canlıda bırakmamak için boş bir veritabanı kuruldu:
+  1. Sunucu durduruldu (schtasks /End /TN TKYS_Sunucu); tkys'e bağlı oturum sayısı 0 olarak doğrulandı.
+  2. Eski veritabanı yedeklendi:  tkys_20261210_101831_058498.dump   146427 bayt  (eski, test verili veritabanı)
+  3. Eski veritabanı silinmeden yeniden adlandırıldı:  ALTER DATABASE tkys RENAME TO tkys_eski_20261210;   -> ALTER DATABASE
+  4. Yeni boş veritabanı oluşturuldu:  CREATE DATABASE tkys;   -> CREATE DATABASE
+  5. python -m alembic upgrade head   -> tüm migration'lar hatasız uygulandı;  python -m alembic current -> b7e3a1c5d842 (head)
+  6. python scripts\uygulama_kullanicisi_olustur.py --uygula  ->  'tkys_uygulama' kullanıcısının yetkileri uygulandı ve doğrulandı.
+     (Kullanıcı zaten vardı; parolası değiştirilmedi.)
+  7. python scripts\sema_dogrula.py ->
+       Veritabanı: tkys
+       Alembic sürümü: veritabanında ['b7e3a1c5d842'] | kodda ['b7e3a1c5d842']
+       SONUÇ: ŞEMA UYUMLU. Veritabanı, migration'ların üretmesi gereken şemayla aynı.
+  8. python scripts\ilk_admin_olustur.py ile ilk yönetici oluşturuldu (geçici parola yalnızca ekrana bir kez yazıldı, burada yoktur);
+     sunucu yeniden başlatıldı, istemciden giriş ve yeni parola belirleme doğrulandı.
+
+================================================================================
+MADDE 9 — Yedekleme (yeni veritabanı)
+================================================================================
+Elle yedek (scripts\backup\veritabani_yedekle.py), yönetici PowerShell:
+  PS C:\TKYS> python scripts/backup/veritabani_yedekle.py
+  Yedek oluşturuldu: tkys_20261210_103644_737401.dump
+  Veritabanı: tkys
+  Dosya boyutu: 135735 bayt
+Otomatik yedekleme görevi (TKYS_Otomatik_Yedekleme, her gün 05:00) .env içindeki DB_NAME=tkys veritabanını yedekler.
+  İlk otomatik yedek (11.12.2026 05:00) ve log satırı: ________ (ertesi sabah eklenecek)
+
+================================================================================
+MADDE 10 — Geri yükleme (yedek YENİ bir veritabanına yüklenir; canlı veritabanının üzerine yazılmaz)
+================================================================================
+(.venv) PS C:\TKYS> python scripts/restore/veritabani_geri_yukle.py --hedef tkys_geri_yukleme_testi --dump backups\tkys_20261210_103644_737401.dump
+Yedek: tkys_20261210_103644_737401.dump
+
+Geri yuklendi: tkys_geri_yukleme_testi
+Tablo                         Geri yuklenen  Kaynak (su an)
+roller                                    6               6
+izinler                                  41              41
+rol_izinleri                            240             240
+kullanicilar                              1               1
+personel                                  1               1
+odalar                                    0               0
+danisan_kodlari                           0               0
+randevular                                0               0
+cihazlar                                  0               0
+cihaz_rezervasyonlari                     0               0
+cihaz_bakimlari                           0               0
+cihaz_kalibrasyonlari                     0               0
+cihaz_arizalari                           0               0
+denetim_kayitlari                         6               6
+alembic                        b7e3a1c5d842    b7e3a1c5d842
+
+Sonuç: PASS — 14 tablonun hepsinde geri yüklenen kayıt sayısı kaynakla aynı; veritabanı sürümü aynı (b7e3a1c5d842).
+Not: Veritabanı yeni ve boştur (yalnızca yönetici hesabı ve sistem verisi: 6 rol, 41 izin); bu yüzden satırların çoğu 0'dır.
+
+Deneme veritabanının silinmesi (yalnızca tkys_geri_yukleme_testi; canlı "tkys" yerinde):
+  (.venv) PS C:\TKYS> psql -h 127.0.0.1 -U postgres -d postgres -c "DROP DATABASE tkys_geri_yukleme_testi;"   ->   DROP DATABASE
