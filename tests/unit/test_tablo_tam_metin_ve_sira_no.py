@@ -1,4 +1,4 @@
-"""Tabloda satır numarası (1, 2, 3 ...) ve kısalan metne tıklayınca tam metin kartı."""
+"""Tabloda satır numarası (1, 2, 3 ...) ve kısalan metin için ipucu (tıklayınca kart açılmaz)."""
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -17,12 +17,7 @@ UZUN = "Shimmer Multi Server Management Sistemi ve Ek Modülleri Kablosuz Veri T
 @pytest.fixture
 def uygulama():
     app = QApplication.instance() or QApplication([])
-    tablo_tam_metin.uygulamaya_kur()
     yield app
-    app.removeEventFilter(tablo_tam_metin._SUZGEC)
-    kart = tablo_tam_metin.acik_kart()
-    if kart is not None:
-        kart.close()
 
 
 def _tablo(uygulama, metinler, genislik=150):
@@ -103,61 +98,17 @@ def test_bos_hucre_ve_gecersiz_indeks_icin_kart_yok(uygulama):
     assert tablo_tam_metin.kesilmis_metin(tablo, tablo.model().index(5, 0)) is None
 
 
-# ---- tıklayınca kart ------------------------------------------------------------------------------------------------
+# ---- tıklayınca kart açılmaz ---------------------------------------------------------------------------------------
 
-def test_kisalan_hucreye_tiklayinca_tam_metin_karti_acilir(uygulama):
+def test_kisalan_hucreye_tiklayinca_kart_acilmaz(uygulama):
     tablo = _tablo(uygulama, [UZUN])
     _tikla(tablo, 0)
     _bekle()
-    kart = tablo_tam_metin.acik_kart()
-    assert kart is not None
-    assert kart.yazi.text() == UZUN
-    assert kart.findChild(type(kart.yazi), "tamMetinSutun").text() == "ADI"          # üstte sütun adı
-
-
-def test_sigan_hucreye_tiklayinca_kart_acilmaz(uygulama):
-    tablo = _tablo(uygulama, ["Kısa ad"])
-    _tikla(tablo, 0)
-    _bekle()
-    assert tablo_tam_metin.acik_kart() is None
-
-
-def test_cift_tiklamada_kart_acilmaz(uygulama):
-    """Çift tıklama kaydı açar; araya kart girmemeli."""
-    tablo = _tablo(uygulama, [UZUN])
-    acilan = []
-    tablo.cellDoubleClicked.connect(lambda s, c: acilan.append((s, c)))
     _tikla(tablo, 0, cift=True)
     _bekle()
-    assert acilan == [(0, 0)]
-    assert tablo_tam_metin.acik_kart() is None
-
-
-def test_cift_tiklamadan_sonraki_tek_tiklama_yine_kart_acar(uygulama):
-    tablo = _tablo(uygulama, [UZUN])
-    _tikla(tablo, 0, cift=True)
-    _bekle()
-    _tikla(tablo, 0)
-    _bekle()
-    assert tablo_tam_metin.acik_kart() is not None
-
-
-def test_yeni_tiklama_oncekini_kapatir_ve_tek_kart_kalir(uygulama):
-    tablo = _tablo(uygulama, [UZUN, UZUN + " (ikinci)"])
-    _tikla(tablo, 0)
-    _bekle()
-    ilk = tablo_tam_metin.acik_kart()
-    ilk.close()
-    _tikla(tablo, 1)
-    _bekle()
-    assert tablo_tam_metin.acik_kart().yazi.text().endswith("(ikinci)")
-
-
-def test_baslatici_dosyalari_kartı_kuruyor():
-    from pathlib import Path
-    kok = Path(__file__).resolve().parents[2]
-    for dosya in ("client/login_ekrani.py", "paketleme/istemci_baslat.py"):
-        assert "tablo_tam_metin.uygulamaya_kur()" in (kok / dosya).read_text(encoding="utf-8"), dosya
+    from PySide6.QtWidgets import QApplication as A
+    assert [w for w in A.topLevelWidgets() if w.objectName() == "tamMetinKarti" and w.isVisible()] == []
+    assert not hasattr(tablo_tam_metin, "karti_goster")
 
 
 def test_cihaz_ve_oda_tablolari_satir_numarasi_kullanir():
@@ -183,17 +134,16 @@ def test_liste_gorunumleri_kapsam_disi_ve_tiklayinca_hata_vermez(uygulama):
     QTest.qWaitForWindowExposed(liste)
     gorunumler = [liste, agac, kutu.view()]
     for gorunum in gorunumler:
-        assert tablo_tam_metin._TamMetinSuzgeci._gorunum(gorunum.viewport()) is None, type(gorunum).__name__
+        assert tablo_tam_metin._gorunum(gorunum.viewport()) is None, type(gorunum).__name__
         # Süzgeç doğrudan çağrılır: istisna fırlatırsa test düşer (PySide, süzgeç içindeki hatayı yalnızca günlüğe yazar).
     for gorunum in (liste, agac):
         QTest.mouseClick(gorunum.viewport(), Qt.LeftButton, Qt.NoModifier, QPoint(10, 10))
         QTest.mouseDClick(gorunum.viewport(), Qt.LeftButton, Qt.NoModifier, QPoint(10, 10))
-    assert tablo_tam_metin.acik_kart() is None
 
 
 def test_tablo_hala_kapsamda(uygulama):
     tablo = _tablo(uygulama, [UZUN])
-    assert tablo_tam_metin._TamMetinSuzgeci._gorunum(tablo.viewport()) is tablo
+    assert tablo_tam_metin._gorunum(tablo.viewport()) is tablo
 
 
 def _ipucu_iste(tablo, satir, sutun=0):
