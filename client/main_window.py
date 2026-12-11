@@ -35,7 +35,7 @@ from client.k_personel_ekranlari import KullaniciPersonelEkrani
 from client.sayfalar_rol_izin import RolIzinSayfasi
 from client.rol_izin_diyaloglari import RolOlusturDialog, IzinDuzenleDialog
 from client.tablo_siralama import siralanabilir_yap
-from client.tablo_tasarimi import bos_mesaj_olustur, ortak_liste_stili_uygula
+from client.tablo_tasarimi import bos_mesaj_olustur, ortak_liste_stili_uygula, satir_numarasi_goster
 
 logger = logging.getLogger(__name__)
 
@@ -2899,6 +2899,7 @@ QLabel {
             self.oda_tablosu.setColumnHidden(0, True)                  # veritabanı kimliği kullanıcı için anlamsız; kod yine 0. sütundan okur
 
             ortak_liste_stili_uygula(self.oda_tablosu)
+            satir_numarasi_goster(self.oda_tablosu)                      # solda 1, 2, 3 ...: kaç oda olduğu bir bakışta görünür (gizli pasif odalar sayılmaz)
             siralanabilir_yap(self.oda_tablosu)                         # diğer listelerdeki gibi başlığa tıklayınca sıralama
             self.oda_tablosu.itemSelectionChanged.connect(self.oda_durum_butonunu_guncelle)
             il.addWidget(self.oda_tablosu)

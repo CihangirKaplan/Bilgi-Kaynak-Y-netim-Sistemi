@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 from client.api_yoneticisi import oturum_kontrollu_istek, oturum_hatasi_mi
 from client.liste_excel import excel_dugmesi_olustur, listeyi_excele_aktar
 from client.rapor_excel import TARIH_BICIMI, _tarih_degeri
-from client.tablo_tasarimi import hap_sutununu_sigdir
+from client.tablo_tasarimi import hap_sutununu_sigdir, satir_numarasi_goster
 from client.tablo_tasarimi import cift_tikla_ac, satira_kimlik_ata, tehlike_dugmesi
 from client.tablo_tasarimi import (FORM_STIL, bos_mesaj_olustur, hap, metin_item, sayfa_basligi,
                             sayi_cipi, tablo_olustur, tek_islem_butonu, yenile_butonu_olustur)
@@ -247,6 +247,7 @@ class CihazYonetimEkrani(QWidget):
         layout.addWidget(self.filtre_seridi)
 
         self.tablo = tablo_olustur(["ENVANTER KODU", "CİHAZ ADI", "MARKA / MODEL", "SERİ NO", "DURUM", "GEÇMİŞ"], ortali=True)
+        satir_numarasi_goster(self.tablo)                                      # solda 1, 2, 3 ...: kaç cihaz olduğu bir bakışta görünür
         kb = self.tablo.horizontalHeader()
         # Uzun kod/marka/seri no sütunları şişirip diğerlerini ezmesin: sabit genişlik (sığmayan metin alt satıra sarar), ad sütunu esner.
         kb.setSectionResizeMode(0, QHeaderView.Fixed)
