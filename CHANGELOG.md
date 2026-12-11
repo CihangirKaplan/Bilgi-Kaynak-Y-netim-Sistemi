@@ -10,7 +10,8 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
-- Tablolarda sığmayıp "…" ile kısalan metnin üzerinde fareyi bekletince tam metin ipucu olarak görünür (tüm tablolar; Oda Yönetimi, Cihaz Envanteri vb.). Metin sığıyorsa ya da hücrenin kendi ipucu varsa bir şey değişmez; tıklayınca açılan tam metin kartı da çalışmaya devam eder.
+- Tablolarda kısalan metne tıklayınca açılan tam metin kartı kaldırıldı; tam metin yalnızca üzerine gelince ipucu olarak görünür (tüm tablolar).
+- Tablolarda sığmayıp "…" ile kısalan metnin üzerinde fareyi bekletince tam metin ipucu olarak görünür (tüm tablolar; Oda Yönetimi, Cihaz Envanteri vb.). Metin sığıyorsa bir şey değişmez.
 - Hata düzeltmesi: tabloda kısalan metni gösteren tam metin kartı, açılır kutuların içindeki listeye de tablo gibi davranıp "Beklenmeyen hata" penceresi açabiliyordu (örn. Kullanıcı Oluştur'da rol listesi); kart artık yalnızca tablolarda çalışır.
 - Kullanıcı adında kelimeler arasına tek boşluk konabilir (`Fatma BAYRAM`). Başta/sonda boşluk, art arda boşluk ve görünmez/geniş boşluk karakterleri yine reddedilir; `Fatma BAYRAM` ile `Fatma_BAYRAM` ayrı hesaplardır, büyük/küçük harf ve Türkçe harf farkı eskisi gibi gözetilmez. Mevcut kullanıcı adları değişmez; veritabanı migration'ı gerekmez.
 - Faaliyet Kayıtları'ndaki "Faaliyet Sil" düğmesi diğer sayfalardaki silme/iptal düğmeleriyle aynı koyu gri-lacivert stile alındı (düğmeye özel kırmızı stil kaldırıldı).
