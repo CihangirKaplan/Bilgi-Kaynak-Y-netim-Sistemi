@@ -769,10 +769,12 @@ def ogrenci_bilgisi_dogrula(ogrenci):
 
 
 # Kullanıcı adı kuralı sunucudakiyle aynıdır (server/kullanici_adi_kurali.py; test ikisinin aynı kaldığını denetler):
-# İngilizce harf, rakam, . _ - ve 12 Türkçe harf (ç ğ ı ö ş ü Ç Ğ İ Ö Ş Ü); başı ve sonu harf ya da rakam; 3-100 karakter.
+# İngilizce harf, rakam, . _ - ve 12 Türkçe harf (ç ğ ı ö ş ü Ç Ğ İ Ö Ş Ü); kelimeler arasında tek boşluk ('Fatma BAYRAM');
+# başı ve sonu harf ya da rakam; 3-100 karakter.
 TURKCE_HARFLER = "çğıöşüÇĞİÖŞÜ"
 _HARF_SINIFI = "A-Za-z0-9" + TURKCE_HARFLER
-KULLANICI_ADI_DESENI = re.compile(rf"^[{_HARF_SINIFI}](?:[{_HARF_SINIFI}._-]*[{_HARF_SINIFI}])?$")
+_KELIME = rf"[{_HARF_SINIFI}](?:[{_HARF_SINIFI}._-]*[{_HARF_SINIFI}])?"
+KULLANICI_ADI_DESENI = re.compile(rf"^{_KELIME}(?: {_KELIME})*$")
 
 
 def turkce_kucuk(metin):
@@ -780,11 +782,12 @@ def turkce_kucuk(metin):
     return metin.replace("İ", "i").replace("I", "ı").lower()
 
 
-def _kullanici_adi_temizle(metin, bosluk="_"):
-    """Boşlukları verilen karakterle değiştirir, izin verilmeyen karakterleri atar, başı/sonu temizler."""
-    metin = unicodedata.normalize("NFC", metin.strip()).replace(" ", bosluk)
-    metin = "".join(c for c in metin if (c.isalnum() and (c.isascii() or c in TURKCE_HARFLER)) or c in "._-")
-    return metin.strip("._-")
+def _kullanici_adi_temizle(metin):
+    """İzin verilmeyen karakterleri atar, boşlukları teke indirir, her kelimenin başını/sonunu temizler ('Fatma  BAYRAM ' -> 'Fatma BAYRAM')."""
+    metin = unicodedata.normalize("NFC", metin)
+    metin = "".join(" " if c.isspace() else c for c in metin if c.isspace() or (c.isalnum() and (c.isascii() or c in TURKCE_HARFLER)) or c in "._-")
+    kelimeler = [k.strip("._-") for k in metin.split()]
+    return " ".join(k for k in kelimeler if k)
 
 
 def kullanici_adi_hatasi(ad):
@@ -798,7 +801,7 @@ def kullanici_adi_hatasi(ad):
         oneri = None
     metin = (
         "Kullanıcı adı 3-100 karakter olmalı; harf (Türkçe harfler dahil), rakam, nokta, alt çizgi ve tire içerebilir. "
-        "Başı ve sonu harf ya da rakam olmalıdır. Boşluk ve başka dillerin harfleri (Kiril, Yunan vb.) kullanılamaz."
+        "Kelimeler arasında tek boşluk bırakılabilir; başı ve sonu harf ya da rakam olmalıdır. Başka dillerin harfleri (Kiril, Yunan vb.) kullanılamaz."
     )
     if oneri and oneri != ad and 3 <= len(oneri) <= 100 and KULLANICI_ADI_DESENI.fullmatch(oneri):
         metin += f"\n\nÖnerilen ad: {oneri}\n(Kutuya yazdım; uygunsa tekrar Kaydet'e basın.)"

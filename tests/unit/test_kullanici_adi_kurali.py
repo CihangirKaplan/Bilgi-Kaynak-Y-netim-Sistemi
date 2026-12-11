@@ -13,14 +13,15 @@ from server.modeller import GirisModeli, KullaniciOlusturModeli, ParolaSifirlama
 from server.parola_politikasi import parola_ihlalleri
 
 
-@pytest.mark.parametrize("ad", ["ali", "çağrı", "Işık.Çelik", "ÖMER_ÜSTÜN", "sec_psikolog_yardımcısı", "İpek-Ğümüş", "ş1ü", "x" * 100, "a1b"])
+@pytest.mark.parametrize("ad", ["ali", "çağrı", "Işık.Çelik", "ÖMER_ÜSTÜN", "sec_psikolog_yardımcısı", "İpek-Ğümüş", "ş1ü", "x" * 100, "a1b",
+                                " Fatma BAYRAM".strip(), "Fatma BAYRAM", "ali veli", "Ayşe Nur Yılmaz", "a b", "Ali.Veli Kaya", "x " * 49 + "x"])
 def test_gecerli_adlar(ad):
     assert kullanici_adi_uygun_mu(ad)
     assert KullaniciOlusturModeli(kullanici_adi=ad, rol_id=2).kullanici_adi == ad
 
 
 @pytest.mark.parametrize("ad", [
-    "ab", "x" * 101, "ali veli", ".ali", "ali.", "_ali", "ali_", "-ali", "ali-", "ali@x", "ali/veli", "a\tb", "ali\x00",
+    "ab", "x" * 101, ".ali", "ali.", "_ali", "ali_", "-ali", "ali-", "ali@x", "ali/veli", "a\tb", "ali\x00",
     "аli", "alι", "ɑli", "ali̇", "ʻali", "ali​veli", "ａli",     # Kiril a, Yunan iota, Latin alfa, birleşik nokta, kesme, sıfır genişlik, tam genişlik a
 ])
 def test_gecersiz_adlar_turkce_mesajla_reddedilir(ad):
@@ -28,6 +29,41 @@ def test_gecersiz_adlar_turkce_mesajla_reddedilir(ad):
     with pytest.raises(ValidationError) as hata:
         KullaniciOlusturModeli(kullanici_adi=ad, rol_id=2)
     assert KULLANICI_ADI_MESAJI in str(hata.value)
+
+
+@pytest.mark.parametrize("ad", [
+    " ali veli", "ali veli ", "ali  veli", "ali   veli", "ali veli  ", "ali .veli", "ali. veli", "ali -veli", "ali_ veli", "ali _veli",
+    "ali veli.", ".ali veli", "ali\u00a0veli", "ali\u2003veli", "ali\u3000veli", "ali\tveli", "ali\nveli", "ali\u200bveli",
+    "a" + " " * 98 + "b", "ali  ", "  ali", "a li x ", "x " * 50,
+])
+def test_bosluk_yalnizca_kelimeler_arasinda_tek_ve_ascii_olabilir(ad):
+    """Baş/son boşluk, art arda boşluk, noktalamaya bitişik boşluk ve boşluğa benzeyen özel karakterler (NBSP, geniş boşluk) reddedilir."""
+    assert not kullanici_adi_uygun_mu(ad)
+
+
+def test_model_bas_son_bosluğu_kirpar_ama_icerideki_cift_bosluğu_reddeder():
+    assert KullaniciOlusturModeli(kullanici_adi="  Fatma BAYRAM  ", rol_id=2).kullanici_adi == "Fatma BAYRAM"
+    assert GirisModeli(kullanici_adi=" Fatma BAYRAM ", parola="x").kullanici_adi == "Fatma BAYRAM"
+    with pytest.raises(ValidationError):
+        KullaniciOlusturModeli(kullanici_adi="Fatma  BAYRAM", rol_id=2)
+
+
+def test_bosluklu_ad_ile_alt_cizgili_ad_ayri_hesaptir():
+    """İskelette boşluk korunur: 'Fatma BAYRAM' ve 'Fatma_BAYRAM' çakışmaz; yalnızca büyük/küçük harf ve Türkçe harf farkı çakışır."""
+    assert kullanici_iskeleti("Fatma BAYRAM") == "fatma bayram"
+    assert kullanici_iskeleti("Fatma BAYRAM") != kullanici_iskeleti("Fatma_BAYRAM")
+    assert kullanici_iskeleti("Fatma BAYRAM") != kullanici_iskeleti("FatmaBAYRAM")
+    assert kullanici_iskeleti("fatma bayram") == kullanici_iskeleti("FATMA BAYRAM")
+    assert kullanici_iskeleti("Işık Çelik") == kullanici_iskeleti("isik celik")
+
+
+def test_istemci_temizleme_bosluklari_teke_indirir():
+    assert istemci._kullanici_adi_temizle("  Fatma   BAYRAM  ") == "Fatma BAYRAM"
+    assert istemci._kullanici_adi_temizle("Fatma\u00a0BAYRAM") == "Fatma BAYRAM"
+    assert istemci._kullanici_adi_temizle("ali . veli") == "ali veli"
+    assert istemci.kullanici_adi_hatasi("Fatma BAYRAM") is None
+    metin, oneri = istemci.kullanici_adi_hatasi("Fatma  BAYRAM")
+    assert oneri == "Fatma BAYRAM" and "Fatma BAYRAM" in metin
 
 
 def test_nfd_yazim_nfc_ye_cevrilir_ve_kabul_edilir():
@@ -69,6 +105,6 @@ def test_istemci_ve_sunucu_ayni_kurali_kullanir():
     """İstemci sunucuya gitmeden önce denetler; iki kural ayrışırsa kullanıcı anlaşılmaz hata görür. Bu test ayrışmayı yakalar."""
     assert istemci.KULLANICI_ADI_DESENI.pattern == kural.KULLANICI_ADI_DESENI
     assert istemci.TURKCE_HARFLER == kural.TURKCE_HARFLER
-    for ad in ["ali", "çağrı", "ab", "ali veli", "аli", "Işık.Çelik", "ali.", "x" * 101]:
+    for ad in ["ali", "çağrı", "ab", "ali veli", "аli", "Işık.Çelik", "ali.", "x" * 101, "Fatma BAYRAM", "ali  veli", " ali", "ali ", "ali\u00a0veli", "a b"]:
         assert (istemci.kullanici_adi_hatasi(ad) is None) == kullanici_adi_uygun_mu(ad), ad
     assert istemci.turkce_kucuk("İİIı") == kural.turkce_kucuk("İİIı")

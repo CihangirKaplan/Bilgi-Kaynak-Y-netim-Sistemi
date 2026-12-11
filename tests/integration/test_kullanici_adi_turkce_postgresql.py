@@ -112,3 +112,22 @@ def test_musait_kullanici_adi_iskelet_uzerinden_dolulugu_bakar(ortam):
     onerilen = musait_kullanici_adi(temel=taban.replace("ı", "i").upper())["kullanici_adi"]
     assert onerilen == taban.replace("ı", "i").upper().replace("I", "ı") + "2" or onerilen.endswith("2")
     assert kullanici_iskeleti(onerilen) != kullanici_iskeleti(taban)    # dolu adın iskeletiyle çakışmayan bir ad önerilir
+
+
+def test_bosluklu_ad_olusur_giris_yapar_ve_alt_cizgili_adla_cakismaz(ortam):
+    """'Fatma BAYRAM' tek boşlukla açılır; büyük/küçük ve Türkçe harf farkıyla çakışır, 'Fatma_BAYRAM' ise ayrı hesaptır."""
+    e = ortam["etiket"]
+    ad = f"Fatma BAYRAM {e}"
+    assert _olustur(ortam, ad)["kullanici_id"]
+    _parola_ata(ad)
+    for benzer in (ad.upper(), ad.lower(), f"fatma bayram {e}".upper()):
+        with pytest.raises(HTTPException) as hata:
+            _olustur(ortam, benzer)
+        assert hata.value.status_code == 409, benzer
+    assert _olustur(ortam, f"Fatma_BAYRAM_{e}")["kullanici_id"]         # alt çizgili ad ayrı hesap
+    assert _olustur(ortam, f"FatmaBAYRAM {e}")["kullanici_id"]           # boşluksuz yazım da ayrı hesap
+    for yazim in (ad, ad.upper(), f" {ad} "):
+        assert giris_yap(GirisModeli(kullanici_adi=yazim, parola=PAROLA))["access_token"], yazim
+    with pytest.raises(HTTPException) as hata:
+        giris_yap(GirisModeli(kullanici_adi=f"Fatma  BAYRAM {e}", parola=PAROLA))            # içeride çift boşluk: ad bulunamaz
+    assert hata.value.status_code in (401, 422)
