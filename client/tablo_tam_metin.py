@@ -12,7 +12,7 @@ import re
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QFontMetrics
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QFrame, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QTableView, QVBoxLayout, QWidget
 
 EN_GENIS = 460                    # kartın en geniş hali (px); daha uzun metin satırlara bölünür
 VARSAYILAN_YATAY_DOLGU = 16       # hücre stil sayfasında dolgu yoksa sağ+sol toplamı
@@ -141,10 +141,12 @@ class _TamMetinSuzgeci(QObject):
 
     @staticmethod
     def _gorunum(nesne):
-        """`nesne` bir tablonun (liste/ağaç görünümünün) içerik alanıysa o görünümü, değilse None döndürür."""
+        """`nesne` bir TABLONUN (QTableView/QTableWidget) içerik alanıysa o tabloyu, değilse None döndürür.
+
+        Liste ve ağaç görünümleri (açılır kutuların listesi, QListWidget) sütun genişliği/satır yüksekliği olmadığı için kapsam dışıdır."""
         if isinstance(nesne, QWidget):
             gorunum = nesne.parentWidget()
-            if isinstance(gorunum, QAbstractItemView) and gorunum.viewport() is nesne:
+            if isinstance(gorunum, QTableView) and gorunum.viewport() is nesne:
                 return gorunum
         return None
 
