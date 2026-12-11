@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Kullanıcı adında kelimeler arasına tek boşluk konabilir (`Fatma BAYRAM`). Başta/sonda boşluk, art arda boşluk ve görünmez/geniş boşluk karakterleri yine reddedilir; `Fatma BAYRAM` ile `Fatma_BAYRAM` ayrı hesaplardır, büyük/küçük harf ve Türkçe harf farkı eskisi gibi gözetilmez. Mevcut kullanıcı adları değişmez; veritabanı migration'ı gerekmez.
 - Faaliyet Kayıtları'ndaki "Faaliyet Sil" düğmesi diğer sayfalardaki silme/iptal düğmeleriyle aynı koyu gri-lacivert stile alındı (düğmeye özel kırmızı stil kaldırıldı).
 - Test düzeltmesi: PostgreSQL parola testlerinde rastgele kısa kod (hex) bazen hiç rakam içermediği için parola politikası (en az bir rakam) testi çok nadiren kırıyordu; test parolalarına sabit bir rakam eklendi.
 - Test düzeltmesi: `test_yas_terapi_gorusme.py` sabit randevu tarihi (7 Aralık 2026) geçmişte kalınca başarısız oluyordu; tarihler artık "şimdi"ye göre (ilk iş günü 10:00) üretilir. Tüm testler tarandı: sabit `2027-01-05` ile çalışan iki cihaz rezervasyonu test dosyası (oda çakışması, bölüm/proje türü) da aynı şekilde "şimdi"ye göre düzeltildi (5 Ocak 2027'de kırılacaktı).

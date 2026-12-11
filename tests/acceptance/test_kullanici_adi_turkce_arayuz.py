@@ -13,9 +13,13 @@ def test_turkce_harfli_adlar_uygun(ad):
     assert kullanici_adi_hatasi(ad) is None
 
 
-def test_bosluklu_ad_icin_oneri_uretilir():
-    metin, oneri = kullanici_adi_hatasi("Ayşe Yılmaz")
-    assert oneri == "Ayşe_Yılmaz" and "Önerilen ad: Ayşe_Yılmaz" in metin and "Türkçe harfler dahil" in metin
+def test_cift_bosluklu_ad_icin_oneri_uretilir():
+    metin, oneri = kullanici_adi_hatasi("Ayşe  Yılmaz")
+    assert oneri == "Ayşe Yılmaz" and "Önerilen ad: Ayşe Yılmaz" in metin and "Türkçe harfler dahil" in metin
+
+
+def test_tek_bosluklu_ad_uygundur():
+    assert kullanici_adi_hatasi("Ayşe Yılmaz") is None and kullanici_adi_hatasi("Fatma BAYRAM") is None
 
 
 def test_kiril_harfi_olan_ad_kabul_edilmez_ve_adi_bozan_oneri_yapilmaz():
@@ -75,10 +79,15 @@ def test_turkce_harfli_ad_sunucuya_gonderilir(form, monkeypatch):
 
 
 def test_uygunsuz_ad_gonderilmeden_uyarilir_ve_oneri_kutuya_yazilir(form, monkeypatch):
-    posts, uyarilar = _kaydet(form, monkeypatch, "sec psikolog")
+    posts, uyarilar = _kaydet(form, monkeypatch, "sec  psikolog")          # art arda iki boşluk
     assert posts == []
-    assert len(uyarilar) == 1 and "Önerilen ad: sec_psikolog" in uyarilar[0]
-    assert form.input_kullanici_adi.text() == "sec_psikolog"
+    assert len(uyarilar) == 1 and "Önerilen ad: sec psikolog" in uyarilar[0]
+    assert form.input_kullanici_adi.text() == "sec psikolog"
+
+
+def test_tek_bosluklu_ad_sunucuya_oldugu_gibi_gider(form, monkeypatch):
+    posts, uyarilar = _kaydet(form, monkeypatch, "Fatma BAYRAM")
+    assert len(posts) == 1 and posts[0][2]["json"]["kullanici_adi"] == "Fatma BAYRAM" and uyarilar == []
 
 
 def test_sunucu_422_verirse_gerekce_gosterilir(form, monkeypatch):

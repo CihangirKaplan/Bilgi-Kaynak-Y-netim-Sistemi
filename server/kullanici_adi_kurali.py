@@ -1,4 +1,6 @@
 """Kullanıcı adı kuralı: İngilizce harf ve rakamların yanında 12 Türkçe harf (ç ğ ı ö ş ü Ç Ğ İ Ö Ş Ü) kullanılabilir.
+Kelimeler arasına TEK boşluk konabilir ('Fatma BAYRAM'); başta/sonda boşluk, art arda boşluk ve boşluğa benzeyen özel karakterler
+(görünmez/geniş boşluklar) kabul edilmez. 'Fatma BAYRAM' ile 'Fatma_BAYRAM' ayrı hesaplardır (iskelette boşluk korunur).
 
 Güvenlik ve tutarlılık için üç ilke:
 1. İzin verilen kümenin dışındaki her harf (Kiril, Yunan vb. Latin'e benzeyen harfler) reddedilir; ad kaydedilmeden önce Unicode NFC biçimine
@@ -18,13 +20,16 @@ _BUYUK = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _KUCUK = "abcdefghijklmnopqrstuvwxyz"
 
 _HARF_SINIFI = "A-Za-z0-9" + TURKCE_HARFLER
-KULLANICI_ADI_DESENI = rf"^[{_HARF_SINIFI}](?:[{_HARF_SINIFI}._-]*[{_HARF_SINIFI}])?$"
+# Her kelime harf/rakamla başlar ve biter; kelimeler tek bir ASCII boşlukla ayrılır. (Pydantic'in Rust regex motoru için
+# bakış ileri/geri kullanılmadı.)
+_KELIME = rf"[{_HARF_SINIFI}](?:[{_HARF_SINIFI}._-]*[{_HARF_SINIFI}])?"
+KULLANICI_ADI_DESENI = rf"^{_KELIME}(?: {_KELIME})*$"
 EN_AZ_UZUNLUK, EN_COK_UZUNLUK = 3, 100
 
 KULLANICI_ADI_MESAJI = (
-    "Kullanıcı adı 3-100 karakter olmalı; harf (Türkçe harfler dahil), rakam, nokta, alt çizgi ve tire içerebilir. "
-    "Başı ve sonu harf ya da rakam olmalıdır. Boşluk ve başka dillerin harfleri (Kiril, Yunan vb.) kullanılamaz. "
-    "Örnek: sec_psikolog_yardımcısı"
+    "Kullanıcı adı 3-100 karakter olmalı; harf (Türkçe harfler dahil), rakam, nokta, alt çizgi, tire ve kelimeler arasında tek boşluk "
+    "içerebilir. Başı ve sonu harf ya da rakam olmalıdır; başta/sonda boşluk ve art arda boşluk olmaz. "
+    "Başka dillerin harfleri (Kiril, Yunan vb.) kullanılamaz. Örnek: Fatma BAYRAM"
 )
 
 _ISKELET_TABLOSU = str.maketrans(TURKCE_HARFLER + _BUYUK, _TURKCE_KARSILIK + _KUCUK)
