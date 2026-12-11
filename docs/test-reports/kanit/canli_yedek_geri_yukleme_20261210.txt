@@ -30,7 +30,21 @@ Elle yedek (scripts\backup\veritabani_yedekle.py), yönetici PowerShell:
   Veritabanı: tkys
   Dosya boyutu: 135735 bayt
 Otomatik yedekleme görevi (TKYS_Otomatik_Yedekleme, her gün 05:00) .env içindeki DB_NAME=tkys veritabanını yedekler.
-  İlk otomatik yedek (11.12.2026 05:00) ve log satırı: ________ (ertesi sabah eklenecek)
+  İlk otomatik yedek (11.12.2026, ertesi sabah doğrulandı):
+    C:\TKYS\backups:
+      tkys_20261211_050002_212820.dump   136339 bayt   11.12.2026 05:00:02
+      tkys_20261211_000812_236572.dump   136339 bayt   11.12.2026 00:08:14
+    C:\TKYS\logs\yedekleme.log:
+      [2026-12-11 05:00:01] Yedekleme başlatıldı.
+      Yedek oluşturuldu: tkys_20261211_050002_212820.dump
+      Veritabanı: tkys
+      Dosya boyutu: 136339 bayt
+      Otomatik yedekleme ve rotasyon tamamlandi.
+      [2026-12-11 05:00:03] Yedekleme çıkış kodu: 0
+      (00:08 yedeği de aynı biçimde, çıkış kodu 0.)
+    schtasks /Query /TN TKYS_Otomatik_Yedekleme /V /FO LIST ->
+      Last Run Time: 11.12.2026 05:00:01   Last Result: 0   Next Run Time: 12.12.2026 05:00:00
+    Sonuç: PASS — görev saatinde çalıştı, yedek yeni "tkys" veritabanından alındı, çıkış kodu 0.
 
 ================================================================================
 MADDE 10 — Geri yükleme (yedek YENİ bir veritabanına yüklenir; canlı veritabanının üzerine yazılmaz)
