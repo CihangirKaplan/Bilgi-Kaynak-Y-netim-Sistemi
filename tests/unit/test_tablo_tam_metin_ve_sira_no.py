@@ -194,3 +194,49 @@ def test_liste_gorunumleri_kapsam_disi_ve_tiklayinca_hata_vermez(uygulama):
 def test_tablo_hala_kapsamda(uygulama):
     tablo = _tablo(uygulama, [UZUN])
     assert tablo_tam_metin._TamMetinSuzgeci._gorunum(tablo.viewport()) is tablo
+
+
+def _ipucu_iste(tablo, satir, sutun=0):
+    """Fare o hücrenin üstünde bekleyince Qt'nin gönderdiği ipucu olayını taklit eder; gösterilen ipucu metnini döndürür."""
+    from PySide6.QtCore import QEvent
+    from PySide6.QtGui import QHelpEvent
+    from PySide6.QtWidgets import QToolTip
+
+    QToolTip.hideText()
+    indeks = tablo.model().index(satir, sutun)
+    nokta = tablo.visualRect(indeks).center()
+    from client.ipucu_kapat import ipuclarini_kapat
+    ipuclarini_kapat()                                          # uygulamadaki gerçek yol: genel susturucu tabloya devreder
+    QApplication.sendEvent(tablo.viewport(), QHelpEvent(QEvent.ToolTip, nokta, tablo.viewport().mapToGlobal(nokta)))
+    return QToolTip.text() if QToolTip.isVisible() else ""
+
+
+def test_kisalan_hucrede_tam_metin_ipucu_olarak_gorunur(uygulama):
+    tablo = _tablo(uygulama, [UZUN, "Kısa ad"])
+    assert _ipucu_iste(tablo, 0) == UZUN
+
+
+def test_sigan_metinde_ipucu_cikmaz(uygulama):
+    tablo = _tablo(uygulama, [UZUN, "Kısa ad"])
+    assert _ipucu_iste(tablo, 1) == ""                     # sığan metinde gereksiz ipucu yok
+    assert _ipucu_iste(tablo, 0, sutun=1) == ""            # kod sütunu kısa
+
+
+def test_hucrenin_kendi_ipucu_varsa_tam_metin_ipucu_eklenmez(uygulama):
+    tablo = _tablo(uygulama, [UZUN])
+    tablo.item(0, 0).setToolTip("Özel açıklama")
+    assert _ipucu_iste(tablo, 0) == ""                     # özel ipuçları uygulama genelinde kapalı; tam metin onun yerine geçmez
+
+
+def test_liste_gorunumunde_ipucu_olayi_hata_vermez(uygulama):
+    from PySide6.QtCore import QEvent
+    from PySide6.QtGui import QHelpEvent
+    from PySide6.QtWidgets import QListWidget
+
+    liste = QListWidget()
+    liste.addItems([UZUN])
+    liste.resize(120, 80)
+    liste.show()
+    QTest.qWaitForWindowExposed(liste)
+    nokta = QPoint(10, 10)
+    QApplication.sendEvent(liste.viewport(), QHelpEvent(QEvent.ToolTip, nokta, liste.viewport().mapToGlobal(nokta)))

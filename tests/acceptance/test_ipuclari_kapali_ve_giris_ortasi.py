@@ -31,10 +31,10 @@ def test_ipucu_olayi_bilesene_ulasmaz(tkys_qapplication):
 
 
 def test_istemci_kodu_ipucu_kutusunu_dogrudan_gostermez():
-    """QToolTip.showText olay süzgecini aşar; yeni ipucu eklenirse bu test uyarır."""
+    """QToolTip.showText olay süzgecini aşar; yeni ipucu eklenirse bu test uyarır (tek istisna: kısalan tablo metni)."""
     from pathlib import Path
     kok = Path(__file__).resolve().parents[2] / "client"
-    ihlal = [str(d.name) for d in kok.glob("*.py") if "QToolTip.showText" in d.read_text(encoding="utf-8")]
+    ihlal = [str(d.name) for d in kok.glob("*.py") if "QToolTip.showText" in d.read_text(encoding="utf-8") and d.name != "tablo_tam_metin.py"]
     assert ihlal == []
 
 
