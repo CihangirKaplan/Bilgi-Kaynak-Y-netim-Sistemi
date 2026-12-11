@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Hata düzeltmesi: tabloda kısalan metni gösteren tam metin kartı, açılır kutuların içindeki listeye de tablo gibi davranıp "Beklenmeyen hata" penceresi açabiliyordu (örn. Kullanıcı Oluştur'da rol listesi); kart artık yalnızca tablolarda çalışır.
 - Kullanıcı adında kelimeler arasına tek boşluk konabilir (`Fatma BAYRAM`). Başta/sonda boşluk, art arda boşluk ve görünmez/geniş boşluk karakterleri yine reddedilir; `Fatma BAYRAM` ile `Fatma_BAYRAM` ayrı hesaplardır, büyük/küçük harf ve Türkçe harf farkı eskisi gibi gözetilmez. Mevcut kullanıcı adları değişmez; veritabanı migration'ı gerekmez.
 - Faaliyet Kayıtları'ndaki "Faaliyet Sil" düğmesi diğer sayfalardaki silme/iptal düğmeleriyle aynı koyu gri-lacivert stile alındı (düğmeye özel kırmızı stil kaldırıldı).
 - Test düzeltmesi: PostgreSQL parola testlerinde rastgele kısa kod (hex) bazen hiç rakam içermediği için parola politikası (en az bir rakam) testi çok nadiren kırıyordu; test parolalarına sabit bir rakam eklendi.

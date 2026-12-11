@@ -165,3 +165,32 @@ def test_cihaz_ve_oda_tablolari_satir_numarasi_kullanir():
     kok = Path(__file__).resolve().parents[2]
     assert "satir_numarasi_goster(self.tablo)" in (kok / "client/cihaz_ekranlari.py").read_text(encoding="utf-8")
     assert "satir_numarasi_goster(self.oda_tablosu)" in (kok / "client/main_window.py").read_text(encoding="utf-8")
+
+
+def test_liste_gorunumleri_kapsam_disi_ve_tiklayinca_hata_vermez(uygulama):
+    """Açılır kutunun içindeki liste (QListView), QListWidget ve ağaç görünümü tablo değildir: sütun genişliği yoktur, süzgeç onlara dokunmamalı."""
+    from PySide6.QtWidgets import QComboBox, QListWidget, QTreeWidget, QTreeWidgetItem
+
+    liste = QListWidget()
+    liste.addItems([UZUN, "kısa"])
+    agac = QTreeWidget()
+    agac.addTopLevelItem(QTreeWidgetItem([UZUN]))
+    kutu = QComboBox()
+    kutu.addItems([UZUN, "kısa"])
+    for pencere in (liste, agac, kutu):
+        pencere.resize(200, 120)
+        pencere.show()
+    QTest.qWaitForWindowExposed(liste)
+    gorunumler = [liste, agac, kutu.view()]
+    for gorunum in gorunumler:
+        assert tablo_tam_metin._TamMetinSuzgeci._gorunum(gorunum.viewport()) is None, type(gorunum).__name__
+        # Süzgeç doğrudan çağrılır: istisna fırlatırsa test düşer (PySide, süzgeç içindeki hatayı yalnızca günlüğe yazar).
+    for gorunum in (liste, agac):
+        QTest.mouseClick(gorunum.viewport(), Qt.LeftButton, Qt.NoModifier, QPoint(10, 10))
+        QTest.mouseDClick(gorunum.viewport(), Qt.LeftButton, Qt.NoModifier, QPoint(10, 10))
+    assert tablo_tam_metin.acik_kart() is None
+
+
+def test_tablo_hala_kapsamda(uygulama):
+    tablo = _tablo(uygulama, [UZUN])
+    assert tablo_tam_metin._TamMetinSuzgeci._gorunum(tablo.viewport()) is tablo
