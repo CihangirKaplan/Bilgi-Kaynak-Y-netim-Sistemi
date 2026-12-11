@@ -5,6 +5,7 @@ bir hücreye tıklanınca fare imlecinin yanında küçük bir kart açılır (�
 ya da Esc ile kapanır. Metin seçilip kopyalanabilir.
 Sığan metinlerde, hücre bileşeni (rozet, düğme) içeren hücrelerde ve başlıklarda bir şey olmaz. Çift tıklama (kaydı açma) bozulmaz:
 kart, çift tıklama süresi dolunca ve ikinci tıklama gelmediyse açılır.
+Ayrıca kısalmış bir hücrenin üzerinde fare bekleyince tam metin ipucu (tooltip) olarak da görünür; hücrenin kendi ipucu varsa ona dokunulmaz.
 `uygulamaya_kur()` uygulama başlarken bir kez çağrılır (ok_tuslari / donem_ipucu ile aynı yöntem); tüm tablolar kapsanır.
 """
 import re
@@ -12,7 +13,7 @@ import re
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QFontMetrics
-from PySide6.QtWidgets import QApplication, QFrame, QLabel, QTableView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QTableView, QToolTip, QVBoxLayout, QWidget
 
 EN_GENIS = 460                    # kartın en geniş hali (px); daha uzun metin satırlara bölünür
 VARSAYILAN_YATAY_DOLGU = 16       # hücre stil sayfasında dolgu yoksa sağ+sol toplamı
@@ -128,6 +129,22 @@ def karti_goster(metin, sutun, genel_nokta):
     _acik_kart.setAttribute(Qt.WA_DeleteOnClose, True)
     _acik_kart.goster(genel_nokta)
     return _acik_kart
+
+
+def ipucu_isle(nesne, olay):
+    """Genel ipucu susturucusu (client/ipucu_kapat.py) tarafından çağrılır: nesne bir tablonun içerik alanıysa ve hücre metni
+    "…" ile kısalmışsa tam metni ipucu olarak gösterir. Hücrenin kendi ipucu varsa ya da metin sığıyorsa hiçbir şey göstermez."""
+    gorunum = _TamMetinSuzgeci._gorunum(nesne)
+    if gorunum is None:
+        return False
+    indeks = gorunum.indexAt(olay.pos())
+    if not indeks.isValid() or indeks.data(Qt.ToolTipRole):
+        return False
+    metin = kesilmis_metin(gorunum, indeks)
+    if metin is None:
+        return False
+    QToolTip.showText(olay.globalPos(), metin, gorunum.viewport())
+    return True
 
 
 class _TamMetinSuzgeci(QObject):
