@@ -4,9 +4,9 @@ import re
 from contextlib import contextmanager
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QFrame,
                                QTableWidget, QTableWidgetItem, QSizePolicy, QMessageBox,
-                               QStyle, QStyledItemDelegate, QStyleOptionViewItem, QApplication)
+                               QStyle, QStyledItemDelegate, QStyleOptionViewItem, QApplication, QHeaderView)
 from PySide6.QtCore import Qt, QRect, QSize
-from PySide6.QtGui import QColor, QFont, QFontMetrics
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPen
 from client.tablo_siralama import siralanabilir_yap
 
 SATIR_YUKSEKLIK = 54
@@ -25,6 +25,61 @@ def ortak_liste_stili_uygula(tablo):
     tablo.setStyleSheet(TABLO_STIL)
     tablo.setShowGrid(False)
     tablo.verticalHeader().setVisible(False)
+
+
+class SiraNoBasligi(QHeaderView):
+    """Tablonun solundaki satır numarası sütunu: 1, 2, 3 ... Numara satırın GÖRÜNEN sırasını gösterir.
+
+    Qt'nin kendi satır etiketi mantıksal satır numarasıdır; gizlenen satırlar (filtre, "pasifleri göster" kutusu) numarada boşluk
+    bırakırdı (1, 2, 4 ...). Burada gizli satırlar sayılmaz ve sıralama yapılınca numaralar yine yukarıdan aşağıya 1'den başlar."""
+    YAZI = QColor("#6B7FA8")
+    ZEMIN = QColor("#F3F7FF")
+    CIZGI = QColor("#EEF2FA")
+
+    def __init__(self, ebeveyn=None):
+        super().__init__(Qt.Vertical, ebeveyn)
+        self.setSectionsClickable(False)
+        self.setHighlightSections(False)
+
+    def sira_no(self, mantiksal):
+        """Satırın ekrandaki (gizliler hariç) sıra numarası; satır gizliyse 0."""
+        if self.isSectionHidden(mantiksal):
+            return 0
+        no = 0
+        for gorsel in range(self.visualIndex(mantiksal) + 1):
+            if not self.isSectionHidden(self.logicalIndex(gorsel)):
+                no += 1
+        return no
+
+    def paintSection(self, painter, rect, mantiksal):
+        painter.save()
+        painter.fillRect(rect, self.ZEMIN)
+        painter.setPen(QPen(self.CIZGI))
+        painter.drawLine(rect.bottomLeft(), rect.bottomRight())
+        yazi = QFont(self.font())
+        yazi.setPixelSize(11)
+        yazi.setBold(True)
+        painter.setFont(yazi)
+        painter.setPen(self.YAZI)
+        painter.drawText(rect, Qt.AlignCenter, str(self.sira_no(mantiksal)))
+        painter.restore()
+
+
+def satir_numarasi_goster(tablo, genislik=46):
+    """Tablonun soluna satır numarası sütunu (1, 2, 3 ...) ekler; kaç kayıt olduğu bir bakışta anlaşılır.
+
+    Numara kaydın kimliği değildir (kimlik ayrı tutulur); gizlenen satırlar sayılmaz, sıralayınca numaralar yeniden 1'den dizilir.
+    Tablo kurulurken (satır yüksekliği ayarlandıktan sonra) çağrılır."""
+    eski = tablo.verticalHeader()
+    yukseklik = eski.defaultSectionSize()
+    baslik = SiraNoBasligi(tablo)
+    tablo.setVerticalHeader(baslik)
+    baslik.setDefaultSectionSize(yukseklik)
+    baslik.setFixedWidth(genislik)
+    baslik.setStyleSheet("QHeaderView { background: white; border: none; }")          # son satırın altındaki boş alan tablo zeminiyle aynı
+    tablo.setStyleSheet(tablo.styleSheet() + " QTableCornerButton::section { background: #F3F7FF; border: none; }")
+    baslik.setVisible(True)
+    return baslik
 
 
 class CihazHucresiDelegate(QStyledItemDelegate):
