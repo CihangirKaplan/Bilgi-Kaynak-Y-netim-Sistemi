@@ -26,11 +26,22 @@ Komutlar PowerShell içindir. Sırayla ilerleyin; bir adım hata verirse sonraki
     .\.venv\Scripts\Activate.ps1
     python -m pip install -r requirements.txt
 
+**Yeni bir PowerShell penceresi açtığınızda** bu ayarlar kaybolur; komutlar "`requests`/modül bulunamadı" ya da "betik çalıştırma kapalı" hatası verir.
+Her yeni pencerede önce şunları yapın:
+
+    cd C:\TKYS
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+    .\.venv\Scripts\Activate.ps1
+
+(`Set-ExecutionPolicy` yalnızca o pencere için geçerlidir; bilgisayarın genel ayarını değiştirmez.) Pencere `C:\Windows\system32` içinde açıldıysa
+`.env` ve `scripts\...` dosyaları bulunamaz: önce `cd C:\TKYS` yapın. İstemciyi sunucu bilgisayarında denemek için ayrıca
+`$env:TKYS_API_URL` (örn. `https://172.24.4.66:8443`) ve `$env:TKYS_CA_BUNDLE` (sertifika dosyasının yolu) tanımlanır.
+
 ## 4. Veritabanı ve `.env`
 
 Boş veritabanını oluşturun:
 
-    psql -U postgres -c "CREATE DATABASE crkys;"
+    psql -U postgres -c "CREATE DATABASE tkys;"
 
 `psql` bulunamazsa PostgreSQL'in `bin` klasörünün tam yolunu kullanın
 (örn. `& "C:\Program Files\PostgreSQL\18\bin\psql.exe" ...`).
@@ -40,7 +51,8 @@ Boş veritabanını oluşturun:
     Copy-Item .env.example .env
     python -c "import secrets; print(secrets.token_urlsafe(48))"
 
-`.env` içindeki `DB_PASSWORD` alanına PostgreSQL parolanızı, `JWT_SECRET` alanına
+`.env` içindeki `DB_NAME` alanına oluşturduğunuz veritabanının adını (`tkys`; `.env.example` içindeki `crkys` eski örnek addır),
+`DB_PASSWORD` alanına PostgreSQL parolanızı, `JWT_SECRET` alanına
 yukarıda üretilen değeri yazın. `.env` dosyasını kimseyle paylaşmayın ve GitHub'a göndermeyin.
 
 ## 5. Tabloları oluşturun
@@ -229,6 +241,13 @@ Hemen denemek için (bilgisayarı yeniden başlatmadan):
 
     schtasks /Run /TN TKYS_Sunucu
 
+**HTTPS ve sertifika anahtarı:** Sunucu sertifikayla (HTTPS) çalışıyorsa kurulum `docs/deployment/TLS_Kurulum_Rehberi.md` içindedir. Özel anahtar dosyasının
+(`sertifika\anahtar.pem`) şifresiz olduğunu unutmayın; koruması klasör iznidir. Yalnızca `Administrators` ve `SYSTEM` erişebilmelidir. Kontrol:
+
+    icacls C:\TKYS\sertifika\anahtar.pem
+
+Çıktıda `Users`, `Everyone` ya da `Authenticated Users` görünmemelidir. Görünürse `icacls C:\TKYS\sertifika\anahtar.pem /inheritance:r /grant:r "Administrators:F" "SYSTEM:F"` ile daraltın.
+
 Sunucunun çalıştığını `http://SUNUCU_ADRESI:8000/api/saglik` adresini tarayıcıda açarak görebilirsiniz (`{"durum":"calisiyor"}` yazmalı).
 Sunucunun çıktıları ve hataları `logs\sunucu.log` dosyasına yazılır (5 MB'ı aşınca yeni dosyaya geçilir).
 
@@ -272,7 +291,10 @@ adresini açmayı deneyin. Açılmıyorsa sorun ağ/güvenlik duvarındadır, uy
 ## 10. Yedekleme
 
 Yedekleme için `scripts/windows/README.md` dosyasındaki adımları uygulayın
-(günlük otomatik yedek, 14 günlük rotasyon (en yeni 3 yedek her zaman korunur), geri yükleme doğrulaması).
+(`python scripts/windows/kurulum.py` ile `TKYS_Otomatik_Yedekleme` görevi kurulur: her gün **05:00**; bilgisayar o saatte kapalıysa açıldığında yakalar.
+Yedek kayıtları `logs\yedekleme.log`, dosyalar `backups\` (ya da `TKYS_BACKUP_DIR`) içindedir; yedek veritabanı adını `.env` içindeki `DB_NAME`'den alır.
+Görevin son sonucu için: `schtasks /Query /TN TKYS_Otomatik_Yedekleme /V /FO LIST` ("Last Result: 0" başarılı demektir).
+Özellikler: günlük otomatik yedek, 14 günlük rotasyon (en yeni 3 yedek her zaman korunur), geri yükleme doğrulaması).
 Yedeklerin en az bir kopyasını sunucu bilgisayarının dışında (harici disk gibi) saklayın.
 
 **Yedek klasörüne erişim (SEC-T13):** Yedek dosyaları parola özetlerini ve kişisel verileri (öğrenci ad soyad, telefon) içerir.
@@ -307,6 +329,23 @@ tablo ya da sütun bekleyebilir ve uygulamada "Veritabanı şeması sunucu sür�
 
 `alembic heads` **iki satır** gösteriyorsa (iki geliştirici aynı anda migration eklemiş) `upgrade` çalıştırmayın; ekibe bildirin, `develop`'ta
 bu iki ucu birleştiren bir migration gerekir.
+
+### Veritabanını sıfırdan, temiz kurmak (canlıya geçmeden önce test verilerini atmak)
+
+Canlıya geçmeden önce test kayıtlarını **silmeden**, yeni ve boş bir veritabanı kurmak için (eskisi güvende kalır, gerekirse geri dönülür).
+Sunucu bilgisayarında, yönetici PowerShell'de, `cd C:\TKYS` ve sanal ortam etkinken:
+
+1. Sunucuyu durdurun: `schtasks /End /TN TKYS_Sunucu` (açık bağlantı kalmadığını `psql -U postgres -c "SELECT count(*) FROM pg_stat_activity WHERE datname='tkys';"` ile görün; sonuç 0 olmalı).
+2. Yedek alın: `python scripts/backup/veritabani_yedekle.py`.
+3. Eski veritabanını yeniden adlandırın: `psql -U postgres -c "ALTER DATABASE tkys RENAME TO tkys_eski_YYYYAAGG;"` (tarihli bir ad verin).
+4. Yeni boş veritabanını aynı adla oluşturun: `psql -U postgres -c "CREATE DATABASE tkys;"` (`.env` içindeki `DB_NAME` değişmez, yedek görevi de aynı adı kullanmaya devam eder).
+5. Tabloları kurun: `python -m alembic upgrade head`, ardından kısıtlı kullanıcıya yetki verin: `python scripts/uygulama_kullanicisi_olustur.py --uygula`
+   (bu adım olmadan `sema_dogrula.py` "alembic_version tablosuna erişim engellendi" der; mevcut kullanıcının parolası değişmez).
+6. Kontrol: `python scripts/sema_dogrula.py`: son satır `ŞEMA UYUMLU` olmalı.
+7. İlk yönetici hesabını bölüm 6'daki gibi oluşturun, sunucuyu başlatın (`schtasks /Run /TN TKYS_Sunucu`) ve giriş yapıp geçici parolayı değiştirin.
+8. Yeni veritabanından ilk yedeği alın ve geri yüklemeyi doğrulayın (`scripts/windows/README.md`, "Geri yükleme").
+
+Eski veritabanını (`tkys_eski_...`) canlıya geçişin sorunsuz olduğunu görene kadar silmeyin.
 
 ### `alembic upgrade head` hata verirse: `column ... does not exist`
 

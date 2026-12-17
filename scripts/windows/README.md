@@ -27,7 +27,7 @@ Ardından günlük otomatik görevi oluşturun:
     python scripts/windows/kurulum.py
 
 Kurulum, Windows Görev Zamanlayıcı'da
-TKYS_Otomatik_Yedekleme isimli günlük 02:00 görevini oluşturur.
+TKYS_Otomatik_Yedekleme isimli günlük 05:00 görevini oluşturur.
 
 ## Kontrol
 

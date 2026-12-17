@@ -77,6 +77,8 @@ Yarım kalan bir formu kaydetmeden önce oturumunuzun süresine dikkat edin.
 | Güncel veriyi görmek | **⟳ Yenile** düğmesi ya da **F5**. Yenileyince sıralama sunucunun sırasına döner |
 | Bir kaydı düzenlemek | Listede kaydın üstüne **çift tıklayın** (yetkiniz varsa) ya da satırın sonundaki ✎ düğmesini kullanın |
 | Süzmek | Sayfadaki dönem, durum ve tür seçicilerini kullanın |
+| Kaç kayıt olduğunu görmek | **Cihaz Envanteri** ve **Oda Yönetimi** tablolarında satırların solunda **1, 2, 3 ...** satır numaraları vardır. Numara yalnızca sıradır (kaydın kimliği değildir): arama ya da süzgeç uyguladığınızda, sıraladığınızda yeniden 1'den dizilir. Satır numarasından satır boyunu değiştiremezsiniz |
+| Sığmayan metni görmek | Bir hücrenin metni sütuna sığmazsa sonu **…** ile kısalır. Fareyi o hücrenin üstünde bekletin: tam metin küçük bir kutuda görünür. Metin sığıyorsa kutu çıkmaz. Daha rahat okumak için sütunu genişletebilirsiniz |
 
 ### Excel ya da PDF olarak kaydetmek
 **Cihaz Envanteri**, **Öğrenciler** ve **Danışanlar** gibi liste sayfalarında ve tüm rapor sayfalarında **Dışa Aktar** düğmesi vardır. Düğmeye basınca önce **"Hangi türde kaydetmek istersiniz?"** penceresi açılır: **Excel (.xlsx)** ya da **PDF (.pdf)** seçersiniz; ardından dosyanın adı ve yeri sorulur. Excel dosyası düzenleme ve hesaplama, PDF ise yazdırma ve e-postayla paylaşma içindir. İkisinde de içerik aynıdır (Özet ve tablo sayfaları); PDF A4 yatay, sayfa numaralıdır ve her sayfada tablo başlığı tekrarlanır. PDF'te her tablo sayfasının ilk 3000 satırı yer alır; daha uzun listelerin tamamı için Excel'i seçin.
