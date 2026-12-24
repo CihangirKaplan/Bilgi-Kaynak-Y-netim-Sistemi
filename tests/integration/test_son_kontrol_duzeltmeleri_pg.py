@@ -120,7 +120,8 @@ def son_denetim(ortam, tablo, kayit_id):
 
 # ------------------------------------------------------------------ danışma masası görev süresi
 def _gecmis(saat_once, sure_saat, dakika=0):
-    bitis = (datetime.now() - timedelta(hours=saat_once)).replace(second=0, microsecond=0)
+    gun = datetime.now() - timedelta(days=saat_once // 24 + 1)              # geçmiş bir günün mesai sonu
+    bitis = gun.replace(hour=18, minute=0, second=0, microsecond=0)
     return bitis - timedelta(hours=sure_saat, minutes=dakika), bitis
 
 

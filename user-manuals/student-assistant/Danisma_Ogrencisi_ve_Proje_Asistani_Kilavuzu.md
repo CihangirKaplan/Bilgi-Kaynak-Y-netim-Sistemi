@@ -34,6 +34,8 @@ Danışma masasında geçirdiğiniz süre, **Görevi Başlat** ve **Görevi Biti
 - **Onaylandı:** Yönetici görevi onayladı; süreniz geçerli sayıldı.
 
 Görevi başlatmayı ya da bitirmeyi **unuttuysanız** kendiniz düzeltemezsiniz; **Memur**'a ya da yöneticiye haber verin, süreyi onlar düzenler.
+Görev yalnızca **08:00–18:00 arasında başlatılabilir**; bitirme her saatte yapılabilir. 18:00'den sonra bitirilen görev yönetici ekranında uyarıyla işaretlenir.
+
 Görevi **bitirmeyi unutursanız** süre uzar: bir görev **en fazla 10 saat** (mesai süresi) olabilir; 10 saati aşan görevler yönetici ekranında "uzun görev" diye işaretlenir ve onaylanmadan önce saatleri kontrol edilir. Mümkünse görevi işiniz biter bitmez bitirin.
 
 ## 2. Danışan oluşturmak
