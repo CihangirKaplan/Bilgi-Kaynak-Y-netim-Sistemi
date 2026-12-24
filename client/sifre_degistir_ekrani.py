@@ -4,6 +4,7 @@ import json
 import os
 import time
 import requests
+from client.hareketsizlik import MESAJ as HAREKETSIZLIK_MESAJI, izlemeyi_baslat
 from client.api_yoneticisi import (
     oturum_kontrollu_istek,
     oturum_hatasi_mi,
@@ -284,6 +285,7 @@ class SifreDegistirEkrani(QWidget):
             self._api_token_reddedildi
         )
 
+        self._hareketsizlik = izlemeyi_baslat()
         self._oturum_zamanlayici.start()
         QTimer.singleShot(
             0, self._oturum_suresini_kontrol_et
@@ -307,7 +309,10 @@ class SifreDegistirEkrani(QWidget):
         if self._oturum_kapatiliyor:
             return
 
-        if time.time() >= self._token_bitis_zamani:
+        izleyici = getattr(self, "_hareketsizlik", None)
+        if izleyici is not None and izleyici.suresi_doldu():
+            self._oturum_sonlandir("hareketsiz")
+        elif time.time() >= self._token_bitis_zamani:
             self._oturum_sonlandir()
 
     def _api_token_reddedildi(self, token, neden):
@@ -340,12 +345,11 @@ class SifreDegistirEkrani(QWidget):
             else "Oturumunuz geçersiz hâle gelmiştir.\n\n"
         )
 
-        QMessageBox.information(
-            self,
-            "Oturum Sona Erdi",
-            mesaj + "Uygulamayı kullanmaya devam etmek için "
-            "lütfen yeniden giriş yapın."
-        )
+        metin = mesaj + "Uygulamayı kullanmaya devam etmek için lütfen yeniden giriş yapın."
+        if getattr(self, "_oturum_nedeni", None) == "hareketsiz":
+            metin = HAREKETSIZLIK_MESAJI
+
+        QMessageBox.information(self, "Oturum Sona Erdi", metin)
 
         self.close()
 

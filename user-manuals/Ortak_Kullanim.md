@@ -37,6 +37,8 @@ telefonla doğruladıktan sonra** geçici bir şifre verir. (Güvenlik için tal
 
 ### Oturum süresi
 Oturumunuz giriş yaptıktan yaklaşık **45 dakika** sonra sona erer. Süre dolduğunda sistem sizi uyarır ve yeniden giriş ister.
+
+**20 dakika** boyunca fare ya da klavye kullanmazsanız oturum, 45 dakika dolmadan da kapanır ve giriş ekranına dönülür. Açık bir formda kaydedilmemiş bilgiler kaybolur.
 Yarım kalan bir formu kaydetmeden önce oturumunuzun süresine dikkat edin.
 
 **Çıkış Yap** ya da başka bir bilgisayarda aynı hesapla çıkış yapılması oturumu hemen kapatır; eski oturumla yapılan istek
