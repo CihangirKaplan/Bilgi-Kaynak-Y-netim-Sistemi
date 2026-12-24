@@ -4,6 +4,7 @@ from datetime import datetime
 
 import requests
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.tablo_tasarimi import cihaz_hucresi_uygula, cihaz_ipucu
 from client.api_yoneticisi import (
@@ -155,7 +156,9 @@ class CihazRaporlariEkrani(QWidget):
 
         filtre_satiri.addWidget(QLabel("Dönem:"))
         self.donem = QComboBox()
-        self.donem.addItems(["Tümü", "Bugün", "Bu Hafta", "Bu Ay", "Tarih Aralığı"])
+        self.donem.addItems(["Bugün", "Bu Hafta", "Bu Ay", "Tümü", "Tarih Aralığı"])     # yakından uzağa
+        self.donem.setCurrentText("Tümü")
+        donem_listesine_tarih_ekle(self.donem, self._donem_araligi)
         self.donem.currentIndexChanged.connect(self._donem_degisti)
         filtre_satiri.addWidget(self.donem)
 
@@ -318,10 +321,10 @@ class CihazRaporlariEkrani(QWidget):
         self.rapor_sekmeleri.addTab(sayfa, baslik)
         return tablo
 
-    def _donem_araligi(self):
-        """Seçili dönemin (başlangıç, bitiş) tarihlerini döndürür; 'Tümü' için (None, None)."""
+    def _donem_araligi(self, secim=None):
+        """Seçili (ya da verilen) dönemin (başlangıç, bitiş) tarihlerini döndürür; 'Tümü' için (None, None)."""
         bugun = QDate.currentDate()
-        secim = self.donem.currentText()
+        secim = secim or self.donem.currentText()
 
         if secim == "Bugün":
             return bugun, bugun

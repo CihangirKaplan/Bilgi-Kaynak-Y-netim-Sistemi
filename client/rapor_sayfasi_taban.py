@@ -9,6 +9,7 @@ from datetime import datetime
 
 import requests
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.tablo_tasarimi import cihaz_hucresi_uygula
 from client.rapor_cikti import bicim_adi, cikti_dosyasi, kayit_yolu_sec
@@ -169,6 +170,7 @@ class RaporSayfasiTaban(QWidget):
             satir.addWidget(QLabel("Dönem:"))
             self.donem = QComboBox()
             self.donem.addItems(DONEMLER)
+            donem_listesine_tarih_ekle(self.donem, self._donem_araligi)
             satir.addWidget(self.donem)
             self.etiket_baslangic = QLabel("Başlangıç:")
             self.baslangic = QDateEdit()
@@ -223,9 +225,9 @@ class RaporSayfasiTaban(QWidget):
         self.excel_btn.clicked.connect(self.excel_aktar)
 
     # ------------------------------------------------------------------ dönem
-    def _donem_araligi(self):
+    def _donem_araligi(self, secim=None):
         bugun = QDate.currentDate()
-        secim = self.donem.currentText()
+        secim = secim or self.donem.currentText()
         if secim == "Bu Ay":
             ilk = QDate(bugun.year(), bugun.month(), 1)
             return ilk, ilk.addMonths(1).addDays(-1)

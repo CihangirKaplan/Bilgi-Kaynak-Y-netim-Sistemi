@@ -1,6 +1,7 @@
 """TKYS Oda Etkinlikleri yönetim ekranı."""
 
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.diyalog_tabani import KaydirmaliDiyalog
 import calendar
 from datetime import datetime, time as saat_tipi, timedelta
@@ -67,6 +68,19 @@ def tekrar_tarihleri(baslangic, bitis, hafta_gunleri):
         gun += timedelta(days=1)
     return sonuc
 
+
+
+def hazir_donem_araligi(donem, bugun=None):
+    """Hazır dönemin (ilk gün, son gün) date çifti; 'Tümü' / 'Tarih Aralığı' için None. Süzgeç ve listedeki tarih yazısı bunu kullanır."""
+    bugun = bugun or datetime.now().date()
+    if donem == "Bugün":
+        return bugun, bugun
+    if donem == "Bu Hafta":
+        ilk = bugun - timedelta(days=bugun.weekday())
+        return ilk, ilk + timedelta(days=6)
+    if donem == "Bu Ay":
+        return bugun.replace(day=1), bugun.replace(day=calendar.monthrange(bugun.year, bugun.month)[1])
+    return None
 
 class TekrarliOturumDialog(KaydirmaliDiyalog):
     """Düzenli etkinlik için tarih aralığı + haftanın günleri + saat seçerek birçok oturumu tek seferde üretir."""
@@ -674,7 +688,9 @@ class OdaEtkinlikleriEkrani(QWidget):
         self.durum_filtre = QComboBox()
         self.durum_filtre.addItems(["Tümü", "Planlandı", "Devam Ediyor", "Tamamlandı", "İptal Edildi"])
         self.donem = QComboBox()
-        self.donem.addItems(["Tümü", "Bugün", "Bu Hafta", "Bu Ay", "Tarih Aralığı"])
+        self.donem.addItems(["Bugün", "Bu Hafta", "Bu Ay", "Tümü", "Tarih Aralığı"])     # yakından uzağa
+        self.donem.setCurrentText("Tümü")
+        donem_listesine_tarih_ekle(self.donem, hazir_donem_araligi)
 
         durum_etiketi = QLabel("Durum")
         durum_etiketi.setObjectName("etiket")
@@ -981,25 +997,9 @@ class OdaEtkinlikleriEkrani(QWidget):
         except (ValueError, TypeError, KeyError):
             return False
 
-        bugun = datetime.now().date()
-
-        if donem == "Bugün":
-            aralik_bas = bugun
-            aralik_bit = bugun
-
-        elif donem == "Bu Hafta":
-            aralik_bas = bugun - timedelta(
-                days=bugun.weekday()
-            )
-            aralik_bit = aralik_bas + timedelta(days=6)
-
-        elif donem == "Bu Ay":
-            aralik_bas = bugun.replace(day=1)
-            aralik_bit = bugun.replace(
-                day=calendar.monthrange(
-                    bugun.year, bugun.month
-                )[1]
-            )
+        hazir = hazir_donem_araligi(donem)
+        if hazir is not None:
+            aralik_bas, aralik_bit = hazir
 
         else:
             aralik_bas = self.tarih_bas.date().toPython()
