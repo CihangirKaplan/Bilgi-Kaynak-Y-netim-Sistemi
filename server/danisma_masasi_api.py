@@ -1,5 +1,5 @@
 """Danışma Masası uçları: öğrencinin kendi oturumu (görev) ve yönetici ekranı (onay, düzenleme, listeleme). `server/sunucu.py` içinden ayrıldı."""
-from datetime import datetime
+from datetime import datetime, time
 
 from fastapi import APIRouter, HTTPException
 import psycopg2
@@ -12,9 +12,32 @@ from server.vt_baglanti import vt_baglan
 from server.yetki_baglama import yetkiyle_bagla
 
 
+# Danışma masası görevi mesai saatleri içinde olur (randevu, cihaz rezervasyonu ve oda etkinliğiyle aynı aralık).
+DANISMA_MESAI_BASLANGIC = time(8, 0)
+DANISMA_MESAI_BITIS = time(18, 0)
+DANISMA_MESAI_MESAJI = "Görev saatleri aynı gün içinde 08:00 ile 18:00 arasında olmalıdır."
+DANISMA_MESAI_DISI_BASLATMA_MESAJI = "Görev yalnızca 08:00 ile 18:00 arasında başlatılabilir."
+
+
+def _simdi():
+    return datetime.now()
+
+
+def danisma_gorevi_mesai_disi_mi(baslangic, bitis):
+    return not (
+        baslangic.date() == bitis.date()
+        and DANISMA_MESAI_BASLANGIC <= baslangic.time()
+        and bitis.time() <= DANISMA_MESAI_BITIS
+    )
+
+
 def danisma_oturumu_baslat(
     kullanici_id: int | None = None
 ):
+    # Bitirme her saatte serbesttir (açık görev kalmasın); yalnız başlatma mesaiye bağlıdır.
+    if not DANISMA_MESAI_BASLANGIC <= _simdi().time() < DANISMA_MESAI_BITIS:
+        raise HTTPException(status_code=409, detail=DANISMA_MESAI_DISI_BASLATMA_MESAJI)
+
     conn = None
     cursor = None
 
@@ -558,6 +581,7 @@ def danisma_yonetim_oturumlari(
                 "onaylandi_mi": onay,
                 # Mesai süresini aşan görev: öğrenci bitirmeyi unutmuş olabilir, onaylamadan önce saatler kontrol edilmeli.
                 "uzun_gorev": toplam_saniye > DANISMA_GOREV_EN_UZUN_SAAT * 3600,
+                "mesai_disi": bitis is not None and danisma_gorevi_mesai_disi_mi(baslangic, bitis),
             })
 
         return {
@@ -815,6 +839,9 @@ def danisma_yonetim_oturum_olustur(
                 detail=DANISMA_GOREV_COK_UZUN_MESAJI
             )
 
+        if danisma_gorevi_mesai_disi_mi(veri.baslangic_zamani, veri.bitis_zamani):
+            raise HTTPException(status_code=422, detail=DANISMA_MESAI_MESAJI)
+
         if veri.bitis_zamani > datetime.now():
             raise HTTPException(
                 status_code=422,
@@ -959,6 +986,9 @@ def danisma_yonetim_oturum_duzenle(
                 status_code=422,
                 detail=DANISMA_GOREV_COK_UZUN_MESAJI
             )
+
+        if danisma_gorevi_mesai_disi_mi(baslangic, bitis):
+            raise HTTPException(status_code=422, detail=DANISMA_MESAI_MESAJI)
 
         if bitis > datetime.now():
             raise HTTPException(

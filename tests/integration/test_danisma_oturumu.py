@@ -7,6 +7,12 @@ from fastapi import HTTPException
 from server.sunucu import danisma_oturumu_baslat
 
 
+@pytest.fixture(autouse=True)
+def mesai_icinde():
+    with patch("server.danisma_masasi_api._simdi", return_value=datetime(2026, 10, 21, 10, 0)):
+        yield
+
+
 def test_danisma_oturumu_baslat_basarili():
     conn = MagicMock()
     cursor = conn.cursor.return_value

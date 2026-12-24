@@ -1,6 +1,6 @@
 """TKYS - Danışma Masası Yönetimi (Memur / Admin)."""
 
-from datetime import datetime
+from datetime import datetime, time, timedelta
 
 import requests
 from client.ogrenci_gorunen_ad import gorunen_adlar
@@ -43,6 +43,43 @@ UZUN_GOREV_IPUCU = (
     f"Görev {GOREV_EN_UZUN_SAAT} saatten uzun: öğrenci görevi bitirmeyi unutmuş olabilir. "
     "Onaylamadan önce saatleri kontrol edin, gerekirse Düzenle ile düzeltin."
 )
+
+
+GOREV_MESAI_BASLANGIC = time(8, 0)
+GOREV_MESAI_BITIS = time(18, 0)
+GOREV_MESAI_MESAJI = "Görev saatleri aynı gün içinde 08:00 ile 18:00 arasında olmalıdır."
+MESAI_DISI_IPUCU = (
+    "Görev mesai saatleri (08:00-18:00) dışına taşıyor. "
+    "Onaylamadan önce saatleri kontrol edin, gerekirse Düzenle ile düzeltin."
+)
+
+
+def gorev_saati_mesai_disi_mi(baslangic, bitis):
+    return not (
+        baslangic.date() == bitis.date()
+        and GOREV_MESAI_BASLANGIC <= baslangic.time()
+        and bitis.time() <= GOREV_MESAI_BITIS
+    )
+
+
+def gorev_uyarisi(oturum):
+    """Onaydan önce saatleri kontrol edilmesi gereken görev için açıklama; sorun yoksa boş metin."""
+    if gorev_uzun_mu(oturum):
+        return UZUN_GOREV_IPUCU
+    if isinstance(oturum, dict) and oturum.get("mesai_disi"):
+        return MESAI_DISI_IPUCU
+    return ""
+
+
+def varsayilan_gorev_zamani(simdi):
+    """Yeni kayıt formunun açılış saatleri: mesai içinde kalan son bir saat (mesai başlamadıysa bir önceki gün)."""
+    gun = simdi.date()
+    if simdi.time() <= GOREV_MESAI_BASLANGIC:
+        gun -= timedelta(days=1)
+        bitis = datetime.combine(gun, GOREV_MESAI_BITIS)
+    else:
+        bitis = min(simdi.replace(second=0, microsecond=0), datetime.combine(gun, GOREV_MESAI_BITIS))
+    return max(bitis - timedelta(hours=1), datetime.combine(gun, GOREV_MESAI_BASLANGIC)), bitis
 
 
 def gorev_uzun_mu(oturum):
@@ -452,7 +489,7 @@ class DanismaMasasiYonetimi(QWidget):
             self.tablo.setRowCount(len(oturumlar))
 
             for satir, oturum in enumerate(oturumlar):
-                uzun = gorev_uzun_mu(oturum)
+                uyari = gorev_uyarisi(oturum)
                 degerler = [
                     oturum.get("ad_soyad", ""),
                     oturum.get("ogrenci_numarasi", ""),
@@ -480,7 +517,7 @@ class DanismaMasasiYonetimi(QWidget):
                                 f"{toplam_dakika // 60} sa "
                                 f"{toplam_dakika % 60:02d} dk"
                             )
-                        if uzun:
+                        if uyari:
                             deger = f"⚠ {deger}"
 
                     if sutun == 5:
@@ -505,9 +542,9 @@ class DanismaMasasiYonetimi(QWidget):
                     elif sutun == 1:
                         hucre.setForeground(QColor("#617493"))
 
-                    elif sutun == 4 and uzun:
+                    elif sutun == 4 and uyari:
                         hucre.setForeground(QColor("#B45309"))
-                        hucre.setToolTip(UZUN_GOREV_IPUCU)
+                        hucre.setToolTip(uyari)
                         font = hucre.font()
                         font.setBold(True)
                         hucre.setFont(font)
@@ -619,9 +656,9 @@ class DanismaMasasiYonetimi(QWidget):
             "Seçilen tamamlanmış görevi onaylamak istiyor musunuz?"
         )
         onay_penceresi.setIcon(QMessageBox.Question)
-        if gorev_uzun_mu(oturum):
+        if gorev_uyarisi(oturum):
             onay_penceresi.setIcon(QMessageBox.Warning)
-            onay_penceresi.setInformativeText(UZUN_GOREV_IPUCU)
+            onay_penceresi.setInformativeText(gorev_uyarisi(oturum))
 
         evet_btn = onay_penceresi.addButton(
             "Evet", QMessageBox.YesRole
@@ -707,7 +744,7 @@ class DanismaMasasiYonetimi(QWidget):
             )
 
     def yeni_gorev_penceresi(self):
-        from PySide6.QtCore import QDateTime, QTime
+        from PySide6.QtCore import QDateTime
         from PySide6.QtWidgets import (
             QComboBox, QDateTimeEdit, QDialog,
             QDialogButtonBox, QFormLayout
@@ -747,7 +784,7 @@ class DanismaMasasiYonetimi(QWidget):
             pencere, form,
             "Görev Kaydı Ekle",
             "Öğrenci için yeni görev kaydı oluşturun. "
-            f"Bir görev en fazla {GOREV_EN_UZUN_SAAT} saat olabilir."
+            "Görev saatleri 08:00 ile 18:00 arasında olmalıdır."
         )
 
         ogrenci_sec = QComboBox()
@@ -759,21 +796,16 @@ class DanismaMasasiYonetimi(QWidget):
             ogrenci_sec.addItem(gorunen, ogrenci["ogrenci_id"])
             ogrenci_sec.setItemData(ogrenci_sec.count() - 1, ayrinti, Qt.ToolTipRole)               # numara ve tür fare üstüne gelince görünür
 
-        def dakikaya_yuvarla(zaman):
-            """Saat kutusu saniyeyi göstermediği için varsayılan zamanın saniyesi sıfırlanır (görünmeyen saniye kaydedilmesin)."""
-            return QDateTime(zaman.date(), QTime(zaman.time().hour(), zaman.time().minute(), 0))
-
         baslangic = QDateTimeEdit()
         baslangic.setCalendarPopup(True)
         baslangic.setDisplayFormat("dd.MM.yyyy HH:mm")
-        baslangic.setDateTime(
-            dakikaya_yuvarla(QDateTime.currentDateTime().addSecs(-3600))
-        )
+        ilk, son = varsayilan_gorev_zamani(datetime.now())
+        baslangic.setDateTime(QDateTime(ilk))
 
         bitis = QDateTimeEdit()
         bitis.setCalendarPopup(True)
         bitis.setDisplayFormat("dd.MM.yyyy HH:mm")
-        bitis.setDateTime(dakikaya_yuvarla(QDateTime.currentDateTime()))
+        bitis.setDateTime(QDateTime(son))
 
         form.addRow("Öğrenci:", ogrenci_sec)
         form.addRow("Başlangıç:", baslangic)
@@ -812,6 +844,10 @@ class DanismaMasasiYonetimi(QWidget):
                 QMessageBox.warning(
                     pencere, "Görev Çok Uzun", GOREV_COK_UZUN_MESAJI
                 )
+                return
+
+            if gorev_saati_mesai_disi_mi(bas, bit):
+                QMessageBox.warning(pencere, "Mesai Dışı", GOREV_MESAI_MESAJI)
                 return
 
             if bit > datetime.now():
@@ -896,7 +932,7 @@ class DanismaMasasiYonetimi(QWidget):
             pencere, form,
             "Danışma Masası Görevini Düzenle",
             "Seçilen görevin başlangıç ve bitiş zamanını güncelleyin. "
-            f"Bir görev en fazla {GOREV_EN_UZUN_SAAT} saat olabilir."
+            "Görev saatleri 08:00 ile 18:00 arasında olmalıdır."
         )
 
         ogrenci = QLabel(oturum.get("ad_soyad", ""))
@@ -967,6 +1003,10 @@ class DanismaMasasiYonetimi(QWidget):
                     "Görev Çok Uzun",
                     GOREV_COK_UZUN_MESAJI
                 )
+                return
+
+            if gorev_saati_mesai_disi_mi(bas, bit):
+                QMessageBox.warning(pencere, "Mesai Dışı", GOREV_MESAI_MESAJI)
                 return
 
             if bit > datetime.now():

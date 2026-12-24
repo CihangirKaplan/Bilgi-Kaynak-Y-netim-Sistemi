@@ -117,8 +117,8 @@ Danışma öğrencilerinin **görev kayıtlarını** yönetirsiniz. Liste, her g
 - **✓ Seçilen Görevi Onayla:** Biten bir görevi onaylar. **Devam eden** görev onaylanamaz; **zaten onaylanmış** görev tekrar onaylanamaz.
 - **↶ Onayı Geri Al:** Onaylanmış bir görevin onayını kaldırır; görev yeniden "Onay Bekliyor" olur ve düzenlenebilir. Yanlışlıkla onayladıysanız ya da onaylanmış görevin saatlerini düzeltmeniz gerekiyorsa kullanın. İşlem denetim kaydına yazılır. (Görevler silinemez.)
 - **＋ Görev Kaydı Ekle:** Öğrencinin görevini elle girersiniz (**Öğrenci**, **Başlangıç**, **Bitiş**). Öğrenci listesinde yalnızca **danışma masası öğrencileri** bulunur. Öğrenci görevi başlatmayı/bitirmeyi unuttuysa bu yolla düzeltirsiniz. Aktif danışma masası öğrencisi yoksa sistem bunu söyler.
-  **Bir görev en fazla 10 saat olabilir** (mesai süresi 08:00–18:00); daha uzun çalışmayı ayrı görevler olarak girin, aksi halde "Bir görev en fazla 10 saat olabilir" uyarısı çıkar.
-- **✎ Seçilen Görevi Düzenle:** Başlangıç ve bitişi düzeltir (aynı 10 saat sınırı geçerlidir). Düzeltmede **önceki ve yeni saatler denetim kaydına** yazılır. **Onaylanmış** görev düzenlenemez; önce **Onayı Geri Al**'ı kullanın.
+  **Görev saatleri aynı gün içinde 08:00–18:00 arasında olmalıdır**; dışındaki saatler kaydedilmez. Bir görev en fazla 10 saat olabilir.
+- **✎ Seçilen Görevi Düzenle:** Başlangıç ve bitişi düzeltir (aynı saat kuralları geçerlidir). Düzeltmede **önceki ve yeni saatler denetim kaydına** yazılır. **Onaylanmış** görev düzenlenemez; önce **Onayı Geri Al**'ı kullanın.
 - **Uzun görev işareti:** Öğrenci görevi bitirmeyi unutmuşsa süre 10 saati aşar; listede böyle görevler işaretlenir (öğrenci görevi bitirmeyi unutmuş olabilir). **Onaylamadan önce saatleri kontrol edip gerekirse Düzenle ile düzeltin.**
 - Onay bekleyen görevler **🔔 bildirim** olarak da size gelir; bildirime tıklayınca ilgili sayfa açılır.
 
