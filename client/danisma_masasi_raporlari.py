@@ -4,6 +4,7 @@ from datetime import datetime
 
 import requests
 from client.ogrenci_gorunen_ad import gorunen_adlar
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.danisma_rapor_excel import excel_dosyasi_olustur
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
@@ -190,13 +191,15 @@ class DanismaMasasiRaporlari(QWidget):
 
         filtre_satiri.addWidget(filtre_etiketi("Dönem"))
         self.donem = QComboBox()
-        self.donem.addItems([
-            "Tümü",
+        self.donem.addItems([          # yakından uzağa
             "Bugün",
             "Bu Hafta",
             "Geçen Hafta",
+            "Tümü",
             "Tarih Aralığı"
         ])
+        self.donem.setCurrentText("Tümü")
+        donem_listesine_tarih_ekle(self.donem, self._hazir_aralik)
         self.donem.currentIndexChanged.connect(
             self._tarih_alanlari
         )
@@ -392,23 +395,25 @@ class DanismaMasasiRaporlari(QWidget):
         super().showEvent(olay)
         self._kompakt_guncelle()
 
+    @staticmethod
+    def _hazir_aralik(secim):
+        """Hazır dönemin (ilk gün, son gün) QDate çifti; 'Tümü' / 'Tarih Aralığı' için None."""
+        bugun = QDate.currentDate()
+        if secim == "Bugün":
+            return bugun, bugun
+        if secim == "Bu Hafta":
+            return bugun.addDays(1 - bugun.dayOfWeek()), bugun
+        if secim == "Geçen Hafta":
+            bu_hafta = bugun.addDays(1 - bugun.dayOfWeek())
+            return bu_hafta.addDays(-7), bu_hafta.addDays(-1)
+        return None
+
     def _tarih_alanlari(self, *args):
         secim = self.donem.currentText()
-        bugun = QDate.currentDate()
-
-        if secim == "Bugün":
-            self.baslangic.setDate(bugun)
-            self.bitis.setDate(bugun)
-
-        elif secim == "Bu Hafta":
-            pazartesi = bugun.addDays(1 - bugun.dayOfWeek())
-            self.baslangic.setDate(pazartesi)
-            self.bitis.setDate(bugun)
-
-        elif secim == "Geçen Hafta":
-            bu_hafta = bugun.addDays(1 - bugun.dayOfWeek())
-            self.baslangic.setDate(bu_hafta.addDays(-7))
-            self.bitis.setDate(bu_hafta.addDays(-1))
+        hazir = self._hazir_aralik(secim)
+        if hazir is not None:
+            self.baslangic.setDate(hazir[0])
+            self.bitis.setDate(hazir[1])
 
         ozel = secim == "Tarih Aralığı"
         self.baslangic.setEnabled(ozel)
@@ -422,23 +427,12 @@ class DanismaMasasiRaporlari(QWidget):
             )
 
     def _parametreler(self):
-        bugun = QDate.currentDate()
         secim = self.donem.currentText()
         params = {}
+        hazir = self._hazir_aralik(secim)
 
-        if secim == "Bugün":
-            bas, bit = bugun, bugun
-
-        elif secim == "Bu Hafta":
-            bas = bugun.addDays(1 - bugun.dayOfWeek())
-            bit = bugun
-
-        elif secim == "Geçen Hafta":
-            bu_hafta = bugun.addDays(
-                1 - bugun.dayOfWeek()
-            )
-            bas = bu_hafta.addDays(-7)
-            bit = bu_hafta.addDays(-1)
+        if hazir is not None:
+            bas, bit = hazir
 
         elif secim == "Tarih Aralığı":
             bas = self.baslangic.date()

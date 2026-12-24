@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from client.akis_duzeni import AkisDuzeni
 from client.donem_ipucu import donem_ipucu_etiketi
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.tablo_tasarimi import cihaz_hucresi_uygula
 from client.sayfa_tema import TABLO_STILI, golge, kart_olustur, liste_sayfasi_stili
 from client.api_yoneticisi import (
@@ -402,6 +403,21 @@ def metin(deger):
 GENIS_ALT_SIRA = 1180      # bu genişliğin altında alt sıradaki 3. tablo ikinci satıra iner
 
 
+
+def hazir_donem_araligi(secim):
+    """Hazır dönemin (ilk gün, son gün) QDate çifti; 'Tarih Aralığı' için None."""
+    bugun = QDate.currentDate()
+    if secim == "Bugün":
+        return bugun, bugun
+    if secim == "Bu Hafta":
+        return bugun.addDays(1 - bugun.dayOfWeek()), bugun
+    if secim == "Bu Ay":
+        return QDate(bugun.year(), bugun.month(), 1), bugun
+    if secim == "Geçen Ay":
+        son = QDate(bugun.year(), bugun.month(), 1).addDays(-1)
+        return QDate(son.year(), son.month(), 1), son
+    return None
+
 class YonetimRaporlariEkrani(QWidget):
 
     def __init__(self, api_url, token, parent=None):
@@ -603,6 +619,7 @@ class YonetimRaporlariEkrani(QWidget):
             "Geçen Ay", "Tarih Aralığı"
         ])
         self.donem.setCurrentText("Bu Ay")
+        donem_listesine_tarih_ekle(self.donem, hazir_donem_araligi)
         self.donem.setStyleSheet(DAR_ACILIR_KUTU_STILI)                 # genel stilin 170 px alt sınırı kaldırılır: satır tek sıraya sığsın
         self.donem.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.donem.setMinimumContentsLength(10)
@@ -948,21 +965,9 @@ class YonetimRaporlariEkrani(QWidget):
             self.bitis.setDate(son)
 
     def secili_tarihler(self):
-        bugun = QDate.currentDate()
-        secim = self.donem.currentText()
-
-        if secim == "Bugün":
-            return bugun, bugun
-        if secim == "Bu Hafta":
-            return bugun.addDays(1 - bugun.dayOfWeek()), bugun
-        if secim == "Bu Ay":
-            return QDate(bugun.year(), bugun.month(), 1), bugun
-        if secim == "Geçen Ay":
-            son = QDate(
-                bugun.year(), bugun.month(), 1
-            ).addDays(-1)
-            return QDate(son.year(), son.month(), 1), son
-
+        hazir = hazir_donem_araligi(self.donem.currentText())
+        if hazir is not None:
+            return hazir
         return self.baslangic.date(), self.bitis.date()
 
     def tarih_parametreleri(self):

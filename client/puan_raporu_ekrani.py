@@ -8,6 +8,7 @@ from datetime import datetime
 
 import requests
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import (
     istek_hatasi_metni,
@@ -39,7 +40,8 @@ from PySide6.QtWidgets import (
 )
 from client.tablo_siralama import siralanabilir_yap
 
-DONEMLER = ["Bu Yıl", "Geçen Yıl", "Son 6 Ay", "Bu Ay", "Tümü", "Tarih Aralığı"]
+DONEMLER = ["Bu Ay", "Son 6 Ay", "Bu Yıl", "Geçen Yıl", "Tümü", "Tarih Aralığı"]     # yakından uzağa
+VARSAYILAN_DONEM = "Bu Yıl"
 TURLER = [("Tümü", None), ("Gönüllü Öğrenci", "GONULLU"), ("Danışma Masası Öğrencisi", "DANISMA_MASASI"),
           ("Asistan Öğrenci", "ASISTAN")]
 DURUMLAR = [("Tümü", None), ("Aktif", "aktif"), ("Pasif", "pasif")]
@@ -129,6 +131,8 @@ class PuanRaporuEkrani(QWidget):
         satir1.addWidget(QLabel("Dönem:"))
         self.donem = QComboBox()
         self.donem.addItems(DONEMLER)
+        self.donem.setCurrentText(VARSAYILAN_DONEM)
+        donem_listesine_tarih_ekle(self.donem, self._donem_araligi)
         self.donem.setToolTip("Raporlanacak dönemi seçin. 'Bu Yıl' yıl sonu raporu için uygundur.")
         satir1.addWidget(self.donem)
 
@@ -279,10 +283,10 @@ class PuanRaporuEkrani(QWidget):
         self._donem_tarihlerini_yaz()
 
     # ------------------------------------------------------------------ filtreler
-    def _donem_araligi(self):
-        """Seçili dönemin (başlangıç, bitiş) QDate çifti; 'Tümü' için (None, None)."""
+    def _donem_araligi(self, secim=None):
+        """Seçili (ya da verilen) dönemin (başlangıç, bitiş) QDate çifti; 'Tümü' için (None, None)."""
         bugun = QDate.currentDate()
-        secim = self.donem.currentText()
+        secim = secim or self.donem.currentText()
         if secim == "Bu Yıl":
             return QDate(bugun.year(), 1, 1), QDate(bugun.year(), 12, 31)
         if secim == "Geçen Yıl":

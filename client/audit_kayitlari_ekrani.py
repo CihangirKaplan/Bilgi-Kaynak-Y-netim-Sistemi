@@ -2,6 +2,7 @@ from datetime import datetime
 import re
 import requests
 from client.donem_ipucu import ipucunu_satirin_ustune_koy
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import istek_hatasi_metni, oturum_kontrollu_istek, oturum_hatasi_mi
 
@@ -431,7 +432,9 @@ class AuditKayitlariEkrani(QWidget):
         donem_etiketi.setObjectName("etiket")
         arama_satiri.addWidget(donem_etiketi)
         self.donem_secimi = QComboBox()
-        self.donem_secimi.addItems(["Tümü", "Bugün", "Son 7 Gün", "Son 30 Gün", "Tarih Aralığı"])
+        self.donem_secimi.addItems(["Bugün", "Son 7 Gün", "Son 30 Gün", "Tümü", "Tarih Aralığı"])     # yakından uzağa
+        self.donem_secimi.setCurrentText("Tümü")
+        donem_listesine_tarih_ekle(self.donem_secimi, self._hazir_aralik)
         self.donem_secimi.setCursor(Qt.CursorShape.PointingHandCursor)
         arama_satiri.addWidget(self.donem_secimi, 1)
         self._donem_ipucu = ipucunu_satirin_ustune_koy(filtre_duzen, arama_satiri, self.donem_secimi)      # açıklama: satırın üstünde (kısa ekranda gizlenir)
@@ -752,21 +755,21 @@ class AuditKayitlariEkrani(QWidget):
             kayit, tarih = self._satir_kayitlari[sira]
             self._audit_detayini_goster(kayit, tarih)
 
+    @staticmethod
+    def _hazir_aralik(secim):
+        """Hazır dönemin (ilk gün, son gün) QDate çifti; 'Tümü' / 'Tarih Aralığı' için None."""
+        bugun = QDate.currentDate()
+        gun_sayisi = {"Bugün": 1, "Son 7 Gün": 7, "Son 30 Gün": 30}.get(secim)
+        if gun_sayisi is None:
+            return None
+        return bugun.addDays(1 - gun_sayisi), bugun
+
     def _donem_degisti(self, *_):
         secim = self.donem_secimi.currentText()
-        bugun = QDate.currentDate()
-
-        if secim == "Bugün":
-            self.baslangic.setDate(bugun)
-            self.bitis.setDate(bugun)
-
-        elif secim == "Son 7 Gün":
-            self.baslangic.setDate(bugun.addDays(-6))
-            self.bitis.setDate(bugun)
-
-        elif secim == "Son 30 Gün":
-            self.baslangic.setDate(bugun.addDays(-29))
-            self.bitis.setDate(bugun)
+        hazir = self._hazir_aralik(secim)
+        if hazir is not None:
+            self.baslangic.setDate(hazir[0])
+            self.bitis.setDate(hazir[1])
 
         self.tarih_alani.setVisible(secim == "Tarih Aralığı")
 
@@ -777,7 +780,7 @@ class AuditKayitlariEkrani(QWidget):
     def filtreleri_temizle(self):
         self.kullanici_arama.clear()
         self.olay_secimi.temizle()
-        self.donem_secimi.setCurrentIndex(0)
+        self.donem_secimi.setCurrentText("Tümü")
         self.baslangic.setDate(QDate.currentDate().addDays(-7))
         self.bitis.setDate(QDate.currentDate())
         self.offset = 0
@@ -840,7 +843,7 @@ class AuditKayitlariEkrani(QWidget):
         olay = self.olay_secimi.secilenler()
         if olay:
             parametreler["olay_turu"] = olay
-        if self.donem_secimi.currentIndex() != 0:
+        if self.donem_secimi.currentText() != "Tümü":
             if self.baslangic.date() > self.bitis.date():
                 raise ValueError("Başlangıç tarihi bitiş tarihinden sonra olamaz.")
             parametreler["baslangic_tarihi"] = self.baslangic.date().toString("yyyy-MM-dd")

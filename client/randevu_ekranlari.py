@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor, QTextCharFormat, QPixmap, QPainter, QIcon
 from PySide6.QtWidgets import QStyledItemDelegate, QMenu
 from PySide6.QtWidgets import QCheckBox
 from client.bildirim_toast import basari_bildirimi
+from client.donem_tarihleri import donem_listesine_tarih_ekle
 from datetime import datetime, timedelta
 
 from client.siniflandirma import (GORUSME_TIPLERI, gorusme_etiketi, terapi_etiketi, terapi_kutusunu_doldur)
@@ -869,10 +870,11 @@ DURUM_RENKLERI = {
     "GELMEDI": ("#FCE7F3", "#BE185D"),
     "IPTAL_EDILDI": ("#F1F5F9", "#64748B"),
 }
-DONEM_SECENEKLERI = [
-    ("tumu", "Tüm tarihler"), ("bugun", "Bugün"), ("hafta", "Bu hafta"),
-    ("ay", "Bu ay"), ("ozel", "Özel aralık"),
+DONEM_SECENEKLERI = [          # yakından uzağa
+    ("bugun", "Bugün"), ("hafta", "Bu hafta"), ("ay", "Bu ay"),
+    ("tumu", "Tüm tarihler"), ("ozel", "Özel aralık"),
 ]
+VARSAYILAN_DONEM = "tumu"
 RANDEVU_LISTE_SINIRI = 2000   # "Tüm tarihler" seçiliyken sunucudan istenen en çok kayıt (en yeniler)
 DURUM_SECENEKLERI = [
     (None, "Tüm durumlar"), ("PLANLANDI", "Planlandı"), ("TAMAMLANDI", "Tamamlandı"),
@@ -1141,6 +1143,11 @@ class RandevuAnaEkrani(QWidget):
         self.cmb_donem = QComboBox()
         for anahtar, etiket in DONEM_SECENEKLERI:
             self.cmb_donem.addItem(etiket, anahtar)
+        self.cmb_donem.setCurrentIndex(self.cmb_donem.findData(VARSAYILAN_DONEM))
+        etiket_anahtari = {etiket: anahtar for anahtar, etiket in DONEM_SECENEKLERI}
+        donem_listesine_tarih_ekle(
+            self.cmb_donem, lambda etiket: donem_araligi(etiket_anahtari.get(etiket), datetime.now().date())
+        )
         self.cmb_donem.currentIndexChanged.connect(self._donem_degisti)
         self._son_pencere = None   # sunucudan en son istenen (başlangıç, bitiş); None = tüm tarihler
         self._pencere_yuklendi = False
