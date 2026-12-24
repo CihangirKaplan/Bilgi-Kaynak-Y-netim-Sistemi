@@ -44,7 +44,7 @@ def test_delege_secenek_metnini_degistirmez(uygulama):
     delege = donem_listesine_tarih_ekle(kutu, lambda m: (date(2026, 12, 24), date(2026, 12, 24)) if m == "Bugün" else None)
     assert isinstance(kutu.itemDelegate(), DonemTarihDelegesi)
     assert kutu.itemText(0) == "Bugün" and kutu.currentText() == "Bugün"       # sayfaların metin kontrolleri aynen çalışır
-    assert delege.aciklama(kutu.model().index(0, 0)) == "24 Aralık 2026"
+    assert delege.aciklama(kutu.model().index(0, 0)) == "24 Aralık 2026, 00.00–23.59"
     assert delege.aciklama(kutu.model().index(1, 0)) == TUM_KAYITLAR
     assert kutu.view().minimumWidth() > 0
 
@@ -105,7 +105,7 @@ def test_liste_sayfayi_bellekte_tutmaz(uygulama):
     sayfa, kutu = Sayfa(), QComboBox()
     kutu.addItems(["Bugün"])
     delege = donem_listesine_tarih_ekle(kutu, sayfa.aralik)
-    assert delege.aciklama(kutu.model().index(0, 0)) == "24 Aralık 2026"
+    assert delege.aciklama(kutu.model().index(0, 0)) == "24 Aralık 2026, 00.00–23.59"
     referans = weakref.ref(sayfa)
     del sayfa
     gc.collect()

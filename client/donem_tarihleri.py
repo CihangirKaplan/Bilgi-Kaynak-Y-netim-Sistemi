@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QStyle, QStyledItemDelegate
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 TUM_KAYITLAR = "tüm kayıtlar"
 KENDINIZ_SECIN = "başlangıç ve bitişi seçin"
+GUN_SAATLERI = "00.00–23.59"          # "Bugün" takvim günüdür (son 24 saat değil)
 YAZI_RENGI = QColor("#64748B")
 SECILI_YAZI_RENGI = QColor("#DBEAFE")
 ARALIK_BOSLUGU = 28          # seçenek metni ile tarih yazısı arasındaki en az boşluk (px)
@@ -64,7 +65,10 @@ def secenek_aciklamasi(metin, aralik_bul):
         return ""
     if not aralik:
         return ""
-    return aralik_metni(*aralik)
+    yazi = aralik_metni(*aralik)
+    if yazi and sade == "bugün":
+        return f"{yazi}, {GUN_SAATLERI}"
+    return yazi
 
 
 def _zayif(aralik_bul):
