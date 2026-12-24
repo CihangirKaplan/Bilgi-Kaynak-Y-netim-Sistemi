@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from psycopg2.errors import DeadlockDetected
 from pydantic import BaseModel as _DurumBaseModel, Field as _DurumField
 import psycopg2
+from psycopg2 import sql
 
 from server.denetim import ayrintili_kayit_yaz, durum_degisikligi_yaz, psikolog_oda_degisikligini_yaz, psikolog_odalarini_oku
 from server.kullanici_adi_kurali import TURKCE_HARFLER, iskelet_sql, kullanici_adini_normallestir, kullanici_iskeleti, turkce_kucuk
@@ -990,6 +991,107 @@ def kullanici_durum_degistir(
         if conn is not None: conn.close()
 
 
+# Hesapla birlikte kendiliğinden silinen (ON DELETE CASCADE) kayıtlar "geçmiş kaydı" sayılmaz: okundu işareti ve oda ataması.
+_HESAPLA_SILINEN_TABLOLAR = {"psikolog_odalar", "duyuru_okundu"}
+SILME_ENGELI_MESAJI = (
+    "Bu hesabın geçmiş kayıtları var (randevu, rezervasyon, denetim kaydı vb.); kayıtlar ve raporlar bozulmasın diye silinemez. "
+    "Hesap pasif kaldığı sürece giriş yapamaz."
+)
+
+
+def _bagli_kayit_var_mi(cursor, hedef_tablo, degerler, haric=()):
+    """`hedef_tablo`ya yabancı anahtarla bağlı herhangi bir tabloda (haric dışında) bu değerleri taşıyan kayıt var mı?
+
+    Bağlı tablo ve sütunlar sistem katalogundan okunur; sonradan eklenen tablolar da otomatik kapsanır (elle liste tutulmaz)."""
+    cursor.execute(
+        "SELECT c.conrelid::regclass::text, a.attname, ra.attname "
+        "FROM pg_constraint c "
+        "JOIN LATERAL unnest(c.conkey, c.confkey) AS k(sutun, hedef_sutun) ON TRUE "
+        "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.sutun "
+        "JOIN pg_attribute ra ON ra.attrelid = c.confrelid AND ra.attnum = k.hedef_sutun "
+        "WHERE c.contype = 'f' AND c.confrelid = %s::regclass AND c.conrelid <> c.confrelid;",
+        (hedef_tablo,),
+    )
+    for tablo, sutun, hedef_sutun in cursor.fetchall():
+        deger = degerler.get(hedef_sutun)
+        if tablo in haric or deger is None:
+            continue
+        cursor.execute(
+            sql.SQL("SELECT 1 FROM {} WHERE {} = %s LIMIT 1;").format(sql.SQL(tablo), sql.Identifier(sutun)),
+            (deger,),
+        )
+        if cursor.fetchone() is not None:
+            return True
+    return False
+
+
+def kullanici_sil(kullanici_id: int, islem_yapan_id: int | None = None):
+    """Hiçbir geçmiş kaydı olmayan PASİF hesabı kalıcı siler (yanlışlıkla ya da deneme için açılmış hesaplar).
+
+    Kendi hesap, ADMIN hesabı, aktif hesap ve üst roldeki hesap silinemez. Randevu, rezervasyon, danışan, duyuru, parola talebi ya da denetim
+    kaydı gibi herhangi bir bağlı kayıt varsa 409 döner (hesabı pasife almak yeterlidir). Danışma öğrencisi hesabının bağlı öğrenci kaydı,
+    onun da hiçbir kaydı yoksa hesapla birlikte silinir. Silinen içerik kişisel alanlar ayıklanarak denetim kaydına yazılır."""
+    conn = None
+    cursor = None
+    try:
+        conn = vt_baglan(VT_AYARLARI)
+        cursor = conn.cursor()
+
+        if kullanici_id == islem_yapan_id:
+            raise HTTPException(status_code=403, detail="Kendi hesabınızı silemezsiniz.")
+
+        cursor.execute("SELECT r.rol_adi FROM kullanicilar k JOIN roller r ON k.rol_id = r.rol_id WHERE k.kullanici_id = %s;", (islem_yapan_id,))
+        islem_yapan = cursor.fetchone()
+
+        cursor.execute(
+            "SELECT r.rol_adi, k.aktif_mi, k.personel_id FROM kullanicilar k JOIN roller r ON k.rol_id = r.rol_id "
+            "WHERE k.kullanici_id = %s FOR UPDATE OF k;",
+            (kullanici_id,),
+        )
+        hedef = cursor.fetchone()
+        if hedef is None:
+            raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+        hedef_rol, aktif, personel_id = hedef
+        if hedef_rol == "ADMIN":
+            raise HTTPException(status_code=403, detail="ADMIN kullanıcısı silinemez.")
+        if hiyerarsi_ihlali_var_mi(islem_yapan[0] if islem_yapan else None, hedef_rol):
+            raise HTTPException(status_code=403, detail=HIYERARSI_MESAJI)
+        if aktif:
+            raise HTTPException(status_code=409, detail="Aktif hesap silinemez. Önce hesabı pasife alın.")
+
+        if _bagli_kayit_var_mi(cursor, "kullanicilar", {"kullanici_id": kullanici_id, "personel_id": personel_id},
+                               haric=_HESAPLA_SILINEN_TABLOLAR | {"ogrenciler"}):
+            raise HTTPException(status_code=409, detail=SILME_ENGELI_MESAJI)
+
+        cursor.execute("SELECT ogrenci_id FROM ogrenciler WHERE kullanici_id = %s FOR UPDATE;", (kullanici_id,))
+        ogrenci = cursor.fetchone()
+        if ogrenci is not None and _bagli_kayit_var_mi(cursor, "ogrenciler", {"ogrenci_id": ogrenci[0]}):
+            raise HTTPException(status_code=409, detail=SILME_ENGELI_MESAJI)
+
+        from server.denetim import denetim_kaydi_olustur, satiri_sil_ve_ayrintisini_al
+        if ogrenci is not None:
+            silinen = satiri_sil_ve_ayrintisini_al(cursor, "ogrenciler", ogrenci[0])
+            denetim_kaydi_olustur(VT_AYARLARI, "DELETE", islem_yapan_id, "ogrenciler", ogrenci[0], mevcut_cursor=cursor, ayrinti=silinen)
+        silinen = satiri_sil_ve_ayrintisini_al(cursor, "kullanicilar", kullanici_id)
+        silinen["rol"] = hedef_rol
+        denetim_kaydi_olustur(VT_AYARLARI, "DELETE", islem_yapan_id, "kullanicilar", kullanici_id, mevcut_cursor=cursor, ayrinti=silinen)
+        conn.commit()
+        return {"mesaj": "Hesap silindi.", "kullanici_id": kullanici_id}
+    except HTTPException:
+        if conn is not None: conn.rollback()
+        raise
+    except psycopg2.errors.ForeignKeyViolation:
+        # Yarış durumu: kontrolden sonra bir kayıt eklenmiş olabilir; hiçbir şey silinmez.
+        if conn is not None: conn.rollback()
+        raise HTTPException(status_code=409, detail=SILME_ENGELI_MESAJI)
+    except Exception:
+        if conn is not None: conn.rollback()
+        raise HTTPException(status_code=500, detail="İşlem sırasında beklenmeyen bir sunucu hatası oluştu.")
+    finally:
+        if cursor is not None: cursor.close()
+        if conn is not None: conn.close()
+
+
 # (yöntem, yol, uç fonksiyonu, yetki parametresi, gereken yetki, ek yol ayarları): yetki bağımlılığı kayıt sırasında eklenir.
 # Gereken yetki: "IZIN" (izin_kontrol), ("A", "B") (izin_kontrol_biri: biri yeter), Hepsi("A", "B") (izin_kontrol_tumu: hepsi gerekir)
 # veya None (yalnızca oturum açmış olmak).
@@ -1000,6 +1102,7 @@ UCLAR = [
     ("PATCH", "/api/kullanicilar/{kullanici_id}/rol", kullanici_rol_degistir, "islem_yapan_id", "ROL_ATAMA_DEGISTIRME", {}),
     ("POST", "/api/kullanicilar/{kullanici_id}/parola-sifirla", kullanici_parola_sifirla, "islem_yapan_id", "KULLANICI_PAROLA_SIFIRLA", {}),
     ("PATCH", "/api/kullanicilar/{kullanici_id}/durum-degistir", kullanici_durum_degistir, "islem_yapan_id", "KULLANICI_PASIFLESTIR", {}),
+    ("DELETE", "/api/kullanicilar/{kullanici_id}", kullanici_sil, "islem_yapan_id", "KULLANICI_PASIFLESTIR", {}),
 ]
 
 

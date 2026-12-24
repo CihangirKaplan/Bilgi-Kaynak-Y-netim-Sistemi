@@ -21,12 +21,15 @@ SILINEBILIR_TABLOLAR = {
     "roller": "rol_id",
     "ogrenciler": "ogrenci_id",
     "odalar": "oda_id",
+    "kullanicilar": "kullanici_id",
 }
 
 # Kişisel veri içeren tablolarda denetim kaydına YALNIZCA bu alanlar yazılır; kalanı (ad soyad, telefon, öğrenci numarası...)
 # yazılmaz. Öğrencinin saklama süresi sonunda silinmesi (pasife alındıktan 2 yıl) bir kişisel veri imhasıdır: silinen kişinin bilgisi denetim kaydında kalmamalıdır.
 SAKLANACAK_ALANLAR = {
     "ogrenciler": ("ogrenci_id", "tur", "aktif_mi", "olusturulma_tarihi"),
+    # Kullanıcı adı, parola özeti ve personel kodu denetim kaydına yazılmaz.
+    "kullanicilar": ("kullanici_id", "rol_id", "aktif_mi", "olusturulma_tarihi"),
 }
 
 
