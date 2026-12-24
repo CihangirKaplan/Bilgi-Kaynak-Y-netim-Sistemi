@@ -10,6 +10,8 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Hata düzeltmesi: Faaliyet Birimleri ekranında "KISI" görünüyordu; birim adları artık Türkçe karakterle yazılır ve gösterilir ("KİŞİ", "GÜN", "DAKİKA"). Mevcut birimler yükseltmeyle düzeltilir (`c8d2f4a6b913`).
+- Hata düzeltmesi: Kullanıcı / Personel ekranında pasife alınan Danışma Öğrencisi, Öğrenciler ekranında ve öğrenci raporunda hâlâ "aktif" görünüyordu. Hesabın durumu değişince bağlı öğrenci kaydı da değişir (açık görevi olan öğrenci pasife alınamaz).
 - Tablolarda kısalan metne tıklayınca açılan tam metin kartı kaldırıldı; tam metin yalnızca üzerine gelince ipucu olarak görünür (tüm tablolar).
 - Tablolarda sığmayıp "…" ile kısalan metnin üzerinde fareyi bekletince tam metin ipucu olarak görünür (tüm tablolar; Oda Yönetimi, Cihaz Envanteri vb.). Metin sığıyorsa bir şey değişmez.
 - Hata düzeltmesi: tabloda kısalan metni gösteren tam metin kartı, açılır kutuların içindeki listeye de tablo gibi davranıp "Beklenmeyen hata" penceresi açabiliyordu (örn. Kullanıcı Oluştur'da rol listesi); kart artık yalnızca tablolarda çalışır.

@@ -191,7 +191,7 @@ def test_birim_guncelle_basarida_denetim_kaydina_onceki_ve_yeni_ad_yazilir():
     cagri = denetim.call_args
     assert cagri.args[1] == "UPDATE" and cagri.args[2] == 7 and cagri.args[3] == "faaliyet_birimleri"
     assert cagri.kwargs["ayrinti"]["onceki"] == {"birim_adi": "KISI"}
-    assert cagri.kwargs["ayrinti"]["yeni"]["birim_adi"] == "Kişi Sayısı".strip().upper()
+    assert cagri.kwargs["ayrinti"]["yeni"]["birim_adi"] == "KİŞİ SAYISI"           # Türkçe büyük harf: i -> İ
     conn.commit.assert_called_once()
 
 

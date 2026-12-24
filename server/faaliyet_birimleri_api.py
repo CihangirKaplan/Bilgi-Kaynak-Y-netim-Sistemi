@@ -2,6 +2,7 @@
 from fastapi import APIRouter, HTTPException
 import psycopg2
 
+from server.ortak_yardimcilar import turkce_buyuk
 from server.denetim import satiri_sil_ve_ayrintisini_al
 from server.modeller import FaaliyetBirimIslemModeli
 from server.vt_ayarlari import VT_AYARLARI
@@ -43,7 +44,7 @@ def faaliyet_birimi_ekle(kayit: FaaliyetBirimIslemModeli, yetkili_id: int | None
         cursor = conn.cursor()
 
         # Birim adları büyük harfle saklanır; tekrar kontrolü de aynı biçimle yapılır.
-        ad = kayit.birim_adi.strip().upper()
+        ad = turkce_buyuk(kayit.birim_adi.strip())
         if not ad:
             raise HTTPException(status_code=422, detail="Birim adı boş olamaz.")
         cursor.execute("SELECT birim_id FROM faaliyet_birimleri WHERE birim_adi = %s", (ad,))
@@ -83,7 +84,7 @@ def faaliyet_birimi_guncelle(birim_id: int, kayit: FaaliyetBirimIslemModeli, yet
         conn = vt_baglan(VT_AYARLARI)
         cursor = conn.cursor()
 
-        ad = kayit.birim_adi.strip().upper()
+        ad = turkce_buyuk(kayit.birim_adi.strip())
         if not ad:
             raise HTTPException(status_code=422, detail="Birim adı boş olamaz.")
 

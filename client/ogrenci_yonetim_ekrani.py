@@ -35,7 +35,7 @@ from client.api_yoneticisi import (
     oturum_hatasi_mi,
 )
 
-from client.gorunum_bicimleri import telefon_goster
+from client.gorunum_bicimleri import birim_goster, telefon_goster
 from client.liste_excel import listeyi_excele_aktar
 from client.ogrenci_dialog import OgrenciEkleDialog
 from client.tablo_siralama import siralama_durumunu_al, siralamayi_geri_yukle, siralanabilir_yap
@@ -352,7 +352,6 @@ QLabel#bosMesaj { font-size: 14px; font-weight: 700; color: #8A9BC0; padding: 30
 """
 
 
-_BIRIM_ADLARI = {"KISI": "Kişi", "SAAT": "Saat", "ADET": "Adet"}
 
 
 class EtiketDelegate(DurumRozetiDelegate):
@@ -1150,7 +1149,7 @@ class OgrenciYonetimEkrani(QWidget):
                     tarih_goster(faaliyet["tarih"]),
                     faaliyet["faaliyet"],
                     str(faaliyet["adet"]),
-                    _BIRIM_ADLARI.get(str(faaliyet["birim"]).upper(), str(faaliyet["birim"]).capitalize()),
+                    birim_goster(faaliyet["birim"]),
                     f"{faaliyet['birim_puan']:g}",
                     f"{faaliyet['toplam_puan']:g}",
                 ]
