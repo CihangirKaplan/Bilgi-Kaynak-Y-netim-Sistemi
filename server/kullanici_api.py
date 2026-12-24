@@ -914,8 +914,27 @@ def kullanici_durum_degistir(
                     detail=f"Bu psikologun bugün ve sonrası için {planli} planlı randevusu var. Pasife almadan önce {PLANLI_RANDEVU_COZUMU}",
                 )
 
+        # Danışma Öğrencisi hesabına bağlı öğrenci kaydı da hesapla birlikte pasife alınır / aktif edilir; yoksa Öğrenciler ve raporlarda "aktif" görünürdü.
+        bagli_ogrenci_id = None
+        if hedef_rol == "DANISMA_OGRENCISI":
+            cursor.execute("SELECT ogrenci_id, aktif_mi FROM ogrenciler WHERE kullanici_id = %s FOR UPDATE;", (kullanici_id,))
+            bagli_ogrenci = cursor.fetchone()
+            if bagli_ogrenci is not None and bagli_ogrenci[1] != yeni_durum:
+                if not yeni_durum:
+                    cursor.execute(
+                        "SELECT 1 FROM danisma_masasi_oturumlari WHERE ogrenci_id = %s AND bitis_zamani IS NULL LIMIT 1;",
+                        (bagli_ogrenci[0],),
+                    )
+                    if cursor.fetchone() is not None:
+                        raise HTTPException(status_code=409, detail="Öğrencinin açık görevi var. Önce görevi bitirin.")
+                bagli_ogrenci_id = bagli_ogrenci[0]
+
         # Tek aktiflik bilgisi kullanıcı satırındadır (personel görünümü bunu okur).
         cursor.execute("UPDATE kullanicilar SET aktif_mi = %s WHERE kullanici_id = %s;", (yeni_durum, kullanici_id))
+        if bagli_ogrenci_id is not None:
+            cursor.execute("UPDATE ogrenciler SET aktif_mi = %s WHERE ogrenci_id = %s;", (yeni_durum, bagli_ogrenci_id))
+            durum_degisikligi_yaz(cursor, islem_yapan_id, "UPDATE", "ogrenciler", bagli_ogrenci_id, onceki={"aktif_mi": mevcut_durum},
+                                  yeni={"aktif_mi": yeni_durum}, neden="danışma öğrencisi hesabının aktifliği ile birlikte değişti")
 
         danisan_sayisi = 0
         if psikolog_mu:

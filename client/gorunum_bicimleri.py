@@ -1,12 +1,12 @@
 """Ekranda gösterilen metinlerin okunur biçimleri. Veritabanındaki değerler değişmez; yalnızca görünüm düzeltilir."""
 
-_BIRIM_ADLARI = {"KISI": "Kişi", "SAAT": "Saat", "ADET": "Adet", "GUN": "Gün", "DAKIKA": "Dakika"}
+_BIRIM_ADLARI = {"KISI": "Kişi", "KİŞİ": "Kişi", "SAAT": "Saat", "ADET": "Adet", "GUN": "Gün", "GÜN": "Gün", "DAKIKA": "Dakika", "DAKİKA": "Dakika"}
 
 
 def birim_goster(ad):
     """Birim adını okunur yazar: 'KISI' -> 'Kişi'. Bilinmeyen adlar olduğu gibi kalır."""
     metin = str(ad or "").strip()
-    return _BIRIM_ADLARI.get(metin.upper(), metin)
+    return _BIRIM_ADLARI.get(metin.replace("i", "İ").replace("ı", "I").upper(), metin)
 
 
 def telefon_goster(telefon, bos="—"):
