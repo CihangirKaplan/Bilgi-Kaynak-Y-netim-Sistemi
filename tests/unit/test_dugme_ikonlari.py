@@ -75,7 +75,7 @@ def test_uygulama_genelinde_gosterilen_dugme_otomatik_donusur(tkys_qapplication)
 
 def test_tehlikeli_etiketler_yalniz_silme_iptal_pasife_alma():
     tehlikeli = {a[0] for _, ogeler in mw.MENU for oge in ogeler for a in oge.get("aksiyon", []) if dk.etiket_tehlikeli_mi(a[0])}
-    assert {dk.simge_ve_yazi(e)[1] for e in tehlikeli} == {"Randevu İptal Et", "Faaliyet Sil", "Odayı Pasife Al", "Odayı Sil"}
+    assert {dk.simge_ve_yazi(e)[1] for e in tehlikeli} == {"Randevu İptal Et", "Faaliyet Sil", "Odayı Pasife Al", "Odayı Sil", "Hesabı Sil"}
     assert not dk.etiket_tehlikeli_mi("＋  Yeni Randevu") and not dk.etiket_tehlikeli_mi(mw.ODA_AKTIF_ET_ETIKETI)
 
 

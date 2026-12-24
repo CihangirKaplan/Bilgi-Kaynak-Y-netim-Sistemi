@@ -284,6 +284,7 @@ def izin_var(rol, izin_adi):
 ODA_PASIFE_AL_ETIKETI = "✕  Odayı Pasife Al"
 ODA_AKTIF_ET_ETIKETI = "✓  Odayı Aktif Et"
 ODA_SIL_ETIKETI = "🗑  Odayı Sil"
+KULLANICI_SIL_ETIKETI = "🗑  Hesabı Sil"
 
 # Sayfa açılırken yüklediği veriler başka izinler ister (ör. Danışanlar sayfası psikolog, oda ve randevu listelerini çeker; bunlar
 # "Randevu takvimini görüntüleme" ve "Oda kullanım durumunu görüntüleme" izinlerini ister). Menü öğesindeki `ek_izin`, sayfanın görünmesi için
@@ -415,6 +416,7 @@ MENU = [
              aciklama="Kullanıcı, personel ve rol atama işlemleri",
              aksiyon=[("＋  Kullanıcı Oluştur", "Kullanıcı oluşturma"),
                       ("⏸  Aktiflik Düzenle", "Kullanıcı pasifleştirme"),
+                      (KULLANICI_SIL_ETIKETI, "Kullanıcı pasifleştirme"),
                       ("🔁  Rol Ata / Değiştir", "Rol atama/değiştirme"),
                       ("🏠  Oda Yetkileri", "Rol atama/değiştirme"),
                       ("🔑  Parola Sıfırla", "Kullanıcı parola sıfırlama")]),
@@ -2685,6 +2687,8 @@ QLabel {
                     btn.clicked.connect(self.yeni_bakim_plani_ac)
                 elif etiket == "＋  Kullanıcı Oluştur":
                     btn.clicked.connect(self.yeni_kullanici_formunu_ac)
+                elif etiket == KULLANICI_SIL_ETIKETI:
+                    btn.clicked.connect(lambda: self.aktif_personel_ekrani.secili_kullanici_sil() if hasattr(self, 'aktif_personel_ekrani') else None)
                 elif "Aktiflik Düzenle" in etiket:
                     btn.clicked.connect(lambda: self.aktif_personel_ekrani.secili_kullanici_durum_degistir() if hasattr(self, 'aktif_personel_ekrani') else None)
                 elif etiket == "🔑  Parola Sıfırla":

@@ -225,6 +225,68 @@ class KullaniciPersonelEkrani(QWidget):
                     QMessageBox.critical(self, "Hata", f"Sunucu hatası: {res.status_code}")
             except Exception as e:
                 QMessageBox.critical(self, "Hata", f"Bağlantı hatası:\n{istek_hatasi_metni(e)}")
+
+    def secili_kullanici_sil(self):
+        """Seçili PASİF hesabı veritabanından KALICI siler (yanlışlıkla/deneme için açılmış hesaplar). Geçmiş kaydı olan hesap sunucuda reddedilir."""
+        secili_satirlar = self.tablo.selectionModel().selectedRows()
+        if not secili_satirlar:
+            QMessageBox.warning(self, "Seçim Yapılmadı", "Lütfen silmek istediğiniz kullanıcıyı tablodan seçin.")
+            return
+
+        satir = secili_satirlar[0].row()
+        kullanici_adi = self.tablo.item(satir, 1).text()
+        kullanici_id = self.tablo.item(satir, 1).data(Qt.UserRole)
+        durum = self.tablo.item(satir, 4).text()
+        rol_item = self.tablo.item(satir, 3)
+        rol_kodu = str(rol_item.data(Qt.UserRole) or rol_item.text()).strip().upper()
+
+        if rol_kodu == "ADMIN":
+            QMessageBox.warning(self, "İşlem Engellendi", "ADMIN kullanıcısı silinemez.")
+            return
+        if not kullanici_id:
+            QMessageBox.critical(self, "Hata", "Kullanıcı ID'si bulunamadı. Lütfen tabloyu yenileyin.")
+            return
+        if "Pasif" not in durum:
+            QMessageBox.warning(self, "Aktif Hesap Silinemez",
+                                f"'{kullanici_adi}' aktif. Silmeden önce hesabı pasife alın (Aktiflik Düzenle); ardından silebilirsiniz.")
+            return
+
+        kutu = QMessageBox(self)
+        kutu.setIcon(QMessageBox.Warning)
+        kutu.setWindowTitle("Hesabı Sil")
+        kutu.setText(f"'{kullanici_adi}' adlı hesap veritabanından KALICI olarak silinecek.")
+        kutu.setInformativeText(
+            "Bu işlem geri alınamaz.\n"
+            "Hesabın randevu, rezervasyon, danışan, duyuru ya da denetim kaydı gibi geçmiş kaydı varsa hesap silinemez; "
+            "bu durumda hesap pasif olarak kalır.\n\nHesabı silmek istediğinize emin misiniz?")
+        kutu.addButton("Evet, Sil", QMessageBox.DestructiveRole)
+        hayir = kutu.addButton("Vazgeç", QMessageBox.RejectRole)
+        kutu.setDefaultButton(hayir)
+        kutu.exec()
+        secilen = kutu.clickedButton()
+        if secilen is None or kutu.buttonRole(secilen) != QMessageBox.DestructiveRole:      # Vazgeç, Esc ya da pencereyi kapatma: silinmez
+            return
+
+        headers = {"Authorization": f"Bearer {self.token}"}
+        try:
+            res = oturum_kontrollu_istek("DELETE", f"{self.api_url}/api/kullanicilar/{kullanici_id}", headers=headers, timeout=5)
+            if oturum_hatasi_mi(res):
+                return
+            if res.status_code == 200:
+                basari_bildirimi(self, "Hesap silindi.")
+                self.verileri_cek()
+            elif res.status_code == 404:
+                QMessageBox.information(self, "Hesap Bulunamadı", "Bu hesap zaten silinmiş. Liste yenileniyor.")
+                self.verileri_cek()
+            elif res.status_code == 403:
+                QMessageBox.warning(self, "Yetki Hatası", hata_detayi_metni(res, "Bu işlem için yetkiniz yok."))
+            elif res.status_code in (409, 422):
+                QMessageBox.warning(self, "Hesap Silinemedi", sunucu_hata_mesaji(res, "Hesap silinemedi."))
+            else:
+                QMessageBox.critical(self, "Hata", f"Sunucu hatası: {res.status_code}")
+        except Exception as e:
+            QMessageBox.critical(self, "Hata", f"Bağlantı hatası:\n{istek_hatasi_metni(e)}")
+
     def secili_kullanici_rol_degistir(self):
         secili_satirlar = self.tablo.selectionModel().selectedRows()
         

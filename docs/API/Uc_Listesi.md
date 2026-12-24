@@ -1,7 +1,7 @@
 # TKYS API Uç Listesi
 
 Bu dosya **sunucu kodundan otomatik üretilir** (`python scripts/api_uc_listesi_uret.py`); elle düzenlemeyin.
-Toplam **156** uç. **İzin** sütunu, ucu çağırmak için rolün sahip olması gereken izindir (`—`: yalnızca giriş yapmış olmak yeterli ya da uç kendi kuralını uygular;
+Toplam **157** uç. **İzin** sütunu, ucu çağırmak için rolün sahip olması gereken izindir (`—`: yalnızca giriş yapmış olmak yeterli ya da uç kendi kuralını uygular;
 gerekçeler `tests/security/test_uc_koruma_taramasi.py` içindedir).
 
 Etkileşimli API belgesi (`/docs`) **varsayılan olarak kapalıdır**; yalnızca teknik kişi gerektiğinde sunucunun `.env` dosyasına `TKYS_API_DOCS=1` yazarak açar.
@@ -219,6 +219,7 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 | GET | `/api/kullanicilar/personel-olmayanlar` | PERSONEL_TANIMLA | personel_olmayan_kullanicilari_listele |
 | GET | `/api/kullanicilar/{hedef_kullanici_id}/odalar` | ROL_ATAMA_DEGISTIRME | psikolog_oda_yetkilerini_getir |
 | PUT | `/api/kullanicilar/{hedef_kullanici_id}/odalar` | ROL_ATAMA_DEGISTIRME | Psikologun görüşme odalarını verilen kümeye eşitler. Her psikologun en az bir (aktif) odası olmalıdır. |
+| DELETE | `/api/kullanicilar/{kullanici_id}` | KULLANICI_PASIFLESTIR | Hiçbir geçmiş kaydı olmayan PASİF hesabı kalıcı siler (yanlışlıkla ya da deneme için açılmış hesaplar). |
 | PATCH | `/api/kullanicilar/{kullanici_id}/durum-degistir` | KULLANICI_PASIFLESTIR | Kullanıcıyı aktif/pasif yapar (geçiş). |
 | GET | `/api/kullanicilar/{kullanici_id}/ogrenci-kayit-durumu` | ROL_ATAMA_DEGISTIRME | kullanici_ogrenci_kayit_durumu |
 | POST | `/api/kullanicilar/{kullanici_id}/parola-sifirla` | KULLANICI_PAROLA_SIFIRLA | Yalnızca ADMIN başka bir aktif kullanıcının parolasını sıfırlar. |
