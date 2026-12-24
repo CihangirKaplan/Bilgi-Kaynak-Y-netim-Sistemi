@@ -22,6 +22,7 @@ from client.oda_yonetimi import OdaFormu
 from PySide6.QtCore import Qt, Signal, QEvent, QSize
 from PySide6.QtGui import QColor, QIcon
 from client.bildirim_toast import basari_bildirimi
+from client.hareketsizlik import MESAJ as HAREKETSIZLIK_MESAJI, izlemeyi_baslat
 from client.sayfa_tema import ACILIR_OK_STILI, KAYDIRMA_CUBUGU_STILI
 from client.randevu_ekranlari import RandevuOlusturFormu
 from client.cihaz_ekranlari import CihazYonetimEkrani
@@ -735,6 +736,8 @@ class AnaPencere(QMainWindow):
         self._oturum_zamanlayici.timeout.connect(
             self._oturum_suresini_kontrol_et
         )
+
+        self._hareketsizlik = izlemeyi_baslat() if self.token else None
 
         if self.token:
             self._oturum_zamanlayici.start()
@@ -2004,6 +2007,13 @@ QLabel {
     def _oturum_suresini_kontrol_et(self):
         """Token süresi dolunca oturumu sonlandırır."""
         if self._oturum_kapatiliyor:
+            return
+
+        izleyici = getattr(self, "_hareketsizlik", None)
+        if izleyici is not None and izleyici.suresi_doldu():
+            # Başında kimse yokken veriler ekranda kalmasın: önce giriş ekranına dön, sonra nedenini bildir.
+            self.oturum_kapat()
+            QMessageBox.information(None, "Oturum Sona Erdi", HAREKETSIZLIK_MESAJI)
             return
 
         if time.time() < self._token_bitis_zamani:
