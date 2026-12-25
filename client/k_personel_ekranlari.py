@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLineEdit,
                                QComboBox, QPushButton, QMessageBox, QListWidget,
                                QListWidgetItem, QLabel, QFrame, QScrollArea)
 from client.diyalog_tabani import KaydirmaliDiyalog
+from client.sayfa_tema import dialog_stili
 from client.tablo_siralama import siralanabilir_yap
 from client.tablo_tasarimi import ortak_liste_stili_uygula
 from client.bildirim_toast import basari_bildirimi
@@ -180,15 +181,21 @@ class KullaniciPersonelEkrani(QWidget):
             QMessageBox.critical(self, "Hata", "Kullanıcı ID'si bulunamadı. Lütfen tabloyu yenileyin.")
             return
 
-        # Dinamik soru sorma mantığı
-        islem_sorusu = "aktife almak" if "Pasif" in mevcut_durum_metni else "pasife almak"
-        
-        cevap = QMessageBox.question(
-            self, "Onay",
-            f"'{kullanici_adi}' adlı kullanıcıyı {islem_sorusu} istediğinize emin misiniz?",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No
-        )
+        self._durum_degistir_uygula(kullanici_id, kullanici_adi, rol_kodu, mevcut_durum_metni)
+
+    def _durum_degistir_uygula(self, kullanici_id, kullanici_adi, rol_kodu, mevcut_durum_metni, onay_sor=True):
+        """Aktif/pasif geçişini sunucuya iletir. Düzenleme penceresinden gelindiğinde (onay_sor=False) kullanıcı Kaydet ile zaten onaylamıştır.
+        Başarılı olursa True döner."""
+        if onay_sor:
+            islem_sorusu = "aktife almak" if "Pasif" in mevcut_durum_metni else "pasife almak"
+            cevap = QMessageBox.question(
+                self, "Onay",
+                f"'{kullanici_adi}' adlı kullanıcıyı {islem_sorusu} istediğinize emin misiniz?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No
+            )
+        else:
+            cevap = QMessageBox.Yes
 
         if cevap == QMessageBox.Yes:
             headers = {"Authorization": f"Bearer {self.token}"}
@@ -199,13 +206,13 @@ class KullaniciPersonelEkrani(QWidget):
             if rol_kodu == "PSIKOLOG" and "Pasif" in mevcut_durum_metni:
                 oda_formu = AktiflestirmeOdaFormu(self.api_url, self.token, kullanici_id, kullanici_adi, self)
                 if oda_formu.exec() != QDialog.Accepted:
-                    return
+                    return False
                 ek_istek["json"] = {"oda_idleri": oda_formu.secilen_odalar}
 
             try:
                 res = oturum_kontrollu_istek("PATCH", url, headers=headers, timeout=5, **ek_istek)
                 if oturum_hatasi_mi(res):
-                    return
+                    return False
                 if res.status_code == 200:
                     sonuc = res.json()
                     yeni_durum_bilgisi = "Aktif" if sonuc.get("yeni_durum") else "Pasif"
@@ -215,7 +222,8 @@ class KullaniciPersonelEkrani(QWidget):
                     elif sonuc.get("aktif_edilen_danisan"):
                         mesaj += f"\n{sonuc['aktif_edilen_danisan']} danışan yeniden aktif edildi."
                     basari_bildirimi(self, mesaj)
-                    self.verileri_cek() 
+                    self.verileri_cek()
+                    return True
                 elif res.status_code == 403:
                     QMessageBox.warning(self, "Yetki Hatası", hata_detayi_metni(res, "Bu işlem için yetkiniz yok."))
                 elif res.status_code in (409, 422):
@@ -225,6 +233,69 @@ class KullaniciPersonelEkrani(QWidget):
                     QMessageBox.critical(self, "Hata", f"Sunucu hatası: {res.status_code}")
             except Exception as e:
                 QMessageBox.critical(self, "Hata", f"Bağlantı hatası:\n{istek_hatasi_metni(e)}")
+        return False
+
+    def secili_kullanici_duzenle(self):
+        """Seçili kullanıcının adını düzeltir ve/veya aktif-pasif durumunu değiştirir (tek pencere)."""
+        secili_satirlar = self.tablo.selectionModel().selectedRows()
+        if not secili_satirlar:
+            QMessageBox.warning(self, "Seçim Yapılmadı", "Lütfen düzenlemek istediğiniz kullanıcıyı tablodan seçin.")
+            return
+        satir = secili_satirlar[0].row()
+        kullanici_adi = self.tablo.item(satir, 1).text()
+        kullanici_id = self.tablo.item(satir, 1).data(Qt.UserRole)
+        rol_item = self.tablo.item(satir, 3)
+        rol_kodu = str(rol_item.data(Qt.UserRole) or rol_item.text()).strip().upper()
+        durum_metni = self.tablo.item(satir, 4).text()
+        if rol_kodu == "ADMIN":
+            QMessageBox.warning(self, "İşlem Engellendi", "ADMIN kullanıcısı düzenlenemez.")
+            return
+        if not kullanici_id:
+            QMessageBox.critical(self, "Hata", "Kullanıcı ID'si bulunamadı. Lütfen tabloyu yenileyin.")
+            return
+
+        form = KullaniciDuzenleFormu(kullanici_adi, rol_item.text(), self.tablo.item(satir, 2).text(), "Pasif" not in durum_metni, self)
+        if form.exec() != QDialog.Accepted:
+            return
+
+        degisti = False
+        if form.yeni_ad != kullanici_adi:
+            if not self._kullanici_adini_gonder(kullanici_id, form.yeni_ad):
+                return
+            degisti = True
+        if form.yeni_aktif != ("Pasif" not in durum_metni):
+            if self._durum_degistir_uygula(kullanici_id, form.yeni_ad, rol_kodu, durum_metni, onay_sor=False):
+                return                                           # başarı bildirimi ve liste yenileme orada yapıldı
+            if degisti:
+                self.verileri_cek()                              # ad değişti, durum değişmedi: liste yine de güncellensin
+            return
+        if degisti:
+            basari_bildirimi(self, "Kullanıcı adı güncellendi.")
+            self.verileri_cek()
+
+    def _kullanici_adini_gonder(self, kullanici_id, yeni_ad):
+        headers = {"Authorization": f"Bearer {self.token}"}
+        try:
+            res = oturum_kontrollu_istek("PATCH", f"{self.api_url}/api/kullanicilar/{kullanici_id}/kullanici-adi", headers=headers,
+                                         json={"kullanici_adi": yeni_ad}, timeout=5)
+            if oturum_hatasi_mi(res):
+                return False
+            if res.status_code == 200:
+                return True
+            if res.status_code == 404 and hata_detayi_metni(res, "") == "Kullanıcı bulunamadı.":
+                QMessageBox.information(self, "Hesap Bulunamadı", "Bu hesap silinmiş. Liste yenileniyor.")
+                self.verileri_cek()
+            elif res.status_code in (404, 405):
+                QMessageBox.warning(self, "Sunucu Güncel Değil", "Sunucu kullanıcı adı düzeltmeyi henüz desteklemiyor. Sunucunun güncellenip yeniden başlatılması gerekir.")
+            elif res.status_code == 403:
+                QMessageBox.warning(self, "Yetki Hatası", hata_detayi_metni(res, "Bu işlem için yetkiniz yok."))
+            elif res.status_code in (409, 422):
+                QMessageBox.warning(self, "Kullanıcı Adı Değiştirilemedi", sunucu_hata_mesaji(res, "Kullanıcı adı değiştirilemedi."))
+            else:
+                QMessageBox.critical(self, "Hata", f"Sunucu hatası: {res.status_code}")
+        except Exception as e:
+            QMessageBox.critical(self, "Hata", f"Bağlantı hatası:\n{istek_hatasi_metni(e)}")
+        return False
 
     def secili_kullanici_sil(self):
         """Seçili PASİF hesabı veritabanından KALICI siler (yanlışlıkla/deneme için açılmış hesaplar). Geçmiş kaydı olan hesap sunucuda reddedilir."""
@@ -248,7 +319,7 @@ class KullaniciPersonelEkrani(QWidget):
             return
         if "Pasif" not in durum:
             QMessageBox.warning(self, "Aktif Hesap Silinemez",
-                                f"'{kullanici_adi}' aktif. Silmeden önce hesabı pasife alın (Aktiflik Düzenle); ardından silebilirsiniz.")
+                                f"'{kullanici_adi}' aktif. Silmeden önce hesabı pasife alın (Kullanıcı Düzenle); ardından silebilirsiniz.")
             return
 
         kutu = QMessageBox(self)
@@ -1569,6 +1640,103 @@ class AktiflestirmeOdaFormu(OdaYetkileriFormu):
             QMessageBox.warning(self, "Eksik Seçim", "Psikolog aktifleştirilirken en az bir görüşme odası seçilmelidir.")
             return
         self.secilen_odalar = secilen
+        self.accept()
+
+
+class KullaniciDuzenleFormu(KaydirmaliDiyalog):
+    """Kullanıcı adı düzeltme ve aktif/pasif seçimi (tek pencere). Kaydet'te yeni_ad ve yeni_aktif okunur; kaydetme işlemini çağıran yapar."""
+
+    def __init__(self, kullanici_adi, rol_gorunen, personel_kodu, aktif_mi, ebeveyn=None):
+        super().__init__(ebeveyn)
+        self.mevcut_ad = kullanici_adi
+        self.mevcut_aktif = bool(aktif_mi)
+        self.yeni_ad = kullanici_adi
+        self.yeni_aktif = bool(aktif_mi)
+        self.setWindowTitle("Kullanıcı Düzenle")
+        self.setModal(True)
+        self.setMinimumWidth(440)
+        self.setStyleSheet(dialog_stili())
+
+        yerlesim, alt_yerlesim = self.kaydirmali_kur(alt_kenar=(24, 8, 24, 20))      # alanlar kaydırılır; düğmeler altta sabit kalır
+        yerlesim.setContentsMargins(24, 22, 24, 12)
+        yerlesim.setSpacing(10)
+
+        baslik = QLabel("Kullanıcı Düzenle")
+        baslik.setObjectName("formBaslik")
+        yerlesim.addWidget(baslik)
+
+        kart = QFrame()
+        kart.setObjectName("oturumSatiri")
+        kart_yerlesim = QVBoxLayout(kart)
+        kart_yerlesim.setContentsMargins(14, 10, 14, 10)
+        kart_yerlesim.setSpacing(2)
+        self.lbl_ozet = QLabel(f"{rol_gorunen}  ·  {personel_kodu}")
+        self.lbl_ozet.setObjectName("alanAdi")
+        kart_yerlesim.addWidget(self.lbl_ozet)
+        yerlesim.addWidget(kart)
+        yerlesim.addSpacing(4)
+
+        ad_etiketi = QLabel("Kullanıcı adı")
+        ad_etiketi.setObjectName("alanAdi")
+        yerlesim.addWidget(ad_etiketi)
+        self.input_ad = QLineEdit(kullanici_adi)
+        self.input_ad.setMaxLength(100)
+        self.input_ad.setPlaceholderText("Örn: Fatma BAYRAM")
+        yerlesim.addWidget(self.input_ad)
+        ipucu = QLabel("Yanlış yazılan adı düzeltebilirsiniz. Parola, rol ve geçmiş kayıtlar değişmez; kişi bir sonraki girişte yeni adıyla girer.")
+        ipucu.setObjectName("ipucu")
+        ipucu.setWordWrap(True)
+        yerlesim.addWidget(ipucu)
+        yerlesim.addSpacing(4)
+
+        durum_etiketi = QLabel("Durum")
+        durum_etiketi.setObjectName("alanAdi")
+        yerlesim.addWidget(durum_etiketi)
+        self.combo_durum = QComboBox()
+        self.combo_durum.addItem("Aktif — sisteme girebilir", True)
+        self.combo_durum.addItem("Pasif — sisteme giremez", False)
+        self.combo_durum.setCurrentIndex(0 if self.mevcut_aktif else 1)
+        self.combo_durum.setCursor(Qt.PointingHandCursor)
+        yerlesim.addWidget(self.combo_durum)
+
+        self.lbl_hata = QLabel("")
+        self.lbl_hata.setObjectName("hata")
+        self.lbl_hata.setWordWrap(True)
+        self.lbl_hata.hide()
+        yerlesim.addWidget(self.lbl_hata)
+        yerlesim.addStretch()
+
+        butonlar = QHBoxLayout()
+        butonlar.setSpacing(10)
+        butonlar.addStretch()
+        self.btn_iptal = QPushButton("Vazgeç")
+        self.btn_iptal.setCursor(Qt.PointingHandCursor)
+        self.btn_iptal.clicked.connect(self.reject)
+        self.btn_kaydet = QPushButton("Kaydet")
+        self.btn_kaydet.setObjectName("birincil")
+        self.btn_kaydet.setCursor(Qt.PointingHandCursor)
+        self.btn_kaydet.setDefault(True)
+        self.btn_kaydet.clicked.connect(self.kaydet)
+        butonlar.addWidget(self.btn_iptal)
+        butonlar.addWidget(self.btn_kaydet)
+        alt_yerlesim.addLayout(butonlar)
+
+        self.input_ad.textChanged.connect(self._degisiklik_denetle)
+        self.combo_durum.currentIndexChanged.connect(self._degisiklik_denetle)
+        self._degisiklik_denetle()
+
+    def _degisiklik_denetle(self, *_):
+        self.btn_kaydet.setEnabled(self.input_ad.text().strip() != self.mevcut_ad or bool(self.combo_durum.currentData()) != self.mevcut_aktif)
+        self.lbl_hata.hide()
+
+    def kaydet(self):
+        ad = " ".join(self.input_ad.text().split())          # baştaki/sondaki ve art arda boşluklar tek boşluğa iner
+        if len(ad) < 3:
+            self.lbl_hata.setText("Kullanıcı adı en az 3 karakter olmalıdır.")
+            self.lbl_hata.show()
+            return
+        self.yeni_ad = ad
+        self.yeni_aktif = bool(self.combo_durum.currentData())
         self.accept()
 
 
