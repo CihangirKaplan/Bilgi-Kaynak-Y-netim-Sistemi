@@ -1,7 +1,7 @@
 """server/sunucu.py parçalama 8. adım: öğrenci yönetimi uçları ayrı modülde (server/ogrenci_api.py).
 
 Her ucun yöntemi ve gereken izni AÇIKÇA yazılıdır: taşıma sırasında hiçbir ucun yetkisi değişmemelidir. Öğrenci kaydını kalıcı silme
-(`saklama-suresi-sil`) ayrı bir izne (OGRENCI_KAYDI_SIL) bağlıdır; diğer öğrenci uçları FAALIYET_KAYITLARI_DUZENLE ister.
+(`saklama-suresi-sil`) ve silmeden önceki döküm (`saklama-dokumu`) ayrı bir izne (OGRENCI_KAYDI_SIL) bağlıdır; diğer öğrenci uçları FAALIYET_KAYITLARI_DUZENLE ister.
 """
 import ast
 import inspect
@@ -24,6 +24,7 @@ UCLAR = [
     ("GET", "/api/ogrenciler-yonetim", FAALIYET, "yetkili_id"),
     ("GET", "/api/ogrenciler/{ogrenci_id}/puanlar", FAALIYET, "yetkili_id"),
     ("PATCH", "/api/ogrenciler/{ogrenci_id}/silme-ertele", FAALIYET, "yetkili_id"),
+    ("GET", "/api/ogrenciler/{ogrenci_id}/saklama-dokumu", KALICI_SIL, "yetkili_id"),
     ("DELETE", "/api/ogrenciler/{ogrenci_id}/saklama-suresi-sil", KALICI_SIL, "yetkili_id"),
     ("PATCH", "/api/ogrenciler/{ogrenci_id}/aktiflik", FAALIYET, "yetkili_id"),
     ("POST", "/api/ogrenci-ekle", FAALIYET, "yetkili_id"),

@@ -1,13 +1,13 @@
 # Veri Saklama Politikası
 
-**Merkez kararı (23 Kasım 2026): kayıtlar 10 yıl saklanır. Gönüllü öğrenci kayıtları istisnadır: öğrenci pasife alındıktan 2 yıl sonra saklama süresi dolar (26 Kasım 2026 değişikliği; merkezin KVKK sorumlusuyla teyit edilmesi önerilir).** Bu belge, sistemdeki hangi verinin ne kadar süre, nerede ve nasıl saklandığını özetler.
+**Merkez kararı (23 Kasım 2026): kayıtlar 10 yıl saklanır. Gönüllü ve Danışma Masası öğrenci kayıtları istisnadır: öğrenci pasife alındıktan 2 yıl sonra saklama süresi dolar (26 Kasım 2026 değişikliği; 25 Aralık 2026'da Danışma Masası öğrencileri de eklendi; merkezin KVKK sorumlusuyla teyit edilmesi önerilir).** Bu belge, sistemdeki hangi verinin ne kadar süre, nerede ve nasıl saklandığını özetler.
 Hukuki uygunluğun merkezin KVKK sorumlusu tarafından da doğrulanması önerilir; süre değişirse yalnızca bu belge ve ilgili ayarlar güncellenir.
 
 ## 1. Özet tablo
 
 | Veri | Kişisel veri içerir mi? | Saklama süresi | Süre dolunca |
 |---|---|---|---|
-| **Gönüllü öğrenci kayıtları** (ad, numara, telefon) | **Evet** | **Pasife alındıktan 2 yıl** (aktif öğrencinin süresi işlemez; yeniden aktif edilirse süre sıfırlanır) | Sistem uyarır (Öğrenciler sayfası, **Süresi Dolan Kayıtlar**). Yetkili kişi kaydı **erteler**; **silme** yalnızca Müdür ve Admin'dedir (ayrı izin: `OGRENCI_KAYDI_SIL`). Silme kalıcıdır, öğrencinin faaliyet kayıtlarını ve erteleme geçmişini de siler; denetim kaydına kişisel veri yazılmadan işlenir |
+| **Gönüllü ve Danışma Masası öğrenci kayıtları** (ad, numara, telefon) | **Evet** | **Pasife alındıktan 2 yıl** (aktif öğrencinin süresi işlemez; yeniden aktif edilirse süre sıfırlanır) | Sistem uyarır (Öğrenciler sayfası, **Süresi Dolan Kayıtlar**). Yetkili kişi kaydı **erteler**; **silme** yalnızca Müdür ve Admin'dedir (ayrı izin: `OGRENCI_KAYDI_SIL`). Silme kalıcıdır, öğrencinin faaliyet kayıtlarını, (Danışma Masası öğrencisinde) görev kayıtlarını ve erteleme geçmişini de siler; Danışma Masası öğrencisinin pasif giriş hesabı da silinir (kullanıcı adı denetim kayıtlarında görünmeye devam eder; hesap iş kayıtlarına bağlıysa kalır); silmeden önce kayıtlar Excel ya da PDF olarak indirilebilir; denetim kaydına kişisel veri yazılmadan işlenir |
 | **Danışan kodları ve randevular** (kodla tutulur) | Hayır: ad, telefon, tanı yoktur (FR-008) | **10 yıl** | Otomatik silme **yoktur**; süre dolunca silme ya da arşivleme kararı merkeze aittir |
 | **Cihaz, bakım, kalibrasyon, arıza, rezervasyon kayıtları** | Hayır (yalnızca işlemi yapan kullanıcının kullanıcı adı) | **10 yıl** | Otomatik silme yoktur |
 | **Kullanıcı hesapları** | Kullanıcı adı, personel kodu | Hesap **silinmez**, pasife alınır (geçmiş kayıtlar korunur) | — |

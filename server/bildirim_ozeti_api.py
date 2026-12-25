@@ -18,7 +18,7 @@ OGRENCI_SAKLAMA_SQL = """
         COUNT(*) FILTER (WHERE doldu AND ertelendi) AS ertelenen
     FROM (
         SELECT
-            (o.tur::text = 'GONULLU' AND NOT o.aktif_mi
+            (o.tur::text IN ('GONULLU', 'DANISMA_MASASI') AND NOT o.aktif_mi
              AND o.pasife_alinma_tarihi::date <= (CURRENT_DATE - INTERVAL '2 years')::date) AS doldu,
             COALESCE(e.yeni_uyari_tarihi > CURRENT_DATE, FALSE) AS ertelendi
         FROM ogrenciler o
@@ -47,7 +47,7 @@ def _bagli_calis(islem, hata_metni):
 
 
 def ogrenci_saklama_ozeti(kullanici_id: int | None = None):
-    """Saklama süresi dolmuş Gönüllü öğrenci sayıları: `bekleyen` (işlem bekliyor), `ertelenen` (ileri bir tarihe ertelenmiş)."""
+    """Saklama süresi dolmuş Gönüllü ve Danışma Masası öğrencisi sayıları: `bekleyen` (işlem bekliyor), `ertelenen` (ileri bir tarihe ertelenmiş)."""
     def islem(cursor):
         cursor.execute(OGRENCI_SAKLAMA_SQL)
         bekleyen, ertelenen = cursor.fetchone()

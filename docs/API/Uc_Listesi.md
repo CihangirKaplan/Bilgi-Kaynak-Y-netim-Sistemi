@@ -1,7 +1,7 @@
 # TKYS API Uç Listesi
 
 Bu dosya **sunucu kodundan otomatik üretilir** (`python scripts/api_uc_listesi_uret.py`); elle düzenlemeyin.
-Toplam **157** uç. **İzin** sütunu, ucu çağırmak için rolün sahip olması gereken izindir (`—`: yalnızca giriş yapmış olmak yeterli ya da uç kendi kuralını uygular;
+Toplam **158** uç. **İzin** sütunu, ucu çağırmak için rolün sahip olması gereken izindir (`—`: yalnızca giriş yapmış olmak yeterli ya da uç kendi kuralını uygular;
 gerekçeler `tests/security/test_uc_koruma_taramasi.py` içindedir).
 
 Etkileşimli API belgesi (`/docs`) **varsayılan olarak kapalıdır**; yalnızca teknik kişi gerektiğinde sunucunun `.env` dosyasına `TKYS_API_DOCS=1` yazarak açar.
@@ -50,7 +50,7 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/bildirim/ogrenci-saklama` | FAALIYET_KAYITLARI_DUZENLE | Saklama süresi dolmuş Gönüllü öğrenci sayıları: `bekleyen` (işlem bekliyor), `ertelenen` (ileri bir tarihe ert |
+| GET | `/api/bildirim/ogrenci-saklama` | FAALIYET_KAYITLARI_DUZENLE | Saklama süresi dolmuş Gönüllü ve Danışma Masası öğrencisi sayıları: `bekleyen` (işlem bekliyor), `ertelenen` ( |
 | GET | `/api/bildirim/sonucu-girilmemis-randevu` | RANDEVU_DUZENLE | Tarihi geçmiş ama hâlâ "Planlandı" olan randevu sayısı (sonucu girilmemiş). Psikolog yalnızca kendi randevular |
 | GET | `/api/bildirim/yedek` | AUDIT_KAYITLARI_INCELE | Son yedeğin durumu (Sistem Durumu sayfasıyla aynı kural): var mı, ne zaman, kaç saat önce, eski mi. |
 
@@ -291,7 +291,7 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 
 | Yöntem | Yol | İzin | Açıklama |
 |---|---|---|---|
-| GET | `/api/ogrenci-raporu` | OGRENCI_FAALIYET_RAPORLARI | Öğrenci Raporu: tür ve bölüm dağılımı, aktif/pasif, Gönüllü öğrenci kayıt saklama süresi (pasife alındıktan 2  |
+| GET | `/api/ogrenci-raporu` | OGRENCI_FAALIYET_RAPORLARI | Öğrenci Raporu: tür ve bölüm dağılımı, aktif/pasif, Gönüllü ve Danışma Masası öğrencisi kayıt saklama süresi ( |
 
 ## /api/ogrenciler
 
@@ -299,6 +299,7 @@ Kimlik doğrulama: `Authorization: Bearer <JWT>` başlığı (giriş: `POST /api
 |---|---|---|---|
 | PATCH | `/api/ogrenciler/{ogrenci_id}/aktiflik` | FAALIYET_KAYITLARI_DUZENLE | ogrenci_aktiflik_duzenle |
 | GET | `/api/ogrenciler/{ogrenci_id}/puanlar` | FAALIYET_KAYITLARI_DUZENLE | ogrenci_puan_detayi |
+| GET | `/api/ogrenciler/{ogrenci_id}/saklama-dokumu` | OGRENCI_KAYDI_SIL | Saklama süresi dolan öğrencinin silinmeden önce indirilecek kayıtları (bilgileri, faaliyetleri, görevleri). |
 | DELETE | `/api/ogrenciler/{ogrenci_id}/saklama-suresi-sil` | OGRENCI_KAYDI_SIL | ogrenci_saklama_suresi_sil |
 | PATCH | `/api/ogrenciler/{ogrenci_id}/silme-ertele` | FAALIYET_KAYITLARI_DUZENLE | ogrenci_silme_ertele |
 

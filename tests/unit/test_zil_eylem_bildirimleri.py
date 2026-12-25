@@ -43,7 +43,7 @@ def test_uc_bildirim_dogru_grup_metin_ve_hedefle_gelir():
     assert [(g, h) for g, _, h in satirlar] == [
         ("Öğrenci Kayıtları", "Öğrenciler"), ("Randevu Sonuçları", "Randevu Yönetimi"), ("Sistem", "Sistem Durumu")]
     metinler = [m for _, m, _ in satirlar]
-    assert metinler == ["3 gönüllü öğrencinin saklama süresi doldu", "4 randevunun sonucu girilmedi", "Son yedek 2 gün önce alındı"]
+    assert metinler == ["3 öğrencinin saklama süresi doldu", "4 randevunun sonucu girilmedi", "Son yedek 2 gün önce alındı"]
     assert all(len(m) <= 45 for m in metinler)                      # zil satırı tek satırdır: uzun metin kesilir
 
 

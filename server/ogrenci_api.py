@@ -4,6 +4,7 @@ import psycopg2
 import psycopg2.errors
 
 from server.denetim import denetim_kaydi_olustur, satiri_sil_ve_ayrintisini_al
+from server.kullanici_api import saklama_suresi_dolan_hesabi_sil
 from server.modeller import OgrenciEkleModeli
 from server.ortak_sabitler import OGRENCI_TUR_ETIKETLERI
 from server.vt_ayarlari import VT_AYARLARI
@@ -92,7 +93,7 @@ def ogrenciler_yonetim_listesi(
                     o.olusturulma_tarihi,
 
                     (
-                        o.tur::text = 'GONULLU'
+                        o.tur::text IN ('GONULLU', 'DANISMA_MASASI')
                         AND NOT o.aktif_mi
                         AND o.pasife_alinma_tarihi::date
                             <= (
@@ -242,7 +243,7 @@ def ogrenci_puan_detayi(
 
 
 def _ogrenci_saklama_suresi_kontrol(cursor, ogrenci_id):
-    """Gönüllü öğrencinin kaydı, pasife alındıktan 2 yıl geçmişse silinebilir ya da ertelenebilir (aktif öğrencinin süresi işlemez)."""
+    """Gönüllü ya da Danışma Masası öğrencisinin kaydı, pasife alındıktan 2 yıl geçmişse silinebilir ya da ertelenebilir (aktif öğrencinin süresi işlemez)."""
     cursor.execute("""
         SELECT
             tur::text,
@@ -265,12 +266,12 @@ def _ogrenci_saklama_suresi_kontrol(cursor, ogrenci_id):
 
     tur, aktif_mi, pasife_alinma, kullanici_id, ogrenci_no = ogrenci
 
-    if tur != "GONULLU":
+    if tur not in ("GONULLU", "DANISMA_MASASI"):
         raise HTTPException(
             status_code=409,
             detail=(
                 "Saklama süresi işlemi yalnızca "
-                "Gönüllü Öğrenciler içindir."
+                "Gönüllü ve Danışma Masası Öğrencileri içindir."
             )
         )
 
@@ -378,6 +379,78 @@ def ogrenci_silme_ertele(
         conn.close()
 
 
+def ogrenci_saklama_dokumu(
+    ogrenci_id: int,
+    yetkili_id: int | None = None
+):
+    """Saklama süresi dolan öğrencinin silinmeden önce indirilecek kayıtları (bilgileri, faaliyetleri, görevleri)."""
+    conn = vt_baglan(VT_AYARLARI)
+
+    try:
+        with conn.cursor() as cursor:
+            _ogrenci_saklama_suresi_kontrol(cursor, ogrenci_id)
+
+            cursor.execute("""
+                SELECT o.ad_soyad, o.ogrenci_numarasi, o.tur::text, o.telefon, o.bolum, o.sinif,
+                       o.olusturulma_tarihi, o.pasife_alinma_tarihi, k.kullanici_adi
+                FROM ogrenciler o
+                LEFT JOIN kullanicilar k ON k.kullanici_id = o.kullanici_id
+                WHERE o.ogrenci_id = %s;
+            """, (ogrenci_id,))
+            o = cursor.fetchone()
+
+            cursor.execute("""
+                SELECT t.faaliyet_tarihi, f.faaliyet_adi, t.adet, b.birim_adi, t.adet * t.kayit_puani, t.aciklama
+                FROM ogrenci_faaliyet_takip t
+                JOIN faaliyetler f ON f.faaliyet_id = t.faaliyet_id
+                JOIN faaliyet_birimleri b ON b.birim_id = t.birim_id
+                WHERE t.ogrenci_id = %s
+                ORDER BY t.faaliyet_tarihi, t.takip_id;
+            """, (ogrenci_id,))
+            faaliyetler = [
+                {"tarih": s[0].isoformat(), "faaliyet": s[1], "miktar": s[2], "birim": s[3], "puan": float(s[4] or 0), "aciklama": s[5]}
+                for s in cursor.fetchall()
+            ]
+
+            cursor.execute("""
+                SELECT baslangic_zamani, bitis_zamani, onaylandi_mi
+                FROM danisma_masasi_oturumlari
+                WHERE ogrenci_id = %s
+                ORDER BY baslangic_zamani;
+            """, (ogrenci_id,))
+            gorevler = [
+                {"baslangic": s[0].isoformat(), "bitis": s[1].isoformat() if s[1] else None, "onaylandi": bool(s[2])}
+                for s in cursor.fetchall()
+            ]
+
+            denetim_kaydi_olustur(VT_AYARLARI, "VIEW", yetkili_id, "ogrenciler", ogrenci_id, mevcut_cursor=cursor)
+
+        conn.commit()
+
+        return {
+            "ogrenci": {
+                "ad_soyad": o[0], "ogrenci_numarasi": o[1], "tur_etiketi": OGRENCI_TUR_ETIKETLERI.get(o[2], o[2]),
+                "telefon": o[3], "bolum": o[4], "sinif": o[5],
+                "kayit_tarihi": o[6].isoformat() if o[6] else None,
+                "pasife_alinma_tarihi": o[7].isoformat() if o[7] else None,
+                "kullanici_adi": o[8],
+            },
+            "faaliyetler": faaliyetler,
+            "gorevler": gorevler,
+        }
+
+    except HTTPException:
+        conn.rollback()
+        raise
+
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=500, detail="Öğrenci kayıtları hazırlanamadı.")
+
+    finally:
+        conn.close()
+
+
 def ogrenci_saklama_suresi_sil(
     ogrenci_id: int,
     veri: OgrenciSilOnayModeli,
@@ -397,7 +470,11 @@ def ogrenci_saklama_suresi_sil(
                 cursor, ogrenci_id
             )
 
-            if kullanici_id is not None:
+            cursor.execute("SELECT tur::text FROM ogrenciler WHERE ogrenci_id = %s;", (ogrenci_id,))
+            danisma_mi = cursor.fetchone()[0] == "DANISMA_MASASI"
+
+            # Danışma Masası öğrencisi bir giriş hesabına bağlıdır: öğrenci kaydıyla birlikte pasif hesabı da silinir.
+            if kullanici_id is not None and not danisma_mi:
                 raise HTTPException(
                     status_code=409,
                     detail=(
@@ -456,8 +533,9 @@ def ogrenci_saklama_suresi_sil(
                   AND t.relname NOT IN (
                       'ogrenci_kayit_erteleme_gecmisi',
                       'ogrenci_faaliyet_takip'
-                  );
-            """)
+                  )
+                  AND t.relname <> ALL(%s);
+            """, (["danisma_masasi_oturumlari"] if danisma_mi else [""],))
 
             baglantilar = cursor.fetchall()
 
@@ -493,6 +571,11 @@ def ogrenci_saklama_suresi_sil(
             )
             silinen_faaliyet_sayisi = cursor.rowcount
 
+            silinen_gorev_sayisi = 0
+            if danisma_mi:
+                cursor.execute("DELETE FROM danisma_masasi_oturumlari WHERE ogrenci_id = %s;", (ogrenci_id,))
+                silinen_gorev_sayisi = cursor.rowcount
+
             # Erteleme geçmişi öğrenci numarasını taşır (öğrenciye bağlı kimlik bilgisi). Öğrenciyle birlikte imha edilir;
             # kimin ne zaman erteleme yaptığı denetim kayıtlarında (kimliksiz) zaten durur.
             cursor.execute(
@@ -507,6 +590,8 @@ def ogrenci_saklama_suresi_sil(
             if silinen is not None:
                 silinen["silinen_faaliyet_kaydi_sayisi"] = silinen_faaliyet_sayisi
                 silinen["silinen_erteleme_kaydi_sayisi"] = silinen_erteleme_sayisi
+                if danisma_mi:
+                    silinen["silinen_gorev_kaydi_sayisi"] = silinen_gorev_sayisi
 
             denetim_kaydi_olustur(
                 VT_AYARLARI,
@@ -518,11 +603,17 @@ def ogrenci_saklama_suresi_sil(
                 ayrinti=silinen,
             )
 
+            hesap_silindi = bool(
+                danisma_mi and kullanici_id is not None
+                and saklama_suresi_dolan_hesabi_sil(cursor, kullanici_id, yetkili_id)
+            )
+
         conn.commit()
 
         return {
             "durum": "silindi",
             "ogrenci_id": ogrenci_id,
+            "hesap_silindi": hesap_silindi,
         }
 
     except HTTPException:
@@ -798,6 +889,7 @@ UCLAR = [
     ("GET", "/api/ogrenciler-yonetim", ogrenciler_yonetim_listesi, "yetkili_id", "FAALIYET_KAYITLARI_DUZENLE", {}),
     ("GET", "/api/ogrenciler/{ogrenci_id}/puanlar", ogrenci_puan_detayi, "yetkili_id", "FAALIYET_KAYITLARI_DUZENLE", {}),
     ("PATCH", "/api/ogrenciler/{ogrenci_id}/silme-ertele", ogrenci_silme_ertele, "yetkili_id", "FAALIYET_KAYITLARI_DUZENLE", {}),
+    ("GET", "/api/ogrenciler/{ogrenci_id}/saklama-dokumu", ogrenci_saklama_dokumu, "yetkili_id", "OGRENCI_KAYDI_SIL", {}),
     ("DELETE", "/api/ogrenciler/{ogrenci_id}/saklama-suresi-sil", ogrenci_saklama_suresi_sil, "yetkili_id", "OGRENCI_KAYDI_SIL", {}),
     ("PATCH", "/api/ogrenciler/{ogrenci_id}/aktiflik", ogrenci_aktiflik_duzenle, "yetkili_id", "FAALIYET_KAYITLARI_DUZENLE", {}),
     ("POST", "/api/ogrenci-ekle", ogrenci_ekle, "yetkili_id", "FAALIYET_KAYITLARI_DUZENLE", {}),

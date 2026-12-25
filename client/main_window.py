@@ -1425,7 +1425,7 @@ QLabel {
             if sayi > 0:
                 satirlar.append((
                     "Öğrenci Kayıtları",
-                    f"{sayi} gönüllü öğrencinin saklama süresi doldu",
+                    f"{sayi} öğrencinin saklama süresi doldu",
                     "Öğrenciler",
                 ))
 
