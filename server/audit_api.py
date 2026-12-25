@@ -56,7 +56,7 @@ def audit_kayitlarini_getir(
     if kullanici:
         # % ve _ aramada joker değil, düz karakter sayılır (aksi halde "%" yazınca herkes listelenirdi).
         kacisli = kullanici.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        kosullar.append("k.kullanici_adi ILIKE %s ESCAPE '\\'")
+        kosullar.append("COALESCE(k.kullanici_adi, s.kullanici_adi) ILIKE %s ESCAPE '\\'")
         parametreler.append(f"%{kacisli}%")
 
     if olay_turu:
@@ -82,6 +82,8 @@ def audit_kayitlarini_getir(
         FROM denetim_kayitlari d
         LEFT JOIN kullanicilar k
             ON k.kullanici_id = d.kullanici_id
+        LEFT JOIN silinen_hesaplar s
+            ON s.kullanici_id = d.kullanici_id
     """
 
     conn = None
@@ -130,16 +132,16 @@ def audit_kayitlarini_getir(
             SELECT
                 d.denetim_id,
                 d.kullanici_id,
-                k.kullanici_adi,
+                COALESCE(k.kullanici_adi, s.kullanici_adi),
                 d.olay_turu::text,
                 d.hedef_tablo,
                 d.hedef_kayit_id,
                 d.olusturulma_tarihi,
                 (
-                    SELECT hedef.kullanici_adi
-                    FROM kullanicilar hedef
+                    SELECT COALESCE(
+                        (SELECT kh.kullanici_adi FROM kullanicilar kh WHERE kh.kullanici_id = d.hedef_kayit_id),
+                        (SELECT sh.kullanici_adi FROM silinen_hesaplar sh WHERE sh.kullanici_id = d.hedef_kayit_id))
                     WHERE d.hedef_tablo = 'kullanicilar'
-                      AND hedef.kullanici_id = d.hedef_kayit_id
                 ) AS hedef_kullanici_adi,
                 d.ayrinti,
                 d.istemci_adresi

@@ -165,7 +165,7 @@ kayıt cihaz durumunu değiştirmemiş olsa bile "bakımda/kalibrasyonda" sayıl
   dışında değişmez. Puan Raporu, Faaliyet Raporu ve Yönetim Raporları aynı hesabı kullanır.
 - **Sıralama** eşit puanlılarda aynı sırayı verir (1, 2, 2, 4); puanı olmayanın sırası yoktur. Pasif öğrenciler listede kalır.
 - Faaliyet kayıtlarında onay adımı yoktur; kayıt girildiği anda puana dahildir.
-- **Saklama süresi:** yalnızca **Gönüllü öğrenciler** için, öğrencinin **pasife alınmasından itibaren 2 yıl**. Aktif öğrencinin süresi işlemez; yeniden aktif edilen öğrencinin
+- **Saklama süresi:** **Gönüllü ve Danışma Masası öğrencileri** için, öğrencinin **pasife alınmasından itibaren 2 yıl**. Aktif öğrencinin süresi işlemez; yeniden aktif edilen öğrencinin
   süresi sıfırlanır. Süresi dolan ama ileri bir tarihe ertelenmiş kayıt "Ertelendi", önümüzdeki 3 ay içinde dolacak kayıt "3 ay içinde dolacak" olarak gösterilir.
 - **Faaliyetsiz aktif öğrenci:** aktif olup son 90 günde (ya da hiç) faaliyet kaydı olmayan öğrenci.
 - **Yeni kayıt:** son 30 günde kaydedilen öğrenci.

@@ -79,7 +79,7 @@ class OgrenciRaporuEkrani(RaporSayfasiTaban):
              gun_metni(o["son_faaliyet_tarihi"]), o["saklama_durumu"] or "—"]
             for o in veri.get("ogrenciler", [])
         ])
-        self.durum_etiketi.setText("Telefon numarası yer almaz. Saklama süresi yalnızca gönüllüler içindir: pasife alındıktan 2 yıl sonra dolar, uzatılabilir.")
+        self.durum_etiketi.setText("Telefon yer almaz. Gönüllü ve danışma öğrencisinde saklama süresi pasife alındıktan 2 yıl sonra dolar, uzatılabilir.")
 
     def excel_yaz(self, veri, filtre, dosya_yolu):
         ozet = veri.get("ozet", {})
@@ -93,9 +93,9 @@ class OgrenciRaporuEkrani(RaporSayfasiTaban):
                 ("Toplam öğrenci", ozet.get("toplam", 0), "Listedeki öğrenci sayısı."),
                 ("Aktif / pasif", f"{ozet.get('aktif', 0)} aktif / {ozet.get('pasif', 0)} pasif", "Aktif ve pasif öğrenci sayısı."),
                 ("Yeni kayıt (son 30 gün)", ozet.get("son_30_gun_yeni", 0), "Son 30 günde eklenen öğrenciler."),
-                ("Saklama süresi dolmuş", ozet.get("saklama_suresi_dolmus", 0), "2 yıldır pasif olan gönüllü öğrenciler (süresi uzatılanlar hariç)."),
+                ("Saklama süresi dolmuş", ozet.get("saklama_suresi_dolmus", 0), "2 yıldır pasif olan gönüllü ve danışma masası öğrencileri (süresi uzatılanlar hariç)."),
                 ("Saklama süresi ertelenen", ozet.get("saklama_ertelenen", 0), "Süresi dolduğu hâlde ileri bir tarihe uzatılan kayıtlar."),
-                ("Saklama süresi yaklaşan", ozet.get("saklama_yaklasan", 0), "Önümüzdeki 3 ayda süresi dolacak gönüllü öğrenciler."),
+                ("Saklama süresi yaklaşan", ozet.get("saklama_yaklasan", 0), "Önümüzdeki 3 ayda süresi dolacak gönüllü ve danışma masası öğrencileri."),
                 ("Faaliyetsiz aktif öğrenci", ozet.get("faaliyetsiz_aktif", 0), "Son 90 günde hiç faaliyeti olmayan aktif öğrenciler."),
             ],
             [
@@ -116,6 +116,6 @@ class OgrenciRaporuEkrani(RaporSayfasiTaban):
                                     ("Durum", None), ("Erteleme Tarihi", TARIH_BICIMI)],
                  [[o["ad_soyad"], o["ogrenci_numarasi"], _tarih_degeri(o.get("pasife_alinma_tarihi")), _tarih_degeri(o["saklama_bitis"]),
                    o["saklama_durumu"], _tarih_degeri(o["erteleme_tarihi"])] for o in saklamalilar],
-                 "Süresi dolan, uzatılan ya da yakında dolacak gönüllü öğrenciler."),
+                 "Süresi dolan, uzatılan ya da yakında dolacak gönüllü ve danışma masası öğrencileri."),
             ],
         )

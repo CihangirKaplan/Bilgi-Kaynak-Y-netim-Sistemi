@@ -5,7 +5,7 @@ faaliyet kayıtlarını ve puanları özetler. Puan = adet x kaydın girildiği 
 """
 from datetime import date
 
-SAKLAMA_YIL = 2                  # Gönüllü öğrenci kaydı saklama süresi: PASİFE ALINDIKTAN sonra (ogrenci_saklama_suresi_sil kuralıyla aynı)
+SAKLAMA_YIL = 2                  # Gönüllü ve Danışma Masası öğrencisi kaydı saklama süresi: PASİFE ALINDIKTAN sonra (ogrenci_saklama_suresi_sil kuralıyla aynı)
 YAKLASAN_AY = 3                  # "yaklaşan" saklama süresi eşiği
 FAALIYETSIZ_GUN = 90             # "faaliyetsiz aktif öğrenci" eşiği
 
@@ -26,8 +26,8 @@ def ogrenci_raporu(cursor, etiketler: dict, tur: str | None = None, durum: str |
                (SELECT COUNT(*) FROM ogrenci_faaliyet_takip t WHERE t.ogrenci_id = o.ogrenci_id),
                (SELECT COALESCE(SUM(t.adet * t.kayit_puani), 0) FROM ogrenci_faaliyet_takip t WHERE t.ogrenci_id = o.ogrenci_id),
                (SELECT MAX(t.faaliyet_tarihi) FROM ogrenci_faaliyet_takip t WHERE t.ogrenci_id = o.ogrenci_id),
-               (o.tur::text = 'GONULLU' AND NOT o.aktif_mi AND o.pasife_alinma_tarihi::date <= (CURRENT_DATE - INTERVAL '{SAKLAMA_YIL} years')::date),
-               (o.tur::text = 'GONULLU' AND NOT o.aktif_mi AND o.pasife_alinma_tarihi::date > (CURRENT_DATE - INTERVAL '{SAKLAMA_YIL} years')::date
+               (o.tur::text IN ('GONULLU', 'DANISMA_MASASI') AND NOT o.aktif_mi AND o.pasife_alinma_tarihi::date <= (CURRENT_DATE - INTERVAL '{SAKLAMA_YIL} years')::date),
+               (o.tur::text IN ('GONULLU', 'DANISMA_MASASI') AND NOT o.aktif_mi AND o.pasife_alinma_tarihi::date > (CURRENT_DATE - INTERVAL '{SAKLAMA_YIL} years')::date
                     AND o.pasife_alinma_tarihi::date <= (CURRENT_DATE - INTERVAL '{SAKLAMA_YIL} years' + INTERVAL '{YAKLASAN_AY} months')::date),
                e.yeni_uyari_tarihi,
                (e.yeni_uyari_tarihi IS NOT NULL AND e.yeni_uyari_tarihi > CURRENT_DATE),
@@ -63,7 +63,7 @@ def ogrenci_raporu(cursor, etiketler: dict, tur: str | None = None, durum: str |
             "faaliyet_sayisi": int(k[8]), "toplam_puan": float(k[9]),
             "son_faaliyet_tarihi": son.isoformat() if son else None,
             "saklama_durumu": saklama,
-            "saklama_bitis": k[16].isoformat() if k[3] == "GONULLU" and not k[4] and k[16] else None,
+            "saklama_bitis": k[16].isoformat() if k[3] in ("GONULLU", "DANISMA_MASASI") and not k[4] and k[16] else None,
             "pasife_alinma_tarihi": k[17].isoformat() if k[17] else None,
             "erteleme_tarihi": k[13].isoformat() if k[13] else None,
             "yeni_kayit_mi": bool(k[15]),

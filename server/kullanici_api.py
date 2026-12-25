@@ -1069,6 +1069,10 @@ def kullanici_sil(kullanici_id: int, islem_yapan_id: int | None = None):
         if _bagli_kayit_var_mi(cursor, "kullanicilar", {"kullanici_id": kullanici_id, "personel_id": personel_id},
                                haric=_HESAPLA_SILINEN_TABLOLAR | {"ogrenciler"}):
             raise HTTPException(status_code=409, detail=SILME_ENGELI_MESAJI)
+        # Denetim kayıtlarında yabancı anahtar yoktur (silinen_hesaplar); geçmişi olan hesap bu yüzden ayrıca denetlenir.
+        cursor.execute("SELECT 1 FROM denetim_kayitlari WHERE kullanici_id = %s LIMIT 1;", (kullanici_id,))
+        if cursor.fetchone() is not None:
+            raise HTTPException(status_code=409, detail=SILME_ENGELI_MESAJI)
 
         cursor.execute("SELECT ogrenci_id FROM ogrenciler WHERE kullanici_id = %s FOR UPDATE;", (kullanici_id,))
         ogrenci = cursor.fetchone()
@@ -1097,6 +1101,34 @@ def kullanici_sil(kullanici_id: int, islem_yapan_id: int | None = None):
     finally:
         if cursor is not None: cursor.close()
         if conn is not None: conn.close()
+
+
+def saklama_suresi_dolan_hesabi_sil(cursor, kullanici_id, islem_yapan_id):
+    """Saklama süresi sonunda silinen danışma öğrencisinin PASİF hesabını da siler; silindiyse True.
+
+    Adı `silinen_hesaplar`a yazılır, böylece denetim kayıtlarında görünmeye devam eder. Hesap başka role geçmişse, aktifse ya da
+    randevu, rezervasyon, etkinlik gibi iş kayıtlarına bağlıysa silinmez."""
+    cursor.execute(
+        "SELECT r.rol_adi, k.aktif_mi, k.personel_id, k.kullanici_adi FROM kullanicilar k JOIN roller r ON k.rol_id = r.rol_id "
+        "WHERE k.kullanici_id = %s FOR UPDATE OF k;",
+        (kullanici_id,),
+    )
+    hesap = cursor.fetchone()
+    if hesap is None:
+        return False
+    rol, aktif, personel_id, kullanici_adi = hesap
+    if rol != "DANISMA_OGRENCISI" or aktif or _bagli_kayit_var_mi(
+            cursor, "kullanicilar", {"kullanici_id": kullanici_id, "personel_id": personel_id},
+            haric=_HESAPLA_SILINEN_TABLOLAR | {"ogrenciler", "parola_sifirlama_talepleri"}):
+        return False
+
+    from server.denetim import denetim_kaydi_olustur, satiri_sil_ve_ayrintisini_al
+    cursor.execute("INSERT INTO silinen_hesaplar (kullanici_id, kullanici_adi) VALUES (%s, %s);", (kullanici_id, kullanici_adi))
+    cursor.execute("DELETE FROM parola_sifirlama_talepleri WHERE kullanici_id = %s;", (kullanici_id,))
+    silinen = satiri_sil_ve_ayrintisini_al(cursor, "kullanicilar", kullanici_id)
+    silinen["rol"] = rol
+    denetim_kaydi_olustur(VT_AYARLARI, "DELETE", islem_yapan_id, "kullanicilar", kullanici_id, mevcut_cursor=cursor, ayrinti=silinen)
+    return True
 
 
 # (yöntem, yol, uç fonksiyonu, yetki parametresi, gereken yetki, ek yol ayarları): yetki bağımlılığı kayıt sırasında eklenir.

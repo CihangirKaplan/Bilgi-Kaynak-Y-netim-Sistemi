@@ -24,10 +24,10 @@ def test_olmayan_ogrenci_bulunamaz():
     assert hata.value.status_code == 404
 
 
-def test_danisma_ogrencisi_saklama_islemine_alinmaz():
+def test_asistan_ogrencisi_saklama_islemine_alinmaz():
     cursor = MagicMock()
     cursor.fetchone.return_value = (
-        "DANISMA_MASASI",
+        "ASISTAN",
         False,
         datetime(2018, 1, 1),
         None,
@@ -38,6 +38,13 @@ def test_danisma_ogrencisi_saklama_islemine_alinmaz():
         _ogrenci_saklama_suresi_kontrol(cursor, 1)
 
     assert hata.value.status_code == 409
+
+
+def test_danisma_ogrencisi_de_ayni_saklama_kuralina_tabidir():
+    cursor = MagicMock()
+    cursor.fetchone.side_effect = [("DANISMA_MASASI", False, datetime(2022, 1, 1), 7, "2020001"), (True,)]
+
+    assert _ogrenci_saklama_suresi_kontrol(cursor, 1) == (7, "2020001")
 
 
 def test_aktif_gonullu_saklama_islemine_alinmaz():

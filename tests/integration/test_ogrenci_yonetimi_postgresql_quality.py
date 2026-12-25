@@ -700,3 +700,57 @@ def test_yonetim_listesi_saklama_suresi_pasife_alinmaya_gore(gecici_gonullu):
     _sql("UPDATE ogrenciler SET aktif_mi = TRUE WHERE ogrenci_id = %s", (ogrenci_id,))
     liste = {o["ogrenci_id"]: o for o in sunucu.ogrenciler_yonetim_listesi(yetkili_id=None)}
     assert liste[ogrenci_id]["kayit_suresi_doldu"] is False and liste[ogrenci_id]["pasife_alinma_tarihi"] is None
+
+
+def test_suresi_dolan_danisma_ogrencisi_indirilir_hesabiyla_silinir_adi_denetimde_kalir():
+    assert VT_AYARLARI["dbname"] == "crkys_alembic_test"
+    ad = "qa_" + uuid4().hex[:10]
+    conn = psycopg2.connect(**VT_AYARLARI)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO kullanicilar (kullanici_adi, parola_hash, rol_id, aktif_mi) "
+                "SELECT %s, 'x', rol_id, FALSE FROM roller WHERE rol_adi = 'DANISMA_OGRENCISI' RETURNING kullanici_id",
+                (ad,),
+            )
+            kullanici_id = cur.fetchone()[0]
+            cur.execute(
+                "INSERT INTO ogrenciler (kullanici_id, ad_soyad, ogrenci_numarasi, tur, aktif_mi) "
+                "VALUES (%s, 'QA Danışma', %s, 'DANISMA_MASASI', FALSE) RETURNING ogrenci_id",
+                (kullanici_id, ad),
+            )
+            ogrenci_id = cur.fetchone()[0]
+            cur.execute("UPDATE ogrenciler SET pasife_alinma_tarihi = %s WHERE ogrenci_id = %s", (datetime(2020, 1, 1), ogrenci_id))
+            cur.execute(
+                "INSERT INTO danisma_masasi_oturumlari (ogrenci_id, baslangic_zamani, bitis_zamani) VALUES (%s, %s, %s)",
+                (ogrenci_id, datetime(2020, 1, 1, 9), datetime(2020, 1, 1, 10)),
+            )
+            cur.execute("INSERT INTO denetim_kayitlari (kullanici_id, olay_turu) VALUES (%s, 'LOGIN')", (kullanici_id,))
+        conn.commit()
+
+        from server.ogrenci_api import ogrenci_saklama_dokumu
+        dokum = ogrenci_saklama_dokumu(ogrenci_id=ogrenci_id, yetkili_id=None)
+        assert dokum["ogrenci"]["kullanici_adi"] == ad and len(dokum["gorevler"]) == 1 and dokum["faaliyetler"] == []
+
+        sonuc = sunucu.ogrenci_saklama_suresi_sil(ogrenci_id=ogrenci_id, veri=sunucu.OgrenciSilOnayModeli(onayla=True), yetkili_id=None)
+        assert sonuc["durum"] == "silindi" and sonuc["hesap_silindi"] is True
+
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM ogrenciler WHERE ogrenci_id = %s", (ogrenci_id,))
+            assert cur.fetchone()[0] == 0
+            cur.execute("SELECT COUNT(*) FROM danisma_masasi_oturumlari WHERE ogrenci_id = %s", (ogrenci_id,))
+            assert cur.fetchone()[0] == 0
+            cur.execute("SELECT COUNT(*) FROM kullanicilar WHERE kullanici_id = %s", (kullanici_id,))
+            assert cur.fetchone()[0] == 0
+            cur.execute("SELECT s.kullanici_adi FROM denetim_kayitlari d JOIN silinen_hesaplar s ON s.kullanici_id = d.kullanici_id "
+                        "WHERE d.kullanici_id = %s AND d.olay_turu = 'LOGIN'", (kullanici_id,))
+            assert cur.fetchone()[0] == ad                                  # denetim kaydında ad görünmeye devam eder
+    finally:
+        conn.rollback()
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM danisma_masasi_oturumlari WHERE ogrenci_id IN (SELECT ogrenci_id FROM ogrenciler WHERE ogrenci_numarasi = %s)", (ad,))
+            cur.execute("DELETE FROM ogrenciler WHERE ogrenci_numarasi = %s", (ad,))
+            cur.execute("DELETE FROM kullanicilar WHERE kullanici_adi = %s", (ad,))
+            cur.execute("DELETE FROM silinen_hesaplar WHERE kullanici_adi = %s", (ad,))
+        conn.commit()
+        conn.close()

@@ -326,7 +326,7 @@ def ogrenci_mevcut_gorunumu(veri):
          [(o["ad_soyad"], (o["son_faaliyet_tarihi"] or "Hiç yok")) for o in faaliyetsiz[:8]] or [("Faaliyetsiz aktif öğrenci yok.", "")]),
         ("Önemli Açıklamalar", ["Bilgi"], [
             ("Telefon numarası raporda yer almaz.",),
-            (f"Saklama süresi: gönüllü öğrenciler için pasife alındıktan {kural.get('saklama_yil', 2)} yıl sonra dolar, uzatılabilir.",),
+            (f"Saklama süresi: gönüllü ve danışma masası öğrencileri için pasife alındıktan {kural.get('saklama_yil', 2)} yıl sonra dolar, uzatılabilir.",),
             ("Öğrenci sayıları seçilen tarihlerden etkilenmez; güncel durumu gösterir.",),
         ]),
     ]

@@ -822,7 +822,7 @@ def ogrenci_raporu_getir(
     durum: str | None = Query(None, pattern="^(aktif|pasif)$"),
     kullanici_id: int | None = None,
 ):
-    """Öğrenci Raporu: tür ve bölüm dağılımı, aktif/pasif, Gönüllü öğrenci kayıt saklama süresi (pasife alındıktan 2 yıl) durumu, faaliyetsiz aktif
+    """Öğrenci Raporu: tür ve bölüm dağılımı, aktif/pasif, Gönüllü ve Danışma Masası öğrencisi kayıt saklama süresi (pasife alındıktan 2 yıl) durumu, faaliyetsiz aktif
     öğrenciler ve öğrenci listesi. Telefon raporda yer almaz."""
     if tur is not None and tur not in OGRENCI_TUR_ETIKETLERI:
         raise HTTPException(status_code=422, detail="Geçersiz öğrenci türü.")

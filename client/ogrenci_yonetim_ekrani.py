@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QStyle,
 )
 
+from client.saklama_dokumu import kayitlari_indirme_penceresi
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
 from client.api_yoneticisi import (
     api_hata_mesaji,
@@ -275,12 +276,16 @@ def pasif_sure_metni(ay):
     return " ".join(parcalar) or "1 aydan kısa"
 
 
+# Kaydı saklama süresine tabi gruplar (sunucudaki kuralla aynı).
+SAKLAMA_TURLERI = ("GONULLU", "DANISMA_MASASI")
+
+
 def aktiflestirme_uyarisi(ogrenci, bugun=None):
-    """Uzun süredir pasif bir Gönüllü öğrenciyi aktifleştirirken gösterilecek ek uyarı metni (gerekmiyorsa boş).
+    """Uzun süredir pasif bir Gönüllü ya da Danışma Masası öğrencisini aktifleştirirken gösterilecek ek uyarı metni (gerekmiyorsa boş).
 
     Aktifleştirme saklama süresini sıfırlar; öğrenci 2 yılı doldurmuşsa kayıt silinmeye aday olmaktan çıkar.
     """
-    if ogrenci.get("tur") != "GONULLU" or ogrenci.get("aktif_mi"):
+    if ogrenci.get("tur") not in SAKLAMA_TURLERI or ogrenci.get("aktif_mi"):
         return ""
     ay = pasif_sure_ay(ogrenci.get("pasife_alinma_tarihi"), bugun)
     if ay is None or ay < UZUN_PASIF_AY:
@@ -596,9 +601,9 @@ class OgrenciYonetimEkrani(QWidget):
         return hata_detayi_metni(cevap, f"İşlem tamamlanamadı (HTTP {cevap.status_code}).")
 
     def _bekleyen_sayisi(self):
-        """Pasife alınalı 2 yıl dolmuş, ertelenmemiş (işlem bekleyen) gönüllü öğrenci sayısı."""
+        """Pasife alınalı 2 yıl dolmuş, ertelenmemiş (işlem bekleyen) öğrenci sayısı."""
         return sum(
-            o.get("tur") == "GONULLU"
+            o.get("tur") in SAKLAMA_TURLERI
             and bool(o.get("kayit_suresi_doldu"))
             and not o.get("ertelendi_mi")
             for o in self.kayitlar
@@ -635,7 +640,7 @@ class OgrenciYonetimEkrani(QWidget):
             QMessageBox.information(
                 self,
                 "Kayıt Saklama Süresi Uyarısı",
-                f"{bekleyen} gönüllü öğrenci "
+                f"{bekleyen} öğrenci "
                 "2 yıldan uzun süredir pasif; "
                 "kayıt saklama süresi dolmuş.\n\n"
                 "İncelemek için "
@@ -1203,7 +1208,7 @@ class OgrenciYonetimEkrani(QWidget):
         pencere.setStyleSheet(STIL)
 
         pencere.setWindowTitle(
-            "2 Yıldır Pasif Olan Gönüllü Öğrenciler"
+            "2 Yıldır Pasif Olan Öğrenciler"
         )
         pencere.resize(850, 530)
 
@@ -1211,13 +1216,13 @@ class OgrenciYonetimEkrani(QWidget):
         ana.setSpacing(12)
 
         baslik = QLabel(
-            "Süresi Dolan Gönüllü Öğrenci Kayıtları"
+            "Süresi Dolan Öğrenci Kayıtları"
         )
         baslik.setObjectName("tabloBaslik")
         ana.addWidget(baslik)
 
         aciklama = QLabel(
-            "Pasife alındıktan 2 yıl geçen Gönüllü Öğrenciler listelenir "
+            "Pasife alındıktan 2 yıl geçen Gönüllü ve Danışma Masası Öğrencileri listelenir "
             "(yeniden aktif edilen öğrencinin süresi sıfırlanır). "
             "Erteleme tarihi gelmeden kayıt silinemez."
         )
@@ -1235,6 +1240,7 @@ class OgrenciYonetimEkrani(QWidget):
         tablo_hazirla(tablo, [
             "Ad Soyad",
             "Öğrenci No",
+            "Öğrenci Grubu",
             "Pasife Alındığı Tarih",
             "Erteleme Tarihi",
             "Durum",
@@ -1243,7 +1249,7 @@ class OgrenciYonetimEkrani(QWidget):
         ana.addWidget(tablo, 1)
 
         bos_kayit = QLabel(
-            "2 yıldır pasif olan gönüllü öğrenci bulunmuyor."
+            "2 yıldır pasif olan öğrenci bulunmuyor."
         )
         bos_kayit.setObjectName("aciklama")
         bos_kayit.setAlignment(Qt.AlignCenter)
@@ -1260,7 +1266,7 @@ class OgrenciYonetimEkrani(QWidget):
             kayitlar = [
                 o for o in self.kayitlar
                 if (
-                    o["tur"] == "GONULLU"
+                    o["tur"] in SAKLAMA_TURLERI
                     and o.get("kayit_suresi_doldu")
                 )
             ]
@@ -1280,6 +1286,7 @@ class OgrenciYonetimEkrani(QWidget):
                 alanlar = [
                     ogrenci["ad_soyad"],
                     ogrenci["ogrenci_numarasi"],
+                    ogrenci.get("tur_etiketi") or "—",
                     tarih_goster(
                         ogrenci.get("pasife_alinma_tarihi")
                     ),
@@ -1402,14 +1409,25 @@ class OgrenciYonetimEkrani(QWidget):
                 )
                 return
 
+            dokum = self._istek("GET", f"/api/ogrenciler/{ogrenci['ogrenci_id']}/saklama-dokumu")
+            if dokum is None:
+                return
+            if dokum.status_code != 200:
+                QMessageBox.warning(pencere, "Silme Başarısız", api_hata_mesaji(dokum))
+                return
+            if not kayitlari_indirme_penceresi(pencere, dokum.json(), STIL):
+                return
+
+            danisma = ogrenci.get("tur") == "DANISMA_MASASI"
             cevap = QMessageBox.warning(
                 pencere,
                 "Kalıcı Silme Onayı",
                 f"{ogrenci['ad_soyad']} adlı "
-                "gönüllü öğrencinin kaydı "
+                f"{'danışma masası' if danisma else 'gönüllü'} öğrencisinin kaydı "
                 "kalıcı olarak silinecek.\n\n"
                 "Öğrencinin tüm faaliyet ve puan "
                 "kayıtları da kalıcı olarak silinecek.\n\n"
+                + ("Danışma masası görev kayıtları ve giriş hesabı da silinecek (denetim kayıtlarında kullanıcı adı kalır).\n\n" if danisma else "") +
                 "Bu işlem geri alınamaz.\n\n"
                 "Emin misiniz?",
                 QMessageBox.Yes | QMessageBox.No,
