@@ -1,7 +1,8 @@
 """Tabloda sığmayan (sonu "…" ile kısalan ya da satırdan taşan) metni, hücrenin üzerinde fare bekleyince ipucu olarak gösterir.
 
 Uzun cihaz adı, marka/model, oda adı gibi metinler sütuna sığmadığında kesilir; tam metin ipucu kutusunda görünür. Sığan metinlerde,
-hücre bileşeni (rozet, düğme) içeren hücrelerde, başlıklarda ve hücrenin kendi ipucu varsa bir şey eklenmez. Tıklayınca açılan bir kart yoktur.
+hücre bileşeni (rozet, düğme) içeren hücrelerde ve başlıklarda bir şey gösterilmez.
+Hücrenin kendi ipucu kesilen metni de içeriyorsa (ör. ad + numara) o daha ayrıntılı ipucu gösterilir. Tıklayınca açılan bir kart yoktur.
 `ipucu_isle` genel ipucu susturucusundan (client/ipucu_kapat.py) çağrılır; ayrıca bir kurulum gerekmez. Yalnız tablolar (QTableView) kapsanır.
 """
 import re
@@ -50,16 +51,19 @@ def kesilmis_metin(gorunum, indeks):
 
 def ipucu_isle(nesne, olay):
     """Genel ipucu susturucusu (client/ipucu_kapat.py) tarafından çağrılır: nesne bir tablonun içerik alanıysa ve hücre metni
-    "…" ile kısalmışsa tam metni ipucu olarak gösterir. Hücrenin kendi ipucu varsa ya da metin sığıyorsa hiçbir şey göstermez."""
+    "…" ile kısalmışsa tam metni ipucu olarak gösterir. Metin sığıyorsa (hücrenin kendi ipucu olsa da) hiçbir şey göstermez."""
     gorunum = _gorunum(nesne)
     if gorunum is None:
         return False
     indeks = gorunum.indexAt(olay.pos())
-    if not indeks.isValid() or indeks.data(Qt.ToolTipRole):
+    if not indeks.isValid():
         return False
     metin = kesilmis_metin(gorunum, indeks)
     if metin is None:
         return False
+    ozel = str(indeks.data(Qt.ToolTipRole) or "")
+    if metin.strip() in ozel:
+        metin = ozel
     QToolTip.showText(olay.globalPos(), metin, gorunum.viewport())
     return True
 

@@ -70,7 +70,7 @@ def test_uc_sayfa_beklenen_sirayla_olusur(tmp_path):
 def test_gorev_kayitlari_sayfasi_basliklari_ve_satirlari(tmp_path):
     sayfa = uret(tmp_path)["Görev Kayıtları"]
     assert [h.value for h in sayfa[1]] == [
-        "Öğrenci", "Öğrenci No", "Öğrenci Durumu", "Başlangıç", "Bitiş", "Çalışma Süresi", "Görev Durumu", "Onay Durumu"]
+        "Öğrenci", "Öğrenci No", "Güncel Durum", "Başlangıç", "Bitiş", "Çalışma Süresi", "Görev Durumu", "Onay Durumu"]
     satir = satirlar(sayfa)
     assert len(satir) == 4
     assert satir[0][:3] == ["Ayşe Yılmaz", "1001", "Aktif"]
@@ -99,7 +99,7 @@ def test_pasif_ogrenci_her_iki_sayfada_pasif_olarak_gorunur(tmp_path):
 def test_ogrenci_bazli_sayfa_sayilari_ve_sureleri(tmp_path):
     sayfa = uret(tmp_path)["Öğrencilere Göre"]
     assert [h.value for h in sayfa[1]] == [
-        "Öğrenci", "Öğrenci No", "Öğrenci Durumu", "Toplam Görev", "Devam Eden", "Onay Bekleyen", "Onaylanan",
+        "Öğrenci", "Öğrenci No", "Güncel Durum", "Toplam Görev", "Devam Eden", "Onay Bekleyen", "Onaylanan",
         "Toplam Süre", "Onaylı Süre"]
     ayse, burak = satirlar(sayfa)
     assert ayse == ["Ayşe Yılmaz", "1001", "Aktif", 2, 1, 0, 1, 1.0, 1.0]
@@ -197,7 +197,7 @@ def test_excel_dugmesi_rapor_gelince_acilir_gelmezse_kapali_kalir(qt_app):
 def test_ogrenci_bazli_tabloda_durum_sutunu_pasifi_gosterir(qt_app):
     e = ekran_ac(qt_app)
     basliklar = [e.ogrenci_tablo.horizontalHeaderItem(i).text() for i in range(e.ogrenci_tablo.columnCount())]
-    assert basliklar[:3] == ["Öğrenci", "Öğrenci No", "Durum"]
+    assert basliklar[:3] == ["Öğrenci", "Öğrenci No", "Güncel Durum"]
     assert [e.ogrenci_tablo.item(s, 2).text() for s in range(2)] == ["Aktif", "Pasif"]
 
 

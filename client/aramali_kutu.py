@@ -36,6 +36,7 @@ class AramaliKutu(QComboBox):
         self.tamamlayici.activated[str].connect(self._secildi)
         self.lineEdit().textEdited.connect(self._yazildi)
         self.lineEdit().installEventFilter(self)
+        self.lineEdit().setStyleSheet("QLineEdit, QLineEdit:focus { border: none; background: transparent; padding: 0; margin: 0; }")
         self.currentIndexChanged.connect(self._bos_secimi_ipucuna_cevir)
 
     def _bos_secimi_ipucuna_cevir(self, i):
@@ -76,6 +77,26 @@ class AramaliKutu(QComboBox):
                 self.setCurrentIndex(i)
                 self.setEditText(metin)
                 return
+
+    def secimi_tamamla(self):
+        """Kaydetmeden / rapor almadan önce yazılanı seçime çevirir. Yazı tek bir kayda uyuyorsa o seçilir; kutu boşsa ve "Tümü/Seçiniz"
+        satırı varsa o seçilir. Hangi kayıt olduğu belli değilse False döner (yanlışlıkla başka kayıt ya da "tümü" alınmaz)."""
+        yazilan = self.lineEdit().text().strip()
+        if not yazilan:
+            if self.count() and self.itemData(0) is None:
+                self.setCurrentIndex(0)
+                self._bos_secimi_ipucuna_cevir(0)
+                return True
+            return False
+        i = self.currentIndex()
+        if i >= 0 and sade(yazilan) == sade(self.itemText(i)):
+            return True
+        bulunan = self.eslesenler(yazilan)
+        if len(bulunan) != 1:
+            return False
+        self.setCurrentIndex(bulunan[0])
+        self.setEditText(self.itemText(bulunan[0]))
+        return True
 
     def currentText(self):
         """Kutuda yalnız silik ipucu duruyorsa o satırın metni ("Seçiniz...")."""

@@ -182,7 +182,7 @@ def excel_dosyasi_olustur(veri, filtre_ozeti, dosya_yolu):
     _sayfa_olustur(
         kitap,
         "Görev Kayıtları",
-        [("Öğrenci", None), ("Öğrenci No", None), ("Öğrenci Durumu", None),
+        [("Öğrenci", None), ("Öğrenci No", None), ("Güncel Durum", None),
          ("Başlangıç", TARIH_SAAT_BICIMI), ("Bitiş", TARIH_SAAT_BICIMI),
          ("Çalışma Süresi", SAAT_BICIMI), ("Görev Durumu", None), ("Onay Durumu", None)],
         [
@@ -203,7 +203,7 @@ def excel_dosyasi_olustur(veri, filtre_ozeti, dosya_yolu):
     _sayfa_olustur(
         kitap,
         "Öğrencilere Göre",
-        [("Öğrenci", None), ("Öğrenci No", None), ("Öğrenci Durumu", None), ("Toplam Görev", None),
+        [("Öğrenci", None), ("Öğrenci No", None), ("Güncel Durum", None), ("Toplam Görev", None),
          ("Devam Eden", None), ("Onay Bekleyen", None), ("Onaylanan", None),
          ("Toplam Süre", SAAT_BICIMI), ("Onaylı Süre", SAAT_BICIMI)],
         [

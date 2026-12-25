@@ -3,6 +3,7 @@
 from datetime import datetime, time, timedelta
 
 import requests
+from client.aramali_kutu import AramaliKutu
 from client.ogrenci_gorunen_ad import gorunen_adlar
 from client.api_yoneticisi import (
     hata_detayi_metni,
@@ -787,7 +788,7 @@ class DanismaMasasiYonetimi(QWidget):
             "Görev saatleri 08:00 ile 18:00 arasında olmalıdır."
         )
 
-        ogrenci_sec = QComboBox()
+        ogrenci_sec = AramaliKutu(Qt.ToolTipRole)             # ad ya da numara yazarak aranır
         gorunenler = gorunen_adlar((o["ad_soyad"], o["ogrenci_numarasi"]) for o in ogrenciler)      # yalnızca ad; aynı adlılarda numaranın son 4 hanesi
         for ogrenci, gorunen in zip(ogrenciler, gorunenler):
             ayrinti = f"{ogrenci['ad_soyad']} - {ogrenci['ogrenci_numarasi']}"
@@ -855,6 +856,10 @@ class DanismaMasasiYonetimi(QWidget):
                     pencere, "Geçersiz Zaman",
                     "Gelecekte biten görev kaydı oluşturulamaz."
                 )
+                return
+
+            if not ogrenci_sec.secimi_tamamla():
+                QMessageBox.warning(pencere, "Öğrenci Seçin", "Yazdığınız ada uyan tek bir öğrenci bulunamadı. Listeden bir öğrenci seçin.")
                 return
 
             veri = {

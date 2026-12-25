@@ -1,6 +1,6 @@
 """Uygulama genelinde kopyalama: tablolarda Ctrl+C ve sağ tık "Kopyala"; ekrandaki düz yazılar fareyle seçilebilir.
 
-- Tablo: Ctrl+C seçili satır/hücrelerin metnini panoya (sekmeyle ayrılmış sütunlar, her satır yeni satır) kopyalar; Excel'e olduğu gibi yapışır.
+- Tablo: Ctrl+C tıklanan HÜCREYİ kopyalar; birden çok satır seçiliyse seçilen satırları (sütunlar sekmeyle ayrılır, Excel'e olduğu gibi yapışır).
   Sağ tık menüsü: tıklanan hücreyi ya da seçili satırları kopyalar. Hücre düzenleme kutusu açıkken normal metin kopyalama sürer.
 - Yazılar: düz `QLabel` metinleri fareyle seçilip kopyalanabilir (sağ tık "Kopyala" da çıkar). Tıklanınca bir şey yapan alanlara dokunulmaz: düğme,
   tıklanabilir kart (kendi fare olayı olan ya da el imleci taşıyan üst bileşen), liste/tablo içi, bağlantı ya da etiket-alan eşleşmesi olan yazılar.
@@ -35,6 +35,21 @@ def secili_metin(gorunum):
             continue
         satirlar.setdefault(indeks.row(), []).append(hucre_metni(gorunum, indeks))
     return "\n".join("\t".join(hucreler) for _, hucreler in sorted(satirlar.items()))
+
+
+def ctrl_c_metni(gorunum):
+    """Tek satır seçiliyken yalnız geçerli (tıklanan) hücre; birden çok satır seçiliyken seçilenlerin tümü."""
+    indeks = gorunum.currentIndex()
+    if indeks.isValid() and not gorunum.isColumnHidden(indeks.column()) and len({i.row() for i in gorunum.selectedIndexes()}) <= 1:
+        return hucre_metni(gorunum, indeks)
+    return secili_metin(gorunum)
+
+
+MENU_STILI = """
+    QMenu { background: #FFFFFF; border: 1px solid #D6E2F8; border-radius: 10px; padding: 5px; }
+    QMenu::item { color: #0F2552; background: transparent; padding: 7px 16px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    QMenu::item:selected { background: #E8F0FF; color: #1D4ED8; }
+"""
 
 
 def _panoya(metin):
@@ -90,9 +105,11 @@ class _KopyalamaSuzgeci(QObject):
         if tur == QEvent.Show:
             if type(nesne) is QLabel:
                 yazi_secilebilir_yap(nesne)
+            elif isinstance(nesne, QTableView) and nesne.focusPolicy() == Qt.NoFocus:
+                nesne.setFocusPolicy(Qt.ClickFocus)      # odak almayan tabloya tuş gitmez; Ctrl+C için tıklayınca odaklanır
             return False
         if tur == QEvent.KeyPress and isinstance(nesne, QTableView) and olay.matches(QKeySequence.Copy):
-            metin = secili_metin(nesne)
+            metin = ctrl_c_metni(nesne)
             if metin:
                 _panoya(metin)
                 return True
@@ -109,6 +126,9 @@ class _KopyalamaSuzgeci(QObject):
         if not indeks.isValid():
             return False
         menu = QMenu(gorunum)
+        menu.setWindowFlags(menu.windowFlags() | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        menu.setAttribute(Qt.WA_TranslucentBackground, True)          # köşeler yuvarlak görünsün
+        menu.setStyleSheet(MENU_STILI)
         hucre = hucre_metni(gorunum, indeks)
         if hucre:
             menu.addAction("Hücreyi Kopyala", lambda: _panoya(hucre))

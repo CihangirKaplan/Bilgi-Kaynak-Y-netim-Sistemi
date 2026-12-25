@@ -3,6 +3,7 @@
 from datetime import datetime
 
 import requests
+from client.aramali_kutu import AramaliKutu
 from client.ogrenci_gorunen_ad import gorunen_adlar
 from client.donem_tarihleri import donem_listesine_tarih_ekle
 from client.disa_aktar_dugmesi import disa_aktar_dugmesi_olustur
@@ -57,7 +58,6 @@ class DanismaMasasiRaporlari(QWidget):
 
         self.api_url = api_url.rstrip("/")
         self.token = token
-        self._ogrenciler_yuklendi = False
         self._son_veri = None
         self._son_filtre = []
 
@@ -233,7 +233,7 @@ class DanismaMasasiRaporlari(QWidget):
         filtre_satiri.addWidget(self.tarih_alani)
 
         filtre_satiri.addWidget(filtre_etiketi("Öğrenci"))
-        self.ogrenci_sec = QComboBox()
+        self.ogrenci_sec = AramaliKutu(Qt.ToolTipRole)          # ad ya da numara yazarak aranır
         self.ogrenci_sec.addItem("Tüm Öğrenciler", None)
         self.ogrenci_sec.setObjectName("danismaOgrenci")
         self.ogrenci_sec.setMinimumWidth(300)
@@ -345,7 +345,7 @@ class DanismaMasasiRaporlari(QWidget):
         self.ogrenci_tablo = self._tablo_olustur([
             "Öğrenci",
             "Öğrenci No",
-            "Durum",
+            "Güncel Durum",
             "Görev",
             "Onay Bekleyen",
             "Onaylanan",
@@ -460,6 +460,29 @@ class DanismaMasasiRaporlari(QWidget):
 
         return params
 
+    def _ogrenci_listesini_guncelle(self, ogrenciler, tam_liste):
+        """Öğrenci filtresini gelen raporla eşitler; pasife alınan / yeniden aktif edilen öğrencinin adı hemen buna göre yazılır.
+
+        Rapor tek öğrenciye süzülmüşse (tam_liste=False) liste korunur, yalnız gelen öğrencinin adı güncellenir."""
+        kutu = self.ogrenci_sec
+        gorunenler = gorunen_adlar((o["ad_soyad"], o["ogrenci_numarasi"]) for o in ogrenciler)   # yalnızca ad; aynı adlılarda numaranın son 4 hanesi
+        if tam_liste:
+            while kutu.count() > 1:
+                kutu.removeItem(kutu.count() - 1)
+        for ogrenci, gorunen in zip(ogrenciler, gorunenler):
+            if ogrenci.get("aktif_mi") is False:
+                gorunen += " (pasif)"
+            sira = kutu.findData(ogrenci["ogrenci_id"])
+            if sira < 0:
+                kutu.addItem(gorunen, ogrenci["ogrenci_id"])
+                sira = kutu.count() - 1
+            elif not tam_liste:
+                gorunen = gorunen if kutu.itemText(sira).endswith(" (pasif)") != gorunen.endswith(" (pasif)") else kutu.itemText(sira)
+                kutu.setItemText(sira, gorunen)
+                if sira == kutu.currentIndex():
+                    kutu.setEditText(gorunen)
+            kutu.setItemData(sira, f"{ogrenci['ad_soyad']} - {ogrenci['ogrenci_numarasi']}", Qt.ToolTipRole)
+
     def _hucre(self, tablo, satir, sutun, deger, renk=None):
         hucre = QTableWidgetItem(str(deger))
         hucre.setFlags(
@@ -513,6 +536,9 @@ class DanismaMasasiRaporlari(QWidget):
         QMessageBox.information(self, "Dışa Aktar", f"Rapor {bicim_adi(bicim)} olarak kaydedildi:\n{dosya_yolu}")
 
     def yenile(self):
+        if not self.ogrenci_sec.secimi_tamamla():
+            QMessageBox.information(self, "Öğrenci Seçin", "Yazdığınız ada uyan tek bir öğrenci bulunamadı. Listeden bir öğrenci seçin.")
+            return
         try:
             params = self._parametreler()
         except ValueError as hata:
@@ -561,13 +587,7 @@ class DanismaMasasiRaporlari(QWidget):
 
         ogrenciler = veri.get("ogrenci_ozetleri", [])
 
-        # İlk yüklemede öğrenci filtresini oluştur.
-        if not self._ogrenciler_yuklendi:
-            gorunenler = gorunen_adlar((o["ad_soyad"], o["ogrenci_numarasi"]) for o in ogrenciler)   # yalnızca ad; aynı adlılarda numaranın son 4 hanesi
-            for ogrenci, gorunen in zip(ogrenciler, gorunenler):
-                self.ogrenci_sec.addItem(gorunen, ogrenci["ogrenci_id"])
-                self.ogrenci_sec.setItemData(self.ogrenci_sec.count() - 1, f"{ogrenci['ad_soyad']} - {ogrenci['ogrenci_numarasi']}", Qt.ToolTipRole)
-            self._ogrenciler_yuklendi = True
+        self._ogrenci_listesini_guncelle(ogrenciler, tam_liste="ogrenci_id" not in params)
 
         self.ogrenci_tablo.setRowCount(len(ogrenciler))
 
