@@ -38,11 +38,12 @@ def _ctrl_c(tablo):
     QTest.keyClick(tablo, Qt.Key_C, Qt.ControlModifier)
 
 
-def test_ctrl_c_secili_satiri_sekmeli_metin_olarak_kopyalar(uygulama):
+def test_ctrl_c_tek_satir_seciliyken_yalniz_gecerli_hucreyi_kopyalar(uygulama):
     tablo = _tablo(uygulama)
     tablo.selectRow(1)
+    tablo.setCurrentCell(1, 1)
     _ctrl_c(tablo)
-    assert QGuiApplication.clipboard().text() == "Burak\tB2"
+    assert QGuiApplication.clipboard().text() == "B2"
 
 
 def test_ctrl_c_birden_cok_satiri_satir_satir_kopyalar_ve_sekme_satir_sonu_bozmaz(uygulama):

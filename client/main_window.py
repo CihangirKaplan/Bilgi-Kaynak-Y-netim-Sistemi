@@ -2254,6 +2254,7 @@ QLabel {
         "Yönetim Raporları ve İstatistikler": ("yonetim_raporlari_ekrani", "sayfa_gosterildi"),
         "Öğrenciler": ("ogrenciler_ekrani", "yenile"),
         "Puan Raporu": ("puan_raporu_ekrani", "yenile"),
+        "Danışma Masası Raporları": ("danisma_rapor_ekrani", "yenile"),
         "Cihaz Uygunluğu": ("aktif_uygunluk_ekrani", "verileri_yukle"),
         "Cihaz Envanteri": ("aktif_cihaz_ekrani", "verileri_yukle"),
         "Kalibrasyon": ("aktif_kalibrasyon_ekrani", "yukle"),
@@ -2285,7 +2286,6 @@ QLabel {
         "Faaliyet Kayıtları": (None, "faaliyet_tablosunu_guncelle"),
         "Danışma Masası": ("danisma_ekrani", "yenile"),
         "Danışma Masası Yönetimi": ("danisma_yonetim_ekrani", "yenile"),
-        "Danışma Masası Raporları": ("danisma_rapor_ekrani", "yenile"),
         "Denetim Kayıtları": ("audit_ekrani", "kayitlari_getir"),
         "Rol & İzin Yönetimi": ("rol_izin_sayfasi", "verileri_yukle"),
     }

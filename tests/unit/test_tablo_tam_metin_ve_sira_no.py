@@ -152,6 +152,10 @@ def _ipucu_iste(tablo, satir, sutun=0):
     from PySide6.QtGui import QHelpEvent
     from PySide6.QtWidgets import QToolTip
 
+    from PySide6.QtWidgets import QToolTip
+
+    from client.tablo_tam_metin import kesilmis_metin
+
     QToolTip.hideText()
     indeks = tablo.model().index(satir, sutun)
     nokta = tablo.visualRect(indeks).center()
@@ -172,10 +176,19 @@ def test_sigan_metinde_ipucu_cikmaz(uygulama):
     assert _ipucu_iste(tablo, 0, sutun=1) == ""            # kod sütunu kısa
 
 
-def test_hucrenin_kendi_ipucu_varsa_tam_metin_ipucu_eklenmez(uygulama):
-    tablo = _tablo(uygulama, [UZUN])
+def test_hucrenin_kendi_ipucu_olsa_da_kesilen_metin_gorunur(uygulama):
+    tablo = _tablo(uygulama, [UZUN, "Kısa ad"])
     tablo.item(0, 0).setToolTip("Özel açıklama")
-    assert _ipucu_iste(tablo, 0) == ""                     # özel ipuçları uygulama genelinde kapalı; tam metin onun yerine geçmez
+    assert _ipucu_iste(tablo, 0) == UZUN                   # kesilen adın tamamı her durumda okunabilir
+    tablo.item(0, 0).setToolTip(f"{UZUN} - 12345")
+    assert _ipucu_iste(tablo, 0) == f"{UZUN} - 12345"      # daha ayrıntılıysa hücrenin ipucu gösterilir
+    from PySide6.QtWidgets import QToolTip
+
+    from client.tablo_tam_metin import kesilmis_metin
+
+    QToolTip.hideText()
+    tablo.item(1, 0).setToolTip("Kısa ad")
+    assert kesilmis_metin(tablo, tablo.model().index(1, 0)) is None          # sığan metinde ipucu yok
 
 
 def test_liste_gorunumunde_ipucu_olayi_hata_vermez(uygulama):

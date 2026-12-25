@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPixmap
 from client.main_window import AnaPencere, dinamik_rol_tanimla
-from client import donem_ipucu, kopyalama, tarih_kutusu_stili, ok_tuslari
+from client import donem_ipucu, kopyalama, tarih_kutusu_stili, tekerlek, ok_tuslari
 from client.sayfa_tema import ACILIR_OK_STILI, KAYDIRMA_CUBUGU_STILI
 from client.sifre_degistir_ekrani import SifreDegistirEkrani
 from client.parola_talebi_dialog import ParolaTalebiDialog
@@ -615,6 +615,7 @@ if __name__ == "__main__":
     donem_ipucu.uygulamaya_kur()                                     # 'Tarih Aralığı' öğesi olan her açılır listeye fare ipucu
     ok_tuslari.uygulamaya_kur()                      # yukarı/aşağı ok: tabloda satır değiştirir, sayfada kaydırır
     kopyalama.uygulamaya_kur()                       # tabloda Ctrl+C / sağ tık Kopyala; düz yazılar fareyle seçilebilir
+    tekerlek.uygulamaya_kur()                        # fare tekerleği tarih/sayı/seçim kutularının değerini değiştirmez
     pencere = LoginEkrani()
     pencere.show()
     sys.exit(app.exec())

@@ -51,6 +51,7 @@ def puan_kutusu(deger=0):
     kutu.setRange(0, FAALIYET_PUANI_EN_FAZLA)
     kutu.setValue(deger)
     kutu.setMinimumHeight(40)
+    kutu.setAlignment(Qt.AlignCenter)
     kutu.setToolTip(f"0 - {FAALIYET_PUANI_EN_FAZLA:,}".replace(",", "."))
     return kutu
 

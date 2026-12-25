@@ -581,6 +581,13 @@ def kullanici_rol_degistir(kullanici_id: int, veri: RolDegistirModeli, islem_yap
                     if cursor.rowcount > 0:
                         ogrenci_olay = "UPDATE"
 
+            # Pasif hesabın rolü Danışma Öğrencisi yapılırsa öğrenci kaydı da pasif kalır (hesapla aynı durum).
+            cursor.execute(
+                "UPDATE ogrenciler SET aktif_mi = FALSE WHERE ogrenci_id = %s "
+                "AND EXISTS (SELECT 1 FROM kullanicilar WHERE kullanici_id = %s AND NOT aktif_mi);",
+                (ogrenci_id, kullanici_id),
+            )
+
             if ogrenci_olay:
                 cursor.execute(
                     "INSERT INTO denetim_kayitlari "
