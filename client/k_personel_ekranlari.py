@@ -275,9 +275,11 @@ class KullaniciPersonelEkrani(QWidget):
             if res.status_code == 200:
                 basari_bildirimi(self, "Hesap silindi.")
                 self.verileri_cek()
-            elif res.status_code == 404:
+            elif res.status_code == 404 and hata_detayi_metni(res, "") == "Kullanıcı bulunamadı.":
                 QMessageBox.information(self, "Hesap Bulunamadı", "Bu hesap zaten silinmiş. Liste yenileniyor.")
                 self.verileri_cek()
+            elif res.status_code in (404, 405):                   # uç yok: sunucu bu sürümden eski
+                QMessageBox.warning(self, "Sunucu Güncel Değil", "Sunucu hesap silme işlemini henüz desteklemiyor. Sunucunun güncellenip yeniden başlatılması gerekir.")
             elif res.status_code == 403:
                 QMessageBox.warning(self, "Yetki Hatası", hata_detayi_metni(res, "Bu işlem için yetkiniz yok."))
             elif res.status_code in (409, 422):
