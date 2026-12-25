@@ -18,7 +18,6 @@ AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağu
 TUM_KAYITLAR = "tüm kayıtlar"
 KENDINIZ_SECIN = "başlangıç ve bitişi seçin"
 GUN_SAATLERI = "00.00–23.59"          # "Bugün" takvim günüdür (son 24 saat değil)
-YAZI_RENGI = QColor("#64748B")
 SECILI_YAZI_RENGI = QColor("#DBEAFE")
 ARALIK_BOSLUGU = 28          # seçenek metni ile tarih yazısı arasındaki en az boşluk (px)
 SAG_BOSLUK = 12
@@ -85,7 +84,7 @@ def _zayif(aralik_bul):
 
 
 class DonemTarihDelegesi(QStyledItemDelegate):
-    """Açılan listede seçeneği her zamanki gibi çizer, sağına kapsadığı tarihleri gri yazar."""
+    """Açılan listede seçeneği her zamanki gibi çizer; kapsadığı tarihleri yalnız üzerine gelinen (vurgulanan) satırın sağına yazar."""
 
     def __init__(self, aralik_bul, parent=None):
         super().__init__(parent)
@@ -96,14 +95,14 @@ class DonemTarihDelegesi(QStyledItemDelegate):
 
     def paint(self, painter, option, index):
         super().paint(painter, option, index)
-        ek = self.aciklama(index)
-        if not ek:
+        secili = bool(option.state & QStyle.State_Selected)       # fare ya da ok tuşuyla üzerine gelinen satır
+        ek = self.aciklama(index) if secili else ""
+        if not ek:                                                # diğer satırlarda yalnız seçenek adı: liste sade kalır
             return
         painter.save()
         yazi = option.font
         painter.setFont(yazi)
-        secili = bool(option.state & QStyle.State_Selected)
-        painter.setPen(SECILI_YAZI_RENGI if secili else YAZI_RENGI)
+        painter.setPen(SECILI_YAZI_RENGI)
         alan = option.rect.adjusted(0, 0, -SAG_BOSLUK, 0)
         painter.drawText(alan, Qt.AlignRight | Qt.AlignVCenter, ek)
         painter.restore()
