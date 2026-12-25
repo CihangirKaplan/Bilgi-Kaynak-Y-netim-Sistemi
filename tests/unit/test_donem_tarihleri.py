@@ -111,3 +111,29 @@ def test_liste_sayfayi_bellekte_tutmaz(uygulama):
     gc.collect()
     assert referans() is None
     assert delege.aciklama(kutu.model().index(0, 0)) == ""
+
+
+def test_tarih_yalniz_uzerine_gelinen_satirda_cizilir(uygulama):
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
+
+    kutu = QComboBox()
+    kutu.addItems(["Bugün"])
+    delege = donem_listesine_tarih_ekle(kutu, lambda m: (date(2026, 12, 24), date(2026, 12, 24)))
+
+    def ciz(cizen, durum):
+        resim = QImage(420, 30, QImage.Format_ARGB32)
+        resim.fill(0xFFFFFFFF)
+        secenek = QStyleOptionViewItem()
+        secenek.rect = QRect(0, 0, 420, 30)
+        secenek.state = durum
+        boya = QPainter(resim)
+        cizen.paint(boya, secenek, kutu.model().index(0, 0))
+        boya.end()
+        return resim
+
+    sade = QStyledItemDelegate()
+    assert ciz(delege, QStyle.State_Enabled) == ciz(sade, QStyle.State_Enabled)
+    vurgulu = QStyle.State_Enabled | QStyle.State_Selected
+    assert ciz(delege, vurgulu) != ciz(sade, vurgulu)
