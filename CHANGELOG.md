@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Kopyalama: tablolarda Ctrl+C seçili satırı (Excel'e yapışacak biçimde) kopyalar; tabloda sağ tık menüsünden "Hücreyi Kopyala" / "Satırı Kopyala" kullanılır. Ekrandaki düz yazılar (etiketler, ayrıntı alanları) fareyle seçilip kopyalanabilir; düğme, tıklanabilir kart ve bağlantı gibi tıklanınca bir şey yapan alanlar değişmez.
 - Kullanıcı & Personel ekranına "Hesabı Sil" düğmesi eklendi: yalnızca pasif ve hiçbir geçmiş kaydı (randevu, rezervasyon, danışan, duyuru, denetim vb.) olmayan hesap kalıcı silinir; kaydı olan hesap için "pasife alın" uyarısı çıkar. Danışma Öğrencisi hesabının kayıtsız öğrenci kaydı da birlikte silinir. ADMIN, aktif ve kendi hesabı silinemez; silme denetim kaydına yazılır (kullanıcı adı ve parola özeti yazılmaz).
 - Hata düzeltmesi: Faaliyet Birimleri ekranında "KISI" görünüyordu; birim adları artık Türkçe karakterle yazılır ve gösterilir ("KİŞİ", "GÜN", "DAKİKA"). Mevcut birimler yükseltmeyle düzeltilir (`c8d2f4a6b913`).
 - Hata düzeltmesi: Kullanıcı / Personel ekranında pasife alınan Danışma Öğrencisi, Öğrenciler ekranında ve öğrenci raporunda hâlâ "aktif" görünüyordu. Hesabın durumu değişince bağlı öğrenci kaydı da değişir (açık görevi olan öğrenci pasife alınamaz).
