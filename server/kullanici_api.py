@@ -8,7 +8,7 @@ from psycopg2 import sql
 from server.denetim import ayrintili_kayit_yaz, durum_degisikligi_yaz, psikolog_oda_degisikligini_yaz, psikolog_odalarini_oku
 from server.kullanici_adi_kurali import TURKCE_HARFLER, iskelet_sql, kullanici_adini_normallestir, kullanici_iskeleti, turkce_kucuk
 from server.guvenlik import GECICI_PAROLA_BITIS_SQL, GECICI_PAROLA_GECERLILIK_SAAT, gecici_parola_uret, parola_hashle
-from server.modeller import KullaniciOlusturModeli, RolDegistirModeli
+from server.modeller import KullaniciAdiDegistirModeli, KullaniciOlusturModeli, RolDegistirModeli
 from server.oda_api import cihaz_rezervasyonlu_odalari_denetle, etkinlik_oda_atama_kilitlerini_al, oda_etkinlikli_odalari_denetle, psikolog_planli_randevulari_denetle
 from server.ortak_sabitler import PLANLI_RANDEVU_COZUMU
 from server.ortak_yardimcilar import psikolog_rolu_mu
@@ -1032,6 +1032,72 @@ def _bagli_kayit_var_mi(cursor, hedef_tablo, degerler, haric=()):
     return False
 
 
+def kullanici_adi_degistir(kullanici_id: int, veri: KullaniciAdiDegistirModeli, islem_yapan_id: int | None = None):
+    """Hesabın kullanıcı adını düzeltir (yanlış yazılmışsa). Parola, rol ve kayıtlar aynı kalır; kimlik (kullanici_id) değişmez.
+
+    Kendi hesap, ADMIN hesabı ve üst roldeki hesap değiştirilemez. Ad, başka bir hesapla aynı "iskelete" sahipse (büyük/küçük harf ve Türkçe harf
+    farkı sayılmaz) 409 döner; hesabın kendisiyle aynı iskelet serbesttir (yalnızca harf biçimi düzeltmesi). Denetim kaydına yalnızca
+    değişikliğin yapıldığı yazılır, eski/yeni ad yazılmaz (kişisel veri)."""
+    conn = None
+    cursor = None
+    try:
+        conn = vt_baglan(VT_AYARLARI)
+        cursor = conn.cursor()
+
+        if kullanici_id == islem_yapan_id:
+            raise HTTPException(status_code=403, detail="Kendi kullanıcı adınızı değiştiremezsiniz.")
+
+        cursor.execute("SELECT r.rol_adi FROM kullanicilar k JOIN roller r ON k.rol_id = r.rol_id WHERE k.kullanici_id = %s;", (islem_yapan_id,))
+        islem_yapan = cursor.fetchone()
+
+        cursor.execute(
+            "SELECT r.rol_adi, k.kullanici_adi FROM kullanicilar k JOIN roller r ON k.rol_id = r.rol_id WHERE k.kullanici_id = %s FOR UPDATE OF k;",
+            (kullanici_id,),
+        )
+        hedef = cursor.fetchone()
+        if hedef is None:
+            raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+        hedef_rol, mevcut_ad = hedef
+        if hedef_rol == "ADMIN":
+            raise HTTPException(status_code=403, detail="ADMIN kullanıcısının adı değiştirilemez.")
+        if hiyerarsi_ihlali_var_mi(islem_yapan[0] if islem_yapan else None, hedef_rol):
+            raise HTTPException(status_code=403, detail=HIYERARSI_MESAJI)
+
+        if veri.kullanici_adi == mevcut_ad:
+            conn.rollback()
+            return {"mesaj": "Kullanıcı adı zaten bu şekilde.", "kullanici_adi": mevcut_ad, "degisti": False}
+
+        cursor.execute(
+            f"SELECT 1 FROM kullanicilar WHERE kullanici_id <> %s AND {iskelet_sql('kullanici_adi')} = {iskelet_sql('%s')} LIMIT 1;",
+            (kullanici_id, veri.kullanici_adi),
+        )
+        if cursor.fetchone() is not None:
+            raise HTTPException(status_code=409, detail="Bu kullanıcı adı başka bir hesapta kullanılıyor (büyük/küçük harf ve Türkçe harf farkı sayılmaz).")
+
+        cursor.execute("UPDATE kullanicilar SET kullanici_adi = %s WHERE kullanici_id = %s;", (veri.kullanici_adi, kullanici_id))
+        durum_degisikligi_yaz(cursor, islem_yapan_id, "UPDATE", "kullanicilar", kullanici_id, onceki={"kullanici_adi_degisti": False},
+                              yeni={"kullanici_adi_degisti": True}, neden="kullanıcı adı düzeltildi (adlar kişisel veri olduğu için yazılmaz)")
+        conn.commit()
+        return {"mesaj": "Kullanıcı adı güncellendi.", "kullanici_adi": veri.kullanici_adi, "degisti": True}
+    except HTTPException:
+        if conn is not None:
+            conn.rollback()
+        raise
+    except psycopg2.errors.UniqueViolation:
+        if conn is not None:
+            conn.rollback()
+        raise HTTPException(status_code=409, detail="Bu kullanıcı adı başka bir hesapta kullanılıyor.")
+    except Exception:
+        if conn is not None:
+            conn.rollback()
+        raise
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conn is not None:
+            conn.close()
+
+
 def kullanici_sil(kullanici_id: int, islem_yapan_id: int | None = None):
     """Hiçbir geçmiş kaydı olmayan PASİF hesabı kalıcı siler (yanlışlıkla ya da deneme için açılmış hesaplar).
 
@@ -1109,6 +1175,7 @@ UCLAR = [
     ("PATCH", "/api/kullanicilar/{kullanici_id}/rol", kullanici_rol_degistir, "islem_yapan_id", "ROL_ATAMA_DEGISTIRME", {}),
     ("POST", "/api/kullanicilar/{kullanici_id}/parola-sifirla", kullanici_parola_sifirla, "islem_yapan_id", "KULLANICI_PAROLA_SIFIRLA", {}),
     ("PATCH", "/api/kullanicilar/{kullanici_id}/durum-degistir", kullanici_durum_degistir, "islem_yapan_id", "KULLANICI_PASIFLESTIR", {}),
+    ("PATCH", "/api/kullanicilar/{kullanici_id}/kullanici-adi", kullanici_adi_degistir, "islem_yapan_id", "KULLANICI_PASIFLESTIR", {}),
     ("DELETE", "/api/kullanicilar/{kullanici_id}", kullanici_sil, "islem_yapan_id", "KULLANICI_PASIFLESTIR", {}),
 ]
 

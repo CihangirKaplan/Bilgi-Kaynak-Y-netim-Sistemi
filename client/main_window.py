@@ -415,7 +415,7 @@ MENU = [
         dict(ikon="👥", ad="Kullanıcı & Personel", izin="Kullanıcı oluşturma",
              aciklama="Kullanıcı, personel ve rol atama işlemleri",
              aksiyon=[("＋  Kullanıcı Oluştur", "Kullanıcı oluşturma"),
-                      ("⏸  Aktiflik Düzenle", "Kullanıcı pasifleştirme"),
+                      ("✎  Kullanıcı Düzenle", "Kullanıcı pasifleştirme"),
                       ("🔁  Rol Ata / Değiştir", "Rol atama/değiştirme"),
                       ("🏠  Oda Yetkileri", "Rol atama/değiştirme"),
                       ("🔑  Parola Sıfırla", "Kullanıcı parola sıfırlama"),
@@ -2689,8 +2689,8 @@ QLabel {
                     btn.clicked.connect(self.yeni_kullanici_formunu_ac)
                 elif etiket == KULLANICI_SIL_ETIKETI:
                     btn.clicked.connect(lambda: self.aktif_personel_ekrani.secili_kullanici_sil() if hasattr(self, 'aktif_personel_ekrani') else None)
-                elif "Aktiflik Düzenle" in etiket:
-                    btn.clicked.connect(lambda: self.aktif_personel_ekrani.secili_kullanici_durum_degistir() if hasattr(self, 'aktif_personel_ekrani') else None)
+                elif etiket == "✎  Kullanıcı Düzenle":
+                    btn.clicked.connect(lambda: self.aktif_personel_ekrani.secili_kullanici_duzenle() if hasattr(self, 'aktif_personel_ekrani') else None)
                 elif etiket == "🔑  Parola Sıfırla":
                     btn.clicked.connect(
                         lambda: (

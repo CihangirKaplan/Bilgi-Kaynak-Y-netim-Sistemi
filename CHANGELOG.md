@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Kullanıcı & Personel: "Aktiflik Düzenle" düğmesi "Kullanıcı Düzenle" oldu. Açılan pencerede yanlış yazılan kullanıcı adı düzeltilebilir ve hesap aktif/pasif yapılabilir. Ad kuralları ve benzersizlik hesap oluşturmadaki gibidir; parola, rol ve geçmiş kayıtlar değişmez. Kendi hesap, ADMIN ve üst roldeki hesap değiştirilemez; değişiklik denetim kaydına yazılır (adlar kişisel veri olduğu için kayda yazılmaz). Yeni uç: `PATCH /api/kullanicilar/{id}/kullanici-adi`.
 - "Hesabı Sil" düğmesi menüde en sağa alındı. Sunucu bu işlemi bilmiyorsa (sunucu güncel değilse) artık yanlışlıkla "hesap zaten silinmiş" denmez; sunucunun güncellenmesi gerektiği söylenir.
 - Kopyalama: tablolarda Ctrl+C seçili satırı (Excel'e yapışacak biçimde) kopyalar; tabloda sağ tık menüsünden "Hücreyi Kopyala" / "Satırı Kopyala" kullanılır. Ekrandaki düz yazılar (etiketler, ayrıntı alanları) fareyle seçilip kopyalanabilir; düğme, tıklanabilir kart ve bağlantı gibi tıklanınca bir şey yapan alanlar değişmez.
 - Kullanıcı & Personel ekranına "Hesabı Sil" düğmesi eklendi: yalnızca pasif ve hiçbir geçmiş kaydı (randevu, rezervasyon, danışan, duyuru, denetim vb.) olmayan hesap kalıcı silinir; kaydı olan hesap için "pasife alın" uyarısı çıkar. Danışma Öğrencisi hesabının kayıtsız öğrenci kaydı da birlikte silinir. ADMIN, aktif ve kendi hesabı silinemez; silme denetim kaydına yazılır (kullanıcı adı ve parola özeti yazılmaz).
