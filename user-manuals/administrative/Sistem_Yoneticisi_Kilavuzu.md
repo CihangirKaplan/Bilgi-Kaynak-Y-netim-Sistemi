@@ -67,7 +67,7 @@ Sayfa **Rol & İzin Yönetimi** (menüde *Sistem* bölümü) üç işlem sunar:
   | Danışanlar | Randevu oluşturma + Randevu takvimini görüntüleme + Oda kullanım durumunu görüntüleme |
   | Cihaz Envanteri | Cihaz envanterini yönetme + Cihaz uygunluğunu görüntüleme (cihaz listesini yüklemek için) |
   | Randevu Yönetimi (Yeni Randevu ve Randevu Düzenle düğmeleri) | Randevu oluşturma/düzenleme + Oda kullanım durumunu görüntüleme (randevu penceresi oda listesini yükler; izin yoksa düğme gizlenir) |
-  | Cihaz Rezervasyonu, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları | Sayfa kendi izniyle açılır; ancak **yeni kayıt düğmesi** cihaz listesini yüklediği için o düğmenin görünmesi için ayrıca Cihaz uygunluğunu görüntüleme izni gerekir (izin yoksa düğme gizlenir) |
+  | Cihaz Rezervasyonu, Bakım ve Kalibrasyon (her sekme), Arıza Kayıtları | Sayfa kendi izniyle açılır; ancak **yeni kayıt düğmesi** cihaz listesini yüklediği için o düğmenin görünmesi için ayrıca Cihaz uygunluğunu görüntüleme izni gerekir (izin yoksa düğme gizlenir) |
 
   | Öğrenciler sayfasında kalıcı silme (Süresi Dolan Kayıtlar penceresi) | Öğrenci kaydını kalıcı silme + Faaliyet kayıtlarını düzenleme (silme düğmesi Öğrenciler sayfasındadır; sayfa bu izinle açılır) |
   | Oda Etkinlikleri'nde ekleme, düzenleme, iptal düğmeleri | Oda etkinliklerini yönetme + Oda etkinliklerini görüntüleme |

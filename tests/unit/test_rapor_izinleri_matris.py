@@ -15,7 +15,7 @@ TUM_KODLAR = sorted({k for kodlar in mw.IZIN_KODLARI.values() for k in kodlar} |
 
 
 def _sonuc(kodlar):
-    return ib.izin_gruplari(kodlar, mw.MENU, mw.IZIN_KODLARI)
+    return ib.izin_gruplari(kodlar, mw.IZIN_MENUSU, mw.IZIN_KODLARI)
 
 
 def test_bagimsiz_rapor_izinleri_listenin_sonunda_tek_blok_ve_sirali():

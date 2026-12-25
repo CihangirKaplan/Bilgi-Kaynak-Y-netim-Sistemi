@@ -83,20 +83,20 @@ def _satir(e, plan_id):
 
 def test_plan_ekrani_kayit_ac_dugmesi_izne_ve_plan_turune_gore():
     e = _plan_ekrani(yetkili_mi=True, bakim_kaydi_yetkili_mi=True, kalibrasyon_kaydi_yetkili_mi=False)
-    assert _dugmeler(e.tablo.cellWidget(_satir(e, 1), 6)) == ["Bakım kaydı aç", "Düzenle", "Sil"]
+    assert _dugmeler(e.tablo.cellWidget(_satir(e, 1), 6)) == ["Yapıldı: bakım kaydını gir", "Düzenle", "Sil"]
     assert _dugmeler(e.tablo.cellWidget(_satir(e, 2), 6)) == ["Düzenle", "Sil"]                # kalibrasyon izni yok
     assert _dugmeler(e.tablo.cellWidget(_satir(e, 3), 6)) == ["Düzenle", "Sil"]                # pasif plandan kayıt açılmaz
     e.close()
     e = _plan_ekrani(yetkili_mi=True, bakim_kaydi_yetkili_mi=False, kalibrasyon_kaydi_yetkili_mi=True)
     assert _dugmeler(e.tablo.cellWidget(_satir(e, 1), 6)) == ["Düzenle", "Sil"]
-    assert _dugmeler(e.tablo.cellWidget(_satir(e, 2), 6)) == ["Kalibrasyon kaydı aç", "Düzenle", "Sil"]
+    assert _dugmeler(e.tablo.cellWidget(_satir(e, 2), 6)) == ["Yapıldı: kalibrasyon kaydını gir", "Düzenle", "Sil"]
     e.close()
 
 
 def test_plan_ekrani_yalniz_kayit_izni_olan_kullanici_yalniz_kisayolu_gorur():
     e = _plan_ekrani(yetkili_mi=False, bakim_kaydi_yetkili_mi=True)
     assert not e.tablo.isColumnHidden(6)
-    assert _dugmeler(e.tablo.cellWidget(_satir(e, 1), 6)) == ["Bakım kaydı aç"]
+    assert _dugmeler(e.tablo.cellWidget(_satir(e, 1), 6)) == ["Yapıldı: bakım kaydını gir"]
     assert e.tablo.cellWidget(_satir(e, 2), 6) is None
     e.close()
     e = _plan_ekrani(yetkili_mi=False)                                                         # hiç izin yok: sütun gizli (eski davranış)

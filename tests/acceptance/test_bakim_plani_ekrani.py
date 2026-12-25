@@ -355,13 +355,15 @@ def test_duzenle_ve_yeni_plan_formu_acilir_ve_kayitta_liste_yenilenir(ekran):
 
 # ---------------------------------------------------------------- menü ve yetki kaydı
 def test_menu_bakim_planlari_sayfasini_dogru_izinle_ve_ikonla_icerir():
+    """Planlar, Bakım ve Kalibrasyon sayfasının "Yapılacaklar" sekmesidir; sayfa bakım ya da kalibrasyon izinlerinden biriyle açılır."""
     import client.main_window as mw
     import client.tkys_sidebar_refined as yan
     kategori = dict(mw.MENU)["CİHAZ YAŞAM DÖNGÜSÜ"]
-    oge = next(o for o in kategori if o["ad"] == "Bakım Planları")
+    oge = next(o for o in kategori if o["ad"] == "Bakım ve Kalibrasyon")
     assert oge["izin"] == "Bakım/kalibrasyon planlarını görüntüleme"                         # sayfa görüntüleme ya da yönetme izniyle açılır
     assert ("＋  Yeni Plan", "Bakım/kalibrasyon planlarını yönetme") in oge["aksiyon"]
-    assert yan.PAGE_ICONS["Bakım Planları"] in yan.PATHS
+    assert not {"Bakım Planları", "Bakım Kayıtları", "Kalibrasyon"} & {o["ad"] for o in kategori}      # eski üç sayfa menüde ayrı değil
+    assert yan.PAGE_ICONS["Bakım ve Kalibrasyon"] in yan.PATHS
     assert mw.IZIN_KODLARI["Bakım kayıtlarını yönetme"] == ("BAKIM_KAYITLARI_YONET",)   # API izniyle aynı
 
 
@@ -382,7 +384,7 @@ def test_sayfa_yalniz_cihaz_envanteri_izni_olan_rollere_acilir():
 def test_ana_pencere_yeni_plan_dugmesini_ve_sayfayi_baglar():
     kaynak = open("client/main_window.py", encoding="utf-8").read()
     assert 'etiket == "＋  Yeni Plan"' in kaynak and "self.yeni_bakim_plani_ac" in kaynak
-    assert 'oge["ad"] == "Bakım Planları"' in kaynak and "BakimPlanlariEkrani(" in kaynak
+    assert 'oge["ad"] == BAKIM_KALIBRASYON_SAYFASI' in kaynak and "BakimPlanlariEkrani(" in kaynak
     import client.main_window as mw
     assert callable(mw.AnaPencere.yeni_bakim_plani_ac)
 

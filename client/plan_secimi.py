@@ -81,7 +81,7 @@ class PlanSecimi(QObject):
         plan = self.secili_plan()
         if plan is None:
             self.lbl_ipucu.setText(
-                "Bu cihaz için uygun plan bulunamadı. Plan eklemek için Bakım Planları sayfasını kullanın."
+                "Bu cihaz için uygun plan bulunamadı. Plan eklemek için Bakım ve Kalibrasyon sayfasındaki Yapılacaklar sekmesini kullanın."
                 if not self.planlar and self.cihaz_alani.currentData() is not None else "")
             return
         sonraki = self.bitis.date().addDays(plan["periyot_gun"])

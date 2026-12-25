@@ -66,7 +66,7 @@ def test_bakim_kayitlari_tum_sutunlar_sigar_islem_sutunu_ezilmez(genislik):
     e.show()
     QApplication.processEvents()
     assert e.tablo.columnWidth(2) >= bakim_modulu.YAPILAN_ISLEM_EN_AZ                       # "YAPILAN İŞLEM" başlığı kesilmez
-    assert e.tablo.horizontalHeader().length() <= e.tablo.viewport().width() + 2            # BİLDİRİM ve İŞLEM pencere dışında kalmaz
+    assert e.tablo.horizontalHeader().length() <= e.tablo.viewport().width() + 2            # SONRAKİ BAKIM ve İŞLEM pencere dışında kalmaz
     assert e.tablo.horizontalScrollBar().maximum() == 0
     e.close()
 
@@ -74,8 +74,9 @@ def test_bakim_kayitlari_tum_sutunlar_sigar_islem_sutunu_ezilmez(genislik):
 def test_bakim_kayitlari_cok_dar_pencerede_kaydirma_cikar_islem_sutunu_ezilmez():
     with patch.object(bakim_modulu, "oturum_kontrollu_istek", return_value=_yanit(BAKIMLAR)):
         e = bakim_modulu.BakimYonetimEkrani("http://x", "t")
-    e.resize(850, 600)
     e.show()
+    # BİLDİRİM sütunu kalkınca tablo, ekranın üst kartının izin verdiği en dar genişliğe (~1000 px) sığar; sığmama durumu tablo daraltılarak denenir.
+    e.tablo.setFixedWidth(700)
     QApplication.processEvents()
     assert e.tablo.columnWidth(2) >= bakim_modulu.YAPILAN_ISLEM_EN_AZ
     assert e.tablo.horizontalScrollBar().maximum() > 0                                      # sığmayan sütunlara kaydırarak ulaşılır

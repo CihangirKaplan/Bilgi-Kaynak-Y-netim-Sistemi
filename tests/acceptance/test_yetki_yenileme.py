@@ -252,7 +252,7 @@ def test_gercek_pencere_izin_eklenince_yeni_sekmeler_kendiliginden_gelir(gercek_
     durum["izinler"] += ["CIHAZ_ENVANTER_YONET", "CIHAZ_UYGUNLUK_GORUNTULE", "BAKIM_KAYITLARI_GORUNTULE", "BAKIM_KAYITLARI_YONET",
                          "CIHAZ_RAPORLARI_GORUNTULE"]
     ana._yetkileri_denetle()                                                       # zamanlayıcının bir turu
-    assert {"Cihaz Envanteri", "Bakım Kayıtları", "Bakım Planları", "Cihaz Raporları"} <= set(ana.nav_btnler)
+    assert {"Cihaz Envanteri", "Bakım ve Kalibrasyon", "Cihaz Raporları"} <= set(ana.nav_btnler)
     assert bilgi.call_args.args[1] == "Yetkileriniz Güncellendi"
 
 

@@ -20,13 +20,22 @@ from client.api_yoneticisi import (
 from client.tablo_tasarimi import hap_sutununu_sigdir, hizli_doldur, daha_fazla_dugmesi
 from client.tablo_tasarimi import cift_tikla_ac, satira_kimlik_ata, tehlike_dugmesi
 from client.tablo_tasarimi import (FORM_STIL, tablo_olustur, metin_item, islem_butonlari, sil_onayi, sayi_cipi,
-                            tarih_goster, kalan_gun_hapi, sayfa_basligi, hatirlatma_metni, yenile_butonu_olustur,
+                            tarih_goster, kalan_gun_hapi, sayfa_basligi, yenile_butonu_olustur,
                             bos_mesaj_olustur)
 from client.bildirim_toast import basari_bildirimi
 from client.liste_excel import excel_dugmesi_olustur, tablodan_excele_aktar
 from client.liste_siniri import ListeSiniri, daha_fazla_guncelle, kisaltma_ipucu, liste_toplami, toplam_etiketi
 
+from client.bakim_kalibrasyon_sayfasi import cihaz_basina_son_kayitlar, hatirlatma_ipucu_ekle, yenisi_yapildi_hapi
+
 logger = logging.getLogger(__name__)
+
+ISLEM_SUTUNU = 5          # ✎ / 🗑 düğmeleri
+
+
+def kalibrasyon_sira_anahtari(kayit):
+    """Geçerlilik tarihi: ana panel de her cihazın geçerliliği en ileri olan sertifikasına bakar."""
+    return str(kayit.get("gecerlilik_tarihi") or "")[:10]
 
 KALIBRASYON_CAKISMA_METINLERI = (
     "Bu tarihlerde rezervasyon var",
@@ -304,13 +313,13 @@ class KalibrasyonYonetimEkrani(QWidget):
         self.dahafazla_btn = daha_fazla_dugmesi(self.daha_fazla_yukle)
 
         layout.addWidget(sayfa_basligi(
-            "Cihaz Kalibrasyon Kayıtları", "Kalibrasyon sertifikaları ve geçerlilik süreleri",
+            "Kalibrasyon Geçmişi", "Kalibrasyon sertifikaları. Geçerlilik her cihazın en son sertifikasında izlenir.",
             self.arama, yenile_butonu_olustur(self.yukle),
             [self.cip_toplam, self.cip_yaklasan, self.cip_gecmis, self.dahafazla_btn],
             ek_butonlar=[excel_dugmesi_olustur(self.excele_aktar)]))
 
         self.tablo = tablo_olustur(["CİHAZ", "KURUM", "SERTİFİKA NO", "KALİBRASYON TARİHİ",
-                                    "GEÇERLİLİK", "BİLDİRİM", "İŞLEM"], ortali=True)
+                                    "GEÇERLİLİK", "İŞLEM"], ortali=True)
         kb = self.tablo.horizontalHeader()
         kb.setSectionResizeMode(0, QHeaderView.Stretch)
         cihaz_hucresi_uygula(self.tablo, 0)                                    # ad üstte (kalın), envanter kodu altta (gri)
@@ -318,13 +327,12 @@ class KalibrasyonYonetimEkrani(QWidget):
         kb.setSectionResizeMode(2, QHeaderView.ResizeToContents)
         kb.setSectionResizeMode(3, QHeaderView.ResizeToContents)
         kb.setSectionResizeMode(4, QHeaderView.Fixed)
-        kb.setSectionResizeMode(5, QHeaderView.ResizeToContents)
-        kb.setSectionResizeMode(6, QHeaderView.Fixed)
+        kb.setSectionResizeMode(ISLEM_SUTUNU, QHeaderView.Fixed)
         self.tablo.setColumnWidth(4, 230)
-        self.tablo.setColumnWidth(6, 110)
+        self.tablo.setColumnWidth(ISLEM_SUTUNU, 110)
 
         cift_tikla_ac(self.tablo, self.duzenle)                                # satıra çift tıklayınca düzenleme açılır (yalnızca yetkililer: satıra kimlik atanır)
-        self.tablo.setColumnHidden(6, not self.yetkili_mi)
+        self.tablo.setColumnHidden(ISLEM_SUTUNU, not self.yetkili_mi)
         self.bos_mesaj = bos_mesaj_olustur("Henüz kalibrasyon kaydı yok.")
 
         kart = QFrame()
@@ -342,7 +350,7 @@ class KalibrasyonYonetimEkrani(QWidget):
         tablodan_excele_aktar(
             self, self.tablo, "Cihaz Kalibrasyon Kayıtları", "cihaz_kalibrasyon_kayitlari",
             [("Envanter Kodu", 0, "cihaz_kodu"), ("Cihaz Adı", 0, "cihaz_adi"), ("Kurum", 1, "metin"), ("Sertifika No", 2, "metin"),
-             ("Kalibrasyon Tarihi", 3, "metin"), ("Geçerlilik", 4, "metin"), ("Bildirim", 5, "metin")],
+             ("Kalibrasyon Tarihi", 3, "metin"), ("Geçerlilik", 4, "metin")],
             "KALIBRASYON", self.api_url, self.token,
             filtre_ozeti=[("Arama", self.arama.text().strip() or "Yok")], sayfa_adi="Kalibrasyonlar",
             aciklama="Cihaz kalibrasyon kayıtları (ekranda görünen kayıtlar).",
@@ -366,6 +374,7 @@ class KalibrasyonYonetimEkrani(QWidget):
             self.tablo.hide()
             return
 
+        guncel = cihaz_basina_son_kayitlar(kayitlar, "kalibrasyon_id", kalibrasyon_sira_anahtari)
         with hizli_doldur(self.tablo):
             self.tablo.setRowCount(len(kayitlar))
             for i, k in enumerate(kayitlar):
@@ -383,14 +392,19 @@ class KalibrasyonYonetimEkrani(QWidget):
                 self.tablo.setItem(i, 2, metin_item(k.get("sertifika_no", ""), ortala=True))
                 self.tablo.setItem(i, 3, metin_item(tarih_metni, ortala=True))
 
-                widget, durum = kalan_gun_hapi(k.get("gecerlilik_tarihi"), k.get("uyari_suresi_gun", 30))
-                yaklasan += durum == "yaklasiyor"
-                gecmis += durum == "gecmis"
+                # Geçerlilik yalnızca cihazın GÜNCEL sertifikasında (geçerliliği en ileri olan; ana paneldeki bildirimle aynı kural) izlenir;
+                # eski sertifika "Yenisi yapıldı" olur ve süresi yaklaşan/dolmuş sayısına girmez. Hatırlatma süresi rozetin ipucundadır.
+                if k["kalibrasyon_id"] in guncel:
+                    widget, durum = kalan_gun_hapi(k.get("gecerlilik_tarihi"), k.get("uyari_suresi_gun", 30))
+                    yaklasan += durum == "yaklasiyor"
+                    gecmis += durum == "gecmis"
+                    hatirlatma_ipucu_ekle(widget, k.get("uyari_suresi_gun"))
+                else:
+                    widget = yenisi_yapildi_hapi("kalibrasyon")
                 self.tablo.setCellWidget(i, 4, widget)
-                self.tablo.setItem(i, 5, metin_item(hatirlatma_metni(k.get("uyari_suresi_gun")), ortala=True))
 
                 if self.yetkili_mi:
-                    self.tablo.setCellWidget(i, 6, islem_butonlari(
+                    self.tablo.setCellWidget(i, ISLEM_SUTUNU, islem_butonlari(
                         lambda _=False, kid=k["kalibrasyon_id"]: self.duzenle(kid),
                         lambda _=False, kid=k["kalibrasyon_id"]: self.sil(kid)))
                     satira_kimlik_ata(self.tablo, i, k["kalibrasyon_id"])
@@ -402,7 +416,7 @@ class KalibrasyonYonetimEkrani(QWidget):
         self.cip_gecmis.setText(f"{gecmis} süresi dolmuş")
         self.bos_mesaj.setText("Henüz kalibrasyon kaydı yok. Üstteki “Kalibrasyon Kaydı” butonuyla ekleyebilirsiniz.")
         hap_sutununu_sigdir(self.tablo, 4, en_az=120)            # geçerlilik rozeti kesilmesin
-        hap_sutununu_sigdir(self.tablo, 6, en_az=60)             # ✎ / 🗑 düğmeleri sağdan kırpılmasın
+        hap_sutununu_sigdir(self.tablo, ISLEM_SUTUNU, en_az=60)  # ✎ / 🗑 düğmeleri sağdan kırpılmasın
         self.bos_mesaj.setVisible(not kayitlar)
         self.tablo.setVisible(bool(kayitlar))
         self.filtrele(self.arama.text())

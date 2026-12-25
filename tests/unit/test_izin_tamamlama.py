@@ -7,7 +7,9 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 import client.izin_bagimliliklari as ib
 import client.main_window as mw
 import client.sayfalar_rol_izin as sri
-from client.main_window import IZIN_KODLARI, MENU, ROLLER, izin_var, sayfa_izni_var
+from client.main_window import IZIN_KODLARI, ROLLER, izin_var, sayfa_izni_var
+# İzin bağları sekme sekme hesaplanır (Bakım ve Kalibrasyon sayfasının sekmeleri ayrı öğedir): uygulamanın kullandığı menü budur.
+from client.main_window import IZIN_MENUSU as MENU
 
 TABLO = ib.tamamlama_tablosu(MENU, IZIN_KODLARI)
 

@@ -277,7 +277,7 @@ def test_bakim_kayitlari_iki_satirli_cihaz_hucresi_ve_islem_dugmeleri_kirpilmaz(
     ipucu = e.tablo.item(0, 0).toolTip()
     assert "Envanter kodu: DENEME-006" in ipucu and "Yerine getirilen plan: Yıllık bakım" in ipucu
     for satir in range(2):                                                             # ✎ / 🗑 düğmeleri sağdan kırpılmıyor
-        kap = e.tablo.cellWidget(satir, 7)
+        kap = e.tablo.cellWidget(satir, bakim_modulu.ISLEM_SUTUNU)
         assert kap.width() >= kap.sizeHint().width()
     e.close()
 
@@ -288,7 +288,7 @@ def test_kalibrasyon_iki_satirli_cihaz_hucresi_ve_islem_dugmeleri_kirpilmaz(qt_a
     e = _kayit_ekrani(kalib_modulu, "KalibrasyonYonetimEkrani", veri)
     assert isinstance(e.tablo.itemDelegateForColumn(0), CihazHucresiDelegate)
     assert "Çok Kanallı" in e.tablo.item(0, 0).toolTip() and e.tablo.item(0, 0).data(SIRALAMA_ROLU).startswith("Çok Kanallı")
-    kap = e.tablo.cellWidget(0, 6)
+    kap = e.tablo.cellWidget(0, kalib_modulu.ISLEM_SUTUNU)
     assert kap.width() >= kap.sizeHint().width()
     e.close()
 

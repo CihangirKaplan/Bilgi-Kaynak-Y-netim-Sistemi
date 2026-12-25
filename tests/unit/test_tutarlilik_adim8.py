@@ -102,7 +102,7 @@ def test_yaklasan_islemler_plan_turune_gore_de_suzulur():
 
 def test_ana_pencere_bildirimleri_envanter_izni_olmadan_da_bakim_uyarisini_ister():
     kaynak = open("client/main_window.py", encoding="utf-8").read()
-    assert 'any(sayfa in self.nav_btnler for sayfa in ("Cihaz Envanteri", "Bakım Kayıtları", "Kalibrasyon"))' in kaynak
+    assert 'any(sayfa in self.nav_btnler for sayfa in ("Cihaz Envanteri", BAKIM_KALIBRASYON_SAYFASI))' in kaynak
 
 
 # ------------------------------------------------------------------ 6) rezervasyon başarı bildirimi

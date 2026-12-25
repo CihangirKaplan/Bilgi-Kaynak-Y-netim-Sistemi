@@ -41,9 +41,13 @@ def test_izin_eslemesi_gorunteleme_ve_yonetme_ayri_kodlar():
     assert mw.IZIN_KODLARI["Bakım kayıtlarını görüntüleme"] == ("BAKIM_KAYITLARI_GORUNTULE",)
     assert mw.IZIN_KODLARI["Kalibrasyon kayıtlarını görüntüleme"] == ("KALIBRASYON_KAYITLARI_GORUNTULE",)
     assert mw.IZIN_KODLARI["Bakım kayıtlarını yönetme"] == ("BAKIM_KAYITLARI_YONET",)
-    menu = {oge["ad"]: oge for _, ogeler in mw.MENU for oge in ogeler}
-    assert menu["Bakım Kayıtları"]["izin"] == "Bakım kayıtlarını görüntüleme" and menu["Kalibrasyon"]["izin"] == "Kalibrasyon kayıtlarını görüntüleme"
-    assert menu["Bakım Kayıtları"]["aksiyon"] == [("＋  Bakım Kaydı", "Bakım kayıtlarını yönetme")]          # ekleme düğmesi yönetme izni ister
+    # Bakım ve kalibrasyon geçmişi, Bakım ve Kalibrasyon sayfasının sekmeleridir; her sekme kendi görüntüleme izniyle açılır.
+    sekmeler = {oge["ad"]: oge for oge in mw.BAKIM_KALIBRASYON_SEKMELERI}
+    bakim, kalibrasyon = sekmeler["Bakım ve Kalibrasyon › Bakım Geçmişi"], sekmeler["Bakım ve Kalibrasyon › Kalibrasyon Geçmişi"]
+    assert bakim["izin"] == "Bakım kayıtlarını görüntüleme" and kalibrasyon["izin"] == "Kalibrasyon kayıtlarını görüntüleme"
+    assert bakim["aksiyon"] == [("＋  Bakım Kaydı", "Bakım kayıtlarını yönetme")]          # ekleme düğmesi yönetme izni ister
+    sayfa = next(oge for _, ogeler in mw.MENU for oge in ogeler if oge["ad"] == "Bakım ve Kalibrasyon")
+    assert ("＋  Bakım Kaydı", "Bakım kayıtlarını yönetme") in sayfa["aksiyon"]
 
 
 def test_yalniz_goruntuleme_izni_sayfayi_acar_ama_yonetme_vermez():
@@ -70,7 +74,7 @@ def _ac(modul, sinif, veri, **k):
     return e
 
 
-@pytest.mark.parametrize("modul,sinif,veri,sutun", [(bakim_modulu, "BakimYonetimEkrani", BAKIMLAR, 7), (kalib_modulu, "KalibrasyonYonetimEkrani", KALIBRASYONLAR, 6)])
+@pytest.mark.parametrize("modul,sinif,veri,sutun", [(bakim_modulu, "BakimYonetimEkrani", BAKIMLAR, 6), (kalib_modulu, "KalibrasyonYonetimEkrani", KALIBRASYONLAR, 5)])
 def test_yetkisiz_gorunum_duzenle_sil_dugmesi_ve_cift_tikla_duzenleme_yok(modul, sinif, veri, sutun):
     e = _ac(modul, sinif, veri, yetkili_mi=False)
     assert e.tablo.rowCount() == 1 and e.tablo.isColumnHidden(sutun) and e.tablo.cellWidget(0, sutun) is None

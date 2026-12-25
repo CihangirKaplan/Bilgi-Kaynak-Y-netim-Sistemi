@@ -20,13 +20,21 @@ from client.api_yoneticisi import (
 from client.tablo_tasarimi import hap_sutununu_sigdir, hizli_doldur, daha_fazla_dugmesi, tablo_dolgusunu_daralt
 from client.tablo_tasarimi import cift_tikla_ac, satira_kimlik_ata, tehlike_dugmesi
 from client.tablo_tasarimi import (FORM_STIL, tablo_olustur, metin_item, hap, islem_butonlari, sil_onayi,
-                            sayi_cipi, tarih_goster, kalan_gun_hapi, sayfa_basligi, hatirlatma_metni,
+                            sayi_cipi, tarih_goster, kalan_gun_hapi, sayfa_basligi,
                             yenile_butonu_olustur, bos_mesaj_olustur)
+from client.bakim_kalibrasyon_sayfasi import cihaz_basina_son_kayitlar, hatirlatma_ipucu_ekle, yenisi_yapildi_hapi
 from client.bildirim_toast import basari_bildirimi
 from client.liste_excel import excel_dugmesi_olustur, tablodan_excele_aktar
 from client.liste_siniri import ListeSiniri, daha_fazla_guncelle, kisaltma_ipucu, liste_toplami, toplam_etiketi
 
 logger = logging.getLogger(__name__)
+
+ISLEM_SUTUNU = 6          # ✎ / 🗑 düğmeleri
+
+
+def bakim_sira_anahtari(kayit):
+    """Bakımın başlangıç tarihi (yoksa kayıt tarihi): ana paneldeki "her cihazın son bakımı" sıralamasıyla aynı."""
+    return str(kayit.get("bakim_baslangic_tarihi") or kayit.get("bakim_tarihi") or "")[:10]
 
 BAKIM_CAKISMA_METINLERI = (
     "Bu tarihlerde rezervasyon var",
@@ -372,14 +380,14 @@ class BakimYonetimEkrani(QWidget):
         self.dahafazla_btn = daha_fazla_dugmesi(self.daha_fazla_yukle)
 
         layout.addWidget(sayfa_basligi(
-            "Cihaz Bakım Geçmişi", "Yapılan bakımlar ve planlanan sonraki bakım tarihleri",
+            "Bakım Geçmişi", "Yapılan bakımlar. Sonraki bakım tarihi her cihazın en son kaydında izlenir.",
             self.arama, yenile_butonu_olustur(self.verileri_yukle),
             [self.cip_toplam, self.cip_yaklasan, self.cip_gecmis, self.dahafazla_btn],
             ek_butonlar=[excel_dugmesi_olustur(self.excele_aktar)]))
 
         self.tablo = tablo_olustur(["CİHAZ", "YAPAN KİŞİ", "YAPILAN İŞLEM", "MALİYET",
-                                    "BAKIM TARİHİ", "SONRAKİ BAKIM", "BİLDİRİM", "İŞLEM"], ortali=True)
-        tablo_dolgusunu_daralt(self.tablo, 10)                                 # 8 sütun: dar dolgu olmadan 1366 px'te BİLDİRİM/İŞLEM pencere dışında kalıyordu
+                                    "BAKIM TARİHİ", "SONRAKİ BAKIM", "İŞLEM"], ortali=True)
+        tablo_dolgusunu_daralt(self.tablo, 10)                                 # dar dolgu: 1366 px'te İŞLEM sütunu pencere dışında kalmasın
         self.tablo.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)          # çok dar pencerede bile sağdaki sütunlara kaydırarak ulaşılır
         kb = self.tablo.horizontalHeader()
         kb.setSectionResizeMode(0, QHeaderView.Fixed)                          # uzun cihaz adı sütunu şişirmesin ("…" ile kısalır, ipucunda tam)
@@ -391,14 +399,13 @@ class BakimYonetimEkrani(QWidget):
         kb.setSectionResizeMode(4, QHeaderView.Fixed)                          # "24.11.2026 – 25.11.2026" iki satıra sarılır; tek satır sütunu şişiriyordu
         self.tablo.setColumnWidth(4, 128)
         kb.setSectionResizeMode(5, QHeaderView.Fixed)
-        kb.setSectionResizeMode(6, QHeaderView.ResizeToContents)
-        kb.setSectionResizeMode(7, QHeaderView.Fixed)
+        kb.setSectionResizeMode(ISLEM_SUTUNU, QHeaderView.Fixed)
         self.tablo.setColumnWidth(5, 230)
-        self.tablo.setColumnWidth(7, 110)
+        self.tablo.setColumnWidth(ISLEM_SUTUNU, 110)
 
         self.tablo.viewport().installEventFilter(self)                         # tablo genişliği değişince YAPILAN İŞLEM sütunu yeniden ayarlanır
         cift_tikla_ac(self.tablo, self.bakim_duzenle_ac)                       # satıra çift tıklayınca düzenleme açılır (yalnızca yetkililer: satıra kimlik atanır)
-        self.tablo.setColumnHidden(7, not self.yetkili_mi)
+        self.tablo.setColumnHidden(ISLEM_SUTUNU, not self.yetkili_mi)
         self.bos_mesaj = bos_mesaj_olustur("Henüz bakım kaydı yok. Üstteki “Bakım Kaydı” butonuyla ekleyebilirsiniz.")
 
         kart = QFrame()
@@ -416,7 +423,7 @@ class BakimYonetimEkrani(QWidget):
         tablodan_excele_aktar(
             self, self.tablo, "Cihaz Bakım Kayıtları", "cihaz_bakim_kayitlari",
             [("Envanter Kodu", 0, "cihaz_kodu"), ("Cihaz Adı", 0, "cihaz_adi"), ("Yapan Kişi", 1, "metin"), ("Yapılan İşlem", 2, "metin"),
-             ("Maliyet", 3, "metin"), ("Bakım Tarihi", 4, "metin"), ("Sonraki Bakım", 5, "metin"), ("Bildirim", 6, "metin")],
+             ("Maliyet", 3, "metin"), ("Bakım Tarihi", 4, "metin"), ("Sonraki Bakım", 5, "metin")],
             "BAKIM", self.api_url, self.token,
             filtre_ozeti=[("Arama", self.arama.text().strip() or "Yok")], sayfa_adi="Bakımlar",
             aciklama="Cihaz bakım kayıtları (ekranda görünen kayıtlar).",
@@ -440,6 +447,7 @@ class BakimYonetimEkrani(QWidget):
             self.tablo.hide()
             return
 
+        son_kayitlar = cihaz_basina_son_kayitlar(bakimlar, "bakim_id", bakim_sira_anahtari)
         with hizli_doldur(self.tablo):
             self.tablo.setRowCount(len(bakimlar))
             for i, b in enumerate(bakimlar):
@@ -462,21 +470,22 @@ class BakimYonetimEkrani(QWidget):
                 self.tablo.setItem(i, 3, metin_item(maliyet_metni, ortala=True))
                 self.tablo.setItem(i, 4, metin_item(tarih_metni, ortala=True))
 
+                # Sonraki tarih yalnızca cihazın EN SON bakımında izlenir (ana paneldeki bildirimle aynı kural); eski kayıt "Yenisi yapıldı" olur
+                # ve yaklaşan/gecikmiş sayısına girmez. Hatırlatma süresi rozetin ipucundadır.
                 sonraki = b.get("sonraki_bakim_tarihi")
-                if sonraki and sonraki != "Belirtilmedi":
+                if b["bakim_id"] not in son_kayitlar:
+                    widget = yenisi_yapildi_hapi("bakım")
+                elif sonraki and sonraki != "Belirtilmedi":
                     widget, durum = kalan_gun_hapi(sonraki, b.get("uyari_suresi_gun", 30))
                     yaklasan += durum == "yaklasiyor"
                     gecmis += durum == "gecmis"
+                    hatirlatma_ipucu_ekle(widget, b.get("uyari_suresi_gun"))
                 else:
-                    widget, durum = hap("Planlanmadı", "#6B7280", "#F3F4F6"), "yok"
+                    widget = hap("Planlanmadı", "#6B7280", "#F3F4F6")
                 self.tablo.setCellWidget(i, 5, widget)
 
-                # Sonraki bakım planlanmadıysa bildirim de anlamsızdır
-                hatirlatma = hatirlatma_metni(b.get("uyari_suresi_gun")) if durum != "yok" else "-"
-                self.tablo.setItem(i, 6, metin_item(hatirlatma, ortala=True))
-
                 if self.yetkili_mi:
-                    self.tablo.setCellWidget(i, 7, islem_butonlari(
+                    self.tablo.setCellWidget(i, ISLEM_SUTUNU, islem_butonlari(
                         lambda _=False, b_id=b["bakim_id"]: self.bakim_duzenle_ac(b_id),
                         lambda _=False, b_id=b["bakim_id"]: self.bakim_sil(b_id)))
                     satira_kimlik_ata(self.tablo, i, b["bakim_id"])
@@ -488,7 +497,7 @@ class BakimYonetimEkrani(QWidget):
         self.cip_gecmis.setText(f"{gecmis} gecikmiş")
         self.bos_mesaj.setText("Henüz bakım kaydı yok. Üstteki “Bakım Kaydı” butonuyla ekleyebilirsiniz.")
         hap_sutununu_sigdir(self.tablo, 5, en_az=120)            # "Planlanmadı" / "tarih · N gün gecikti" rozeti kesilmesin
-        hap_sutununu_sigdir(self.tablo, 7, en_az=60)             # ✎ / 🗑 düğmeleri sağdan kırpılmasın
+        hap_sutununu_sigdir(self.tablo, ISLEM_SUTUNU, en_az=60)  # ✎ / 🗑 düğmeleri sağdan kırpılmasın
         self.islem_sutununu_ayarla()
         self.bos_mesaj.setVisible(not bakimlar)
         self.tablo.setVisible(bool(bakimlar))
@@ -501,7 +510,7 @@ class BakimYonetimEkrani(QWidget):
 
     def islem_sutununu_ayarla(self):
         """YAPILAN İŞLEM sütunu kalan genişliği alır ama en az YAPILAN_ISLEM_EN_AZ olur (dar pencerede başlığı ezilip kesilmesin);
-        sığmazsa yatay kaydırma çubuğu çıkar ve sağdaki BİLDİRİM / İŞLEM sütunlarına kaydırarak ulaşılır."""
+        sığmazsa yatay kaydırma çubuğu çıkar ve sağdaki SONRAKİ BAKIM / İŞLEM sütunlarına kaydırarak ulaşılır."""
         kb = self.tablo.horizontalHeader()
         diger = sum(kb.sectionSize(i) for i in range(kb.count()) if i != 2 and not kb.isSectionHidden(i))
         self.tablo.setColumnWidth(2, max(YAPILAN_ISLEM_EN_AZ, self.tablo.viewport().width() - diger))
