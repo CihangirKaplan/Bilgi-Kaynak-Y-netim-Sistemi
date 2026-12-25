@@ -285,6 +285,6 @@ def test_ozet_kutusu_secime_gore_puani_hesaplar(qt_app, sunucu):
     f = form(qt_app)
     assert "özet burada görünür" in f.lbl_ozet.text()
     f.cb_ogrenci.setCurrentIndex(1); f.cb_faaliyet.setCurrentIndex(1); f.cb_birim.setCurrentIndex(1); f.sb_miktar.setValue(3)
-    assert f.lbl_ozet.text() == "Ayşe (1001)  ·  Seminer  ·  3 SAAT  ·  30 puan"
+    assert f.lbl_ozet.text() == "Ayşe (1001)  ·  Seminer  ·  3 SAAT  ·  Toplam puan: 30"
     f.cb_faaliyet.setCurrentIndex(2)
-    assert "15 puan" in f.lbl_ozet.text()                                # Rehberlik 5 puan x 3
+    assert "Toplam puan: 15" in f.lbl_ozet.text()                                # Rehberlik 5 puan x 3

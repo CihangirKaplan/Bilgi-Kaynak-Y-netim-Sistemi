@@ -1,5 +1,6 @@
 """Öğrenci faaliyet kaydı penceresi (yeni kayıt ve düzenleme)."""
 
+from client.aramali_kutu import AramaliKutu
 from client.diyalog_tabani import KaydirmaliDiyalog
 from client.ogrenci_gorunen_ad import gorunen_adlar, ogrenci_ad_ve_no      # ogrenci_ad_ve_no: eski içe aktarmalar için burada da erişilebilir
 import logging
@@ -23,6 +24,9 @@ TAM_METIN_ROLU = Qt.UserRole + 2     # öğrenci satırında sunucunun verdiği 
 
 
 FAALIYET_STIL = FORM_STIL + """
+    QComboBox QLineEdit, QComboBox QLineEdit:focus { background: transparent; color: #0F2552; border: none; padding: 0;
+                          font-size: 13px; font-weight: 700; selection-background-color: #2563EB; selection-color: white; }
+    QComboBox::drop-down { border: none; width: 30px; subcontrol-origin: padding; subcontrol-position: center right; }
     QSpinBox { background: white; color: #0F2552; border: 1px solid #C7D9FB; border-radius: 10px; padding: 0px 10px;
                font-size: 14px; font-weight: 700; }
     QSpinBox:focus { border: 2px solid #3B82F6; }
@@ -83,9 +87,10 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
         lay.addWidget(alt_baslik)
         lay.addSpacing(4)
 
-        self.cb_ogrenci = QComboBox()
-        self.cb_faaliyet = QComboBox()
-        self.cb_birim = QComboBox()
+        # Üçünde de elle yazarak aranabilir; ok düğmesi tüm listeyi açar.
+        self.cb_ogrenci = AramaliKutu(arama_rolu=TAM_METIN_ROLU)        # ad ya da öğrenci numarasıyla
+        self.cb_faaliyet = AramaliKutu()
+        self.cb_birim = AramaliKutu()
         for kutu in (self.cb_ogrenci, self.cb_faaliyet, self.cb_birim):
             kutu.setMinimumHeight(40)
 
@@ -111,6 +116,7 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
         self.sb_miktar = QSpinBox()
         self.sb_miktar.setRange(1, 10000)
         self.sb_miktar.setMinimumHeight(40)
+        self.sb_miktar.setAlignment(Qt.AlignCenter)
         self.btn_eksi = self._adim_dugmesi("−", -1)
         self.btn_arti = self._adim_dugmesi("+", 1)
         miktar_satiri = QHBoxLayout()
@@ -166,6 +172,7 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
 
         for kutu in (self.cb_ogrenci, self.cb_faaliyet, self.cb_birim):
             kutu.currentIndexChanged.connect(self.ozeti_guncelle)
+            kutu.editTextChanged.connect(self.ozeti_guncelle)
         self.sb_miktar.valueChanged.connect(self.ozeti_guncelle)
 
         self.verileri_yukle()
@@ -208,7 +215,7 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
         return kutu_lay
 
     def ozeti_guncelle(self, *_):
-        """Seçimlere göre "Ayşe · Seminer · 3 SAAT · 30 puan" özetini yazar; eksik seçim varsa ipucu gösterir."""
+        """Seçimlere göre "Ayşe · Seminer · 3 SAAT · Toplam puan: 30" özetini yazar; eksik seçim varsa ipucu gösterir."""
         ogrenci, faaliyet, birim = (self.cb_ogrenci.currentData(), self.cb_faaliyet.currentData(), self.cb_birim.currentData())
         if ogrenci is None or faaliyet is None or birim is None:
             self.lbl_ozet.setObjectName("ozetBos")
@@ -218,7 +225,7 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
             miktar = self.sb_miktar.value()
             parcalar = [self.cb_ogrenci.currentText(), self.cb_faaliyet.currentText().rsplit(" (", 1)[0], f"{miktar} {self.cb_birim.currentText()}"]
             if isinstance(puan, int):
-                parcalar.append(f"{puan * miktar} puan")
+                parcalar.append(f"Toplam puan: {puan * miktar}")
             self.lbl_ozet.setObjectName("ozetMetin")
             self.lbl_ozet.setText("  ·  ".join(parcalar))
         self.lbl_ozet.style().unpolish(self.lbl_ozet)

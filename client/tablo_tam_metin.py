@@ -8,7 +8,7 @@ import re
 
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QFontMetrics
-from PySide6.QtWidgets import QTableView, QToolTip, QWidget
+from PySide6.QtWidgets import QStyle, QTableView, QToolTip, QWidget
 
 VARSAYILAN_YATAY_DOLGU = 16       # hücre stil sayfasında dolgu yoksa sağ+sol toplamı
 VARSAYILAN_DIKEY_DOLGU = 12
@@ -38,7 +38,8 @@ def kesilmis_metin(gorunum, indeks):
     yazi = indeks.data(Qt.FontRole)
     olcu = QFontMetrics(yazi if yazi is not None else gorunum.font())
     yatay, dikey = _dolgular(gorunum)
-    genislik = max(gorunum.columnWidth(indeks.column()) - yatay, 1)
+    ic_bosluk = 2 * (gorunum.style().pixelMetric(QStyle.PM_FocusFrameHMargin, None, gorunum) + 1)   # Qt metni bu kadar daha dar çizer
+    genislik = max(gorunum.columnWidth(indeks.column()) - yatay - ic_bosluk, 1)
     if gorunum.wordWrap():
         kutu = olcu.boundingRect(QRect(0, 0, genislik, 100000), int(Qt.TextWordWrap), metin)
         sigar = kutu.height() <= gorunum.rowHeight(indeks.row()) - dikey + TOLERANS
