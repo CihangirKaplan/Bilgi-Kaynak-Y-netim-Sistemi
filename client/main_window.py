@@ -501,7 +501,7 @@ QPushButton#aksiyonTehlike { background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
 QPushButton#aksiyonTehlike:hover { background: #1E293B; }
 QPushButton#aksiyonTehlike:pressed { background: #0F172A; }
 QPushButton#aksiyonTehlike:disabled { background: #CBD5E1; color: #F1F5F9; }
-QToolTip { background-color: #0A1F5C; color: white; border: 1px solid #426BA5; padding: 6px 10px; font-size: 12px; }
+QToolTip { background-color: #0A1F5C; color: white; border: 1px solid #0A1F5C; padding: 2px 8px; font-size: 12px; font-weight: 600; }
 QLabel#bos { font-size: 40px; }
 QLabel#bosBaslik { font-size: 16px; font-weight: 800; color: #0A1F5C; }
 QLabel#bosAlt { font-size: 12px; color: #8A9BC0; }

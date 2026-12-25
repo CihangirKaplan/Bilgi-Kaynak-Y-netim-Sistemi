@@ -8,7 +8,7 @@ Hücrenin kendi ipucu kesilen metni de içeriyorsa (ör. ad + numara) o daha ayr
 import re
 
 from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QFontMetrics
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QStyle, QTableView, QToolTip, QWidget
 
 VARSAYILAN_YATAY_DOLGU = 16       # hücre stil sayfasında dolgu yoksa sağ+sol toplamı
@@ -37,13 +37,15 @@ def kesilmis_metin(gorunum, indeks):
         return None
     metin = str(metin)
     yazi = indeks.data(Qt.FontRole)
-    olcu = QFontMetrics(yazi if yazi is not None else gorunum.font())
+    # Hücreye yalnız "kalın" gibi bir özellik verilmişse boyut ve yazı ailesi tablonunkidir (ekranda böyle çizilir).
+    olcu = QFontMetrics(QFont(yazi).resolve(gorunum.font()) if yazi is not None else gorunum.font())
     yatay, dikey = _dolgular(gorunum)
     ic_bosluk = 2 * (gorunum.style().pixelMetric(QStyle.PM_FocusFrameHMargin, None, gorunum) + 1)   # Qt metni bu kadar daha dar çizer
     genislik = max(gorunum.columnWidth(indeks.column()) - yatay - ic_bosluk, 1)
     if gorunum.wordWrap():
         kutu = olcu.boundingRect(QRect(0, 0, genislik, 100000), int(Qt.TextWordWrap), metin)
-        sigar = kutu.height() <= gorunum.rowHeight(indeks.row()) - dikey + TOLERANS
+        # Boşluksuz uzun ad (kullanıcı adı gibi) alt satıra bölünemez: yüksekliği sığar ama yana taşıp "…" olur.
+        sigar = kutu.height() <= gorunum.rowHeight(indeks.row()) - dikey + TOLERANS and kutu.width() <= genislik + TOLERANS
     else:
         sigar = olcu.horizontalAdvance(metin) <= genislik
     return None if sigar else metin
