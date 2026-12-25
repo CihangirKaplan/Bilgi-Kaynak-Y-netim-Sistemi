@@ -130,3 +130,20 @@ def test_menude_hesabi_sil_dugmesi_kullanici_pasiflestirme_iznine_baglidir():
     aksiyonlar = [a for _, ogeler in main_window.MENU for oge in ogeler if oge["ad"] == "Kullanıcı & Personel" for a in oge["aksiyon"]]
     assert (main_window.KULLANICI_SIL_ETIKETI, "Kullanıcı pasifleştirme") in aksiyonlar
     assert main_window.KULLANICI_SIL_ETIKETI == "🗑  Hesabı Sil"
+
+
+def test_eski_sunucuda_uc_yoksa_zaten_silinmis_denmez(ekran_ac):
+    sunucu = Sunucu(cevap({"detail": "Not Found"}, 404))
+    ekran = ekran_ac(sunucu)
+    uyari, _, _ = sil(ekran, sunucu, "pasif_memur")
+    uyari.assert_called_once()
+    assert "güncel" in uyari.call_args.args[1].lower() or "güncellen" in uyari.call_args.args[2]
+
+
+def test_sunucu_kullanici_bulunamadi_derse_zaten_silinmis_denir(ekran_ac):
+    sunucu = Sunucu(cevap({"detail": "Kullanıcı bulunamadı."}, 404))
+    ekran = ekran_ac(sunucu)
+    with patch.object(modul.QMessageBox, "information") as bilgi_kutusu:
+        sil(ekran, sunucu, "pasif_memur")
+    bilgi_kutusu.assert_called_once()
+    assert "zaten silinmiş" in bilgi_kutusu.call_args.args[2]
