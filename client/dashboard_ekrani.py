@@ -979,7 +979,7 @@ class DashboardEkrani(QWidget):
                           ("#854D0E", "#FEF3C7") if uyari else ("#166534", "#DCFCE7"))
             gun = islem["kalan_gun"]
             kalan = "Bugün" if gun == 0 else (f"{-gun} gün gecikti" if gun < 0 else f"{gun} gün")
-            ipucu = f"{hedef} sayfasına git" if self._sayfa_ac is not None else ""
+            ipucu = f"{self.HEDEF_GORUNEN_ADLAR.get(hedef, hedef)} sayfasına git" if self._sayfa_ac is not None else ""
             for kolon, item in enumerate((_item(islem["cihaz_adi"], ortala=False, kalin=True),
                                           _item(islem["islem_turu"]), _item(islem["tarih"]))):
                 item.setToolTip(ipucu)
@@ -1019,7 +1019,10 @@ class DashboardEkrani(QWidget):
 
     # ------------------------------------------------------------------
     BILDIRIM_SINIRI = 5          # kaydırmadan görünen satır sayısı; fazlası kaydırma çubuğuyla görülür
-    HEDEF_SAYFALAR = {"Bakım": "Bakım Kayıtları", "Kalibrasyon": "Kalibrasyon"}
+    HEDEF_SAYFALAR = {"Bakım": "Bakım Kayıtları", "Kalibrasyon": "Kalibrasyon"}     # ana pencere bunları Bakım ve Kalibrasyon sekmesine çevirir
+    # İpucunda gösterilen yer: eski sayfa adları artık Bakım ve Kalibrasyon sayfasının sekmeleridir.
+    HEDEF_GORUNEN_ADLAR = {"Bakım Kayıtları": "Bakım ve Kalibrasyon › Bakım Geçmişi",
+                           "Kalibrasyon": "Bakım ve Kalibrasyon › Kalibrasyon Geçmişi"}
     ARIZA_SAYFASI = "Arıza Kayıtları"
     PAROLA_SAYFASI = "Kullanıcı & Personel"
 
@@ -1078,7 +1081,7 @@ class DashboardEkrani(QWidget):
             dugme.setIconSize(ikon_boyutu())
         dugme.setProperty("hedef", hedef)
         dugme.setCursor(Qt.PointingHandCursor)
-        dugme.setToolTip(f"{hedef} sayfasına git")
+        dugme.setToolTip(f"{self.HEDEF_GORUNEN_ADLAR.get(hedef, hedef)} sayfasına git")
         dugme.setStyleSheet(
             f"QPushButton {{ background: {arka}; color: {renk}; border: none; border-radius: 10px; "
             f"font-size: 13px; font-weight: 600; padding: 10px 14px; text-align: left; }} "

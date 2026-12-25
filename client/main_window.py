@@ -31,6 +31,10 @@ from client.cihaz_ariza_ekranlari import ArizaYonetimEkrani
 from client.cihaz_uygunluk_ekrani import CihazUygunlukEkrani
 from client.cihaz_kalibrasyon_ekranlari import KalibrasyonYonetimEkrani
 from client.cihaz_bakim_ekranlari import BakimYonetimEkrani
+from client.bakim_kalibrasyon_sayfasi import (
+    SAYFA_ADI as BAKIM_KALIBRASYON_SAYFASI, SEKME_BAKIM, SEKME_DUGMESI, SEKME_IZINLERI, SEKME_KALIBRASYON, SEKME_YAPILACAKLAR,
+    BakimKalibrasyonSayfasi, sekme_adi,
+)
 from client.dashboard_ekrani import DashboardEkrani
 from client.k_personel_ekranlari import KullaniciPersonelEkrani
 from client.sayfalar_rol_izin import RolIzinSayfasi
@@ -309,6 +313,27 @@ def sayfa_izni_var(rol, oge):
     return all(izin_var(rol, ek) for ek in oge.get("ek_izin", ()))
 
 
+# Bakım ve Kalibrasyon sayfasının sekmeleri: her sekme eski bir sayfadır (kendi görme izni ve ekleme düğmesiyle). Menüde tek sayfa görünür;
+# izin bağımlılıkları (Rol & İzin Yönetimi notları, eksik izin tamamlama) ise IZIN_MENUSU üzerinden sekme sekme hesaplanır.
+BAKIM_KALIBRASYON_SEKMELERI = [
+    dict(ikon="🗓️", ad=f"{BAKIM_KALIBRASYON_SAYFASI} › {SEKME_YAPILACAKLAR}", izin=SEKME_IZINLERI[SEKME_YAPILACAKLAR],
+         aksiyon_ek_izin=CIHAZ_LISTESI_IZNI, aksiyon=[(SEKME_DUGMESI[SEKME_YAPILACAKLAR], "Bakım/kalibrasyon planlarını yönetme")]),
+    dict(ikon="🛠️", ad=f"{BAKIM_KALIBRASYON_SAYFASI} › {SEKME_BAKIM}", izin=SEKME_IZINLERI[SEKME_BAKIM],
+         aksiyon_ek_izin=CIHAZ_LISTESI_IZNI, aksiyon=[(SEKME_DUGMESI[SEKME_BAKIM], "Bakım kayıtlarını yönetme")]),
+    dict(ikon="🎯", ad=f"{BAKIM_KALIBRASYON_SAYFASI} › {SEKME_KALIBRASYON}", izin=SEKME_IZINLERI[SEKME_KALIBRASYON],
+         aksiyon_ek_izin=CIHAZ_LISTESI_IZNI, aksiyon=[(SEKME_DUGMESI[SEKME_KALIBRASYON], "Kalibrasyon kayıtlarını yönetme")]),
+]
+
+
+def menu_ogesi(ad):
+    """Menüdeki sayfa tanımı (yoksa None)."""
+    for _, ogeler in MENU:
+        for oge in ogeler:
+            if oge["ad"] == ad:
+                return oge
+    return None
+
+
 MENU = [
     ("GENEL BAKIŞ", [
         dict(ikon="📊", ad="Ana Kontrol Paneli", izin=None, dashboard=True),
@@ -389,15 +414,11 @@ MENU = [
         dict(ikon="📌", ad="Cihaz Rezervasyonu", izin="Cihaz rezervasyonu yapma", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Cihaz rezervasyon işlemleri",
              aksiyon=[("＋  Yeni Rezervasyon", "Cihaz rezervasyonu yapma")]),
-        dict(ikon="🛠️", ad="Bakım Kayıtları", izin="Bakım kayıtlarını görüntüleme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
-             aciklama="Periyodik bakım kayıtları",
-             aksiyon=[("＋  Bakım Kaydı", "Bakım kayıtlarını yönetme")]),
-        dict(ikon="🗓️", ad="Bakım Planları", izin="Bakım/kalibrasyon planlarını görüntüleme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
-             aciklama="Cihazların tekrar aralığı, uyarı süresi ve sonraki bakım/kalibrasyon tarihi",
-             aksiyon=[("＋  Yeni Plan", "Bakım/kalibrasyon planlarını yönetme")]),
-        dict(ikon="🎯", ad="Kalibrasyon", izin="Kalibrasyon kayıtlarını görüntüleme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
-             aciklama="Kalibrasyon planı ve sertifikaları",
-             aksiyon=[("＋  Kalibrasyon Kaydı", "Kalibrasyon kayıtlarını yönetme")]),
+        # Eski üç sayfa (Bakım Planları, Bakım Kayıtları, Kalibrasyon) tek sayfada üç sekmedir; sayfa bu izinlerden herhangi biriyle açılır,
+        # sekmeler ve düğmeler kendi izinlerine bakar (bkz. BAKIM_KALIBRASYON_SEKMELERI ve client/bakim_kalibrasyon_sayfasi.py).
+        dict(ikon="🛠️", ad=BAKIM_KALIBRASYON_SAYFASI, izin="Bakım/kalibrasyon planlarını görüntüleme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
+             aciklama="Yapılacak bakım ve kalibrasyonlar, bakım ve kalibrasyon geçmişi",
+             aksiyon=[a for sekme in BAKIM_KALIBRASYON_SEKMELERI for a in sekme["aksiyon"]]),
         dict(ikon="⚠️", ad="Arıza Kayıtları", izin="Arıza kayıtlarını yönetme", aksiyon_ek_izin=CIHAZ_LISTESI_IZNI,
              aciklama="Arıza bildirimi ve takibi",
              aksiyon=[("＋  Arıza Kaydı", "Arıza kayıtlarını yönetme")]),
@@ -416,10 +437,10 @@ MENU = [
              aciklama="Kullanıcı, personel ve rol atama işlemleri",
              aksiyon=[("＋  Kullanıcı Oluştur", "Kullanıcı oluşturma"),
                       ("⏸  Aktiflik Düzenle", "Kullanıcı pasifleştirme"),
+                      (KULLANICI_SIL_ETIKETI, "Kullanıcı pasifleştirme"),
                       ("🔁  Rol Ata / Değiştir", "Rol atama/değiştirme"),
                       ("🏠  Oda Yetkileri", "Rol atama/değiştirme"),
-                      ("🔑  Parola Sıfırla", "Kullanıcı parola sıfırlama"),
-                      (KULLANICI_SIL_ETIKETI, "Kullanıcı pasifleştirme")]),
+                      ("🔑  Parola Sıfırla", "Kullanıcı parola sıfırlama")]),
         dict(ikon="🧾", ad="Denetim Kayıtları", izin="Audit kayıtlarını inceleme",
              aciklama="Sistem denetim izleri", aksiyon=[]),
         dict(ikon="🛂", ad="Yetki Raporu", izin="Audit kayıtlarını inceleme",
@@ -438,6 +459,12 @@ MENU = [
                       ("✎  Rol Düzenle", "Rol düzenleme"),
                       ("✎  İzin Düzenle", "İzin düzenleme")]),
     ]),
+]
+
+# İzin bağımlılığı hesapları için menü: sekmeli sayfa yerine sekmeleri (bkz. BAKIM_KALIBRASYON_SEKMELERI).
+IZIN_MENUSU = [
+    (bolum, [s for oge in ogeler for s in (BAKIM_KALIBRASYON_SEKMELERI if oge["ad"] == BAKIM_KALIBRASYON_SAYFASI else [oge])])
+    for bolum, ogeler in MENU
 ]
 
 # ======================================================================
@@ -501,7 +528,7 @@ QPushButton#aksiyonTehlike { background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
 QPushButton#aksiyonTehlike:hover { background: #1E293B; }
 QPushButton#aksiyonTehlike:pressed { background: #0F172A; }
 QPushButton#aksiyonTehlike:disabled { background: #CBD5E1; color: #F1F5F9; }
-QToolTip { background-color: #0A1F5C; color: white; border: 1px solid #0A1F5C; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+QToolTip { background-color: #0A1F5C; color: white; border: 1px solid #426BA5; padding: 6px 10px; font-size: 12px; }
 QLabel#bos { font-size: 40px; }
 QLabel#bosBaslik { font-size: 16px; font-weight: 800; color: #0A1F5C; }
 QLabel#bosAlt { font-size: 12px; color: #8A9BC0; }
@@ -1216,7 +1243,7 @@ QLabel {
 
         # Yaklaşan/geciken bakım ve kalibrasyon bildirimleri: envanter yönetme izni ŞART DEĞİL; bakım ya da kalibrasyon sayfasını görebilen
         # kullanıcı da kendi türünün uyarılarını alır (sunucu listeyi izne göre süzer).
-        if any(sayfa in self.nav_btnler for sayfa in ("Cihaz Envanteri", "Bakım Kayıtları", "Kalibrasyon")):
+        if any(sayfa in self.nav_btnler for sayfa in ("Cihaz Envanteri", BAKIM_KALIBRASYON_SAYFASI)):
             islemler = getir("/api/dashboard/yaklasan-islemler")
 
             if isinstance(islemler, list):
@@ -1428,12 +1455,15 @@ QLabel {
     def _sayfa_izinli_mi(self, sayfa_adi):
         """Kullanıcının menüdeki bir sayfaya yetkisi var mı? Yetkisiz olunan sayfanın bildirimi gösterilmez.
 
-        Menü çizilmeden önce de doğru çalışsın diye menü öğesinin iznine (izin_var) bakar; nav_btnler'e değil."""
-        for _, ogeler in MENU:
-            for oge in ogeler:
-                if oge["ad"] == sayfa_adi:
-                    return sayfa_izni_var(self.aktif_rol, oge)
-        return False
+        Menü çizilmeden önce de doğru çalışsın diye menü öğesinin iznine (izin_var) bakar; nav_btnler'e değil.
+        Eski sayfa adları ("Bakım Kayıtları", "Kalibrasyon", "Bakım Planları") Bakım ve Kalibrasyon sayfasının sekmesidir: sayfaya ve o
+        sekmenin iznine bakılır."""
+        sekme = sekme_adi(sayfa_adi)
+        if sekme is not None:
+            oge = menu_ogesi(BAKIM_KALIBRASYON_SAYFASI)
+            return oge is not None and sayfa_izni_var(self.aktif_rol, oge) and izin_var(self.aktif_rol, SEKME_IZINLERI[sekme])
+        oge = menu_ogesi(sayfa_adi)
+        return oge is not None and sayfa_izni_var(self.aktif_rol, oge)
 
     def _duyuruyu_okundu_isaretle(self, duyuru_id):
         """Zil panelinden: duyuruyu bu kullanıcı için okundu işaretler (duyuru silinmez). Başarılıysa True; ana paneldeki duyuru kutusu da yenilenir."""
@@ -1453,7 +1483,16 @@ QLabel {
         return True
 
     def _bildirimden_sayfaya_git(self, sayfa_adi):
-        """Bildirimin ilgili oldugu mevcut modulu acar."""
+        """Bildirimin ilgili oldugu mevcut modulu acar. Eski bakım/kalibrasyon sayfa adı, Bakım ve Kalibrasyon sayfasının o sekmesini açar."""
+        sekme = sekme_adi(sayfa_adi)
+        if sekme is not None:
+            if not self._sayfa_izinli_mi(sayfa_adi):
+                return
+            self._bildirimden_sayfaya_git(BAKIM_KALIBRASYON_SAYFASI)
+            sayfa = getattr(self, "bakim_kalibrasyon_sayfasi", None)
+            if sayfa is not None:
+                sayfa.sekmeyi_ac(sekme)
+            return
         btn = self.nav_btnler.get(sayfa_adi)
 
         if btn is None:
@@ -2254,16 +2293,13 @@ QLabel {
         "Yönetim Raporları ve İstatistikler": ("yonetim_raporlari_ekrani", "sayfa_gosterildi"),
         "Öğrenciler": ("ogrenciler_ekrani", "yenile"),
         "Puan Raporu": ("puan_raporu_ekrani", "yenile"),
-        "Danışma Masası Raporları": ("danisma_rapor_ekrani", "yenile"),
         "Cihaz Uygunluğu": ("aktif_uygunluk_ekrani", "verileri_yukle"),
         "Cihaz Envanteri": ("aktif_cihaz_ekrani", "verileri_yukle"),
-        "Kalibrasyon": ("aktif_kalibrasyon_ekrani", "yukle"),
         "Cihaz Rezervasyonu": ("aktif_rezervasyon_ekrani", "verileri_yukle"),
-        "Bakım Planları": ("aktif_plan_ekrani", "verileri_yukle"),
+        BAKIM_KALIBRASYON_SAYFASI: ("bakim_kalibrasyon_sayfasi", "yenile"),       # açık sekmenin listesi
         "Cihaz Raporları": ("aktif_cihaz_rapor_ekrani", "sayfa_gosterildi"),
         "Kullanıcı & Personel": ("aktif_personel_ekrani", "verileri_cek"),
         "Arıza Kayıtları": ("aktif_ariza_ekrani", "verileri_yukle"),
-        "Bakım Kayıtları": ("aktif_bakim_ekrani", "verileri_yukle"),
         # Oda tablosu ana pencerenin kendi içinde olduğundan ekran yerine None (= ana pencerenin kendisi) yazılır.
         "Oda Yönetimi": (None, "odalari_getir"),
         "Danışanlar": ("danisanlar_ekrani", "verileri_cek"),
@@ -2286,6 +2322,7 @@ QLabel {
         "Faaliyet Kayıtları": (None, "faaliyet_tablosunu_guncelle"),
         "Danışma Masası": ("danisma_ekrani", "yenile"),
         "Danışma Masası Yönetimi": ("danisma_yonetim_ekrani", "yenile"),
+        "Danışma Masası Raporları": ("danisma_rapor_ekrani", "yenile"),
         "Denetim Kayıtları": ("audit_ekrani", "kayitlari_getir"),
         "Rol & İzin Yönetimi": ("rol_izin_sayfasi", "verileri_yukle"),
     }
@@ -2638,6 +2675,7 @@ QLabel {
 
 
         # 2. Yetki Butonlarının Eklenmesi ve Routing Bağlantıları
+        aksiyon_dugmeleri = {}                       # etiket -> düğme (sekmeli sayfada açık sekmeye göre gösterilir)
         if yetkili and oge["ad"] not in ("Danışma Masası", "Danışma Masası Yönetimi"):
             ab = QHBoxLayout()
             ab.setSpacing(8)
@@ -2720,6 +2758,7 @@ QLabel {
                 elif "İzin Düzenle" in etiket:
                     btn.clicked.connect(self.izin_duzenle_tetikle)
 
+                aksiyon_dugmeleri[etiket] = btn
                 ab.addWidget(btn)
             lay.addLayout(ab)
 
@@ -2813,14 +2852,6 @@ QLabel {
             )
             lay.addWidget(self.aktif_cihaz_ekrani, 1)
 
-        elif oge["ad"] == "Kalibrasyon":
-            self.aktif_kalibrasyon_ekrani = KalibrasyonYonetimEkrani(
-                api_url=self.api_url,
-                token=self.token,
-                yetkili_mi=izin_var(rol, "Kalibrasyon kayıtlarını yönetme"),
-            )
-            lay.addWidget(self.aktif_kalibrasyon_ekrani, 1)
-
         elif oge["ad"] == "Cihaz Rezervasyonu":
             rezervasyon_yetkisi = izin_var(rol, "Cihaz rezervasyonu yapma")
             self.aktif_rezervasyon_ekrani = RezervasyonYonetimEkrani(
@@ -2851,26 +2882,11 @@ QLabel {
 
 
         # =========================================================
-        # CİHAZ BAKIM KAYITLARI (MNT-002) YÖNLENDİRMESİ
+        # BAKIM VE KALİBRASYON: Yapılacaklar (planlar), Bakım Geçmişi, Kalibrasyon Geçmişi sekmeleri
         # =========================================================
-        elif oge["ad"] == "Bakım Kayıtları":
-            self.aktif_bakim_ekrani = BakimYonetimEkrani(
-                api_url=self.api_url,
-                token=self.token,
-                yetkili_mi=izin_var(rol, "Bakım kayıtlarını yönetme"),
-            )
-            lay.addWidget(self.aktif_bakim_ekrani, 1)
-        elif oge["ad"] == "Bakım Planları":
-            from client.bakim_plani_ekranlari import BakimPlanlariEkrani
-
-            self.aktif_plan_ekrani = BakimPlanlariEkrani(
-                api_url=self.api_url,
-                token=self.token,
-                yetkili_mi=izin_var(rol, "Bakım/kalibrasyon planlarını yönetme"),
-                bakim_kaydi_yetkili_mi=izin_var(rol, "Bakım kayıtlarını yönetme"),
-                kalibrasyon_kaydi_yetkili_mi=izin_var(rol, "Kalibrasyon kayıtlarını yönetme"),
-            )
-            lay.addWidget(self.aktif_plan_ekrani, 1)
+        elif oge["ad"] == BAKIM_KALIBRASYON_SAYFASI:
+            self.bakim_kalibrasyon_sayfasi = self._bakim_kalibrasyon_sayfasi_olustur(rol, aksiyon_dugmeleri)
+            lay.addWidget(self.bakim_kalibrasyon_sayfasi, 1)
         elif oge["ad"] == "Kullanıcı & Personel":
             self.aktif_personel_ekrani = KullaniciPersonelEkrani(
                 api_url=self.api_url,
@@ -3129,6 +3145,47 @@ QLabel {
     def yeni_ariza_bildirimi_ac(self):
         if hasattr(self, 'aktif_ariza_ekrani'):
             self.aktif_ariza_ekrani.yeni_ariza_bildirimi()
+
+    def _bakim_kalibrasyon_sayfasi_olustur(self, rol, aksiyon_dugmeleri):
+        """Bakım ve Kalibrasyon sayfası: izinli sekmelerin ekranlarını kurar; üstteki ekleme düğmelerinden yalnızca açık sekmeninki görünür."""
+        from client.bakim_plani_ekranlari import BakimPlanlariEkrani
+
+        ekranlar = {}
+        if izin_var(rol, SEKME_IZINLERI[SEKME_YAPILACAKLAR]):
+            self.aktif_plan_ekrani = BakimPlanlariEkrani(
+                api_url=self.api_url,
+                token=self.token,
+                yetkili_mi=izin_var(rol, "Bakım/kalibrasyon planlarını yönetme"),
+                bakim_kaydi_yetkili_mi=izin_var(rol, "Bakım kayıtlarını yönetme"),
+                kalibrasyon_kaydi_yetkili_mi=izin_var(rol, "Kalibrasyon kayıtlarını yönetme"),
+            )
+            ekranlar[SEKME_YAPILACAKLAR] = self.aktif_plan_ekrani
+        if izin_var(rol, SEKME_IZINLERI[SEKME_BAKIM]):
+            self.aktif_bakim_ekrani = BakimYonetimEkrani(
+                api_url=self.api_url,
+                token=self.token,
+                yetkili_mi=izin_var(rol, "Bakım kayıtlarını yönetme"),
+            )
+            ekranlar[SEKME_BAKIM] = self.aktif_bakim_ekrani
+        if izin_var(rol, SEKME_IZINLERI[SEKME_KALIBRASYON]):
+            self.aktif_kalibrasyon_ekrani = KalibrasyonYonetimEkrani(
+                api_url=self.api_url,
+                token=self.token,
+                yetkili_mi=izin_var(rol, "Kalibrasyon kayıtlarını yönetme"),
+            )
+            ekranlar[SEKME_KALIBRASYON] = self.aktif_kalibrasyon_ekrani
+
+        sayfa = BakimKalibrasyonSayfasi(ekranlar)
+
+        def dugmeleri_guncelle(sekme):
+            for ad, etiket in SEKME_DUGMESI.items():
+                dugme = aksiyon_dugmeleri.get(etiket)
+                if dugme is not None:
+                    dugme.setVisible(ad == sekme)
+
+        sayfa.sekme_degisti.connect(dugmeleri_guncelle)
+        dugmeleri_guncelle(sayfa.gecerli_sekme())
+        return sayfa
 
     def yeni_bakim_ekrani_ac(self):
         """Ana yetki kartındaki 'Bakım Kaydı' butonuna basılınca formu açar."""

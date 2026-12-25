@@ -13,7 +13,7 @@ Randevuyu **siz oluşturmazsınız** (randevu sayfasını izlersiniz); psikolog 
 | **Genel Bakış** | Ana Kontrol Paneli, Oda Kullanımı, **Oda Kullanım Raporu** |
 | **Klinik Operasyon** | Randevu Yönetimi (görüntüleme), Randevu Raporları |
 | **Öğrenci & Faaliyet Yönetimi** | Öğrenciler, Faaliyet Kayıtları, Puan Raporu, Öğrenci Raporu, Faaliyet Raporu, Danışma Masası Raporları, Oda Etkinlikleri |
-| **Cihaz Yaşam Döngüsü** | Cihaz Uygunluğu, Cihaz Envanteri, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları, Cihaz Raporları |
+| **Cihaz Yaşam Döngüsü** | Cihaz Uygunluğu, Cihaz Envanteri, Bakım ve Kalibrasyon, Arıza Kayıtları, Cihaz Raporları |
 | **Yönetim & Denetim** | **Yönetim Raporları ve İstatistikler**, **Kullanıcı & Personel**, **Denetim Kayıtları**, **Yetki Raporu**, **Sistem Durumu**, Oda Yönetimi |
 
 Rol ve izinleri değiştirmek (**Rol & İzin Yönetimi**), kullanıcıya **parola sıfırlamak** ve danışma masası görev **onayı/yönetimi** varsayılan olarak **Sistem Admin** ve **Memur**'a aittir.
@@ -148,7 +148,7 @@ Teknik bir bilgi gerekmeden sistemin sağlığını görürsünüz:
 # 6. Cihaz, öğrenci ve oda işleri
 
 Aşağıdaki sayfalar için adım adım anlatım [Memur Kılavuzu](../administrative/Memur_Kilavuzu.md)'ndadır; sizin için de aynı şekilde çalışırlar:
-- **Cihaz Envanteri, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları, Cihaz Uygunluğu** → Memur Kılavuzu **Bölüm 1**.
+- **Cihaz Envanteri, Bakım ve Kalibrasyon (Yapılacaklar, Bakım Geçmişi, Kalibrasyon Geçmişi sekmeleri), Arıza Kayıtları, Cihaz Uygunluğu** → Memur Kılavuzu **Bölüm 1**.
   (Cihaz **rezervasyonu** yapma yetkisi varsayılan olarak sizde değildir; rezervasyon raporunu görürsünüz.)
 - **Öğrenciler, Faaliyet Kayıtları** (kayıt saklama süresi: pasife alındıktan 2 yıl, ertele/sil dahil) → Memur Kılavuzu **Bölüm 2**. Süresi (pasife alındıktan 2 yıl) dolan kaydı **kalıcı silme** yetkisi yalnızca sizde ve Admin'dedir (Memur ertelemeyi yapar, silemez).
 - **Oda Yönetimi, Oda Etkinlikleri** → Memur Kılavuzu **Bölüm 4**.
@@ -162,7 +162,7 @@ Aşağıdaki sayfalar için adım adım anlatım [Memur Kılavuzu](../administra
 - Yönetim Raporları → **Bugün Merkezde**.
 
 **Her hafta**
-- **Cihaz Raporları → Geciken Bakım Planları** sekmesi ve **Bakım Planları**'ndaki *Gecikmiş* satırlar.
+- **Cihaz Raporları → Geciken Bakım Planları** sekmesi ve **Bakım ve Kalibrasyon → Yapılacaklar** sekmesindeki *Gecikmiş* satırlar.
 - **Danışma Masası Raporları** → onay bekleyen görevler (onayı Memur/Admin verir).
 - **Sistem Durumu** → son yedek yeşil mi?
 

@@ -173,7 +173,7 @@ kayıt cihaz durumunu değiştirmemiş olsa bile "bakımda/kalibrasyonda" sayıl
 
 ### 4.4 Bakım planı
 - **Gecikmiş:** aktif planın sonraki görev tarihi bugünden önceyse. **Yaklaşıyor:** gecikmemiş ve kalan gün, planın uyarı süresi içindeyse. **Planlı:** diğer aktif planlar.
-  **Pasif** planlar gecikmiş sayılmaz. Bu kural Bakım Planları ekranındaki durumla aynıdır.
+  **Pasif** planlar gecikmiş sayılmaz. Bu kural Bakım ve Kalibrasyon sayfasının Yapılacaklar sekmesindeki durumla aynıdır.
 - **Gecikme (gün)** = bugün − planlanan tarih. **Gecikme oranı** = geciken plan / aktif plan.
 - **Son yapılan:** plana bağlı en son bakım ya da kalibrasyon kaydının tarihi. Plana bağlanmamış eski kayıtlar bu sütunda görünmez.
 - **Planı olmayan cihaz:** aktif planı bulunmayan, kullanım dışı olmayan cihaz.
@@ -200,7 +200,7 @@ Aynı bilgi farklı raporlarda farklı sayı vermemelidir. Aşağıdaki eşleşm
 | İptal edilen rezervasyonlar sayılmaz | Yönetim Raporları (Cihazlar) = Proje/Deney = Cihaz Rezervasyon Raporu |
 | Toplam puan | Puan Raporu = Faaliyet Raporu = Yönetim Raporları (Öğrenciler) |
 | Oda toplam kullanım saati | Oda Kullanım Raporu = Yönetim Raporları kullanım özeti |
-| Bakım planı durumu | Geciken Bakım Planı Raporu = Bakım Planları ekranı |
+| Bakım planı durumu | Geciken Bakım Planı Raporu = Bakım ve Kalibrasyon › Yapılacaklar sekmesi |
 
 ## 6. Kişisel veri ve güvenlik
 

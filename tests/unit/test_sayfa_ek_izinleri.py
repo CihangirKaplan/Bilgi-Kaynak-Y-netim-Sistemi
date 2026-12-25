@@ -9,10 +9,15 @@ from PySide6.QtWidgets import QApplication
 import client.danisanlar_ekrani as danisan_modul
 import client.izin_bagimliliklari as ib
 import client.main_window as mw
-from client.main_window import IZIN_KODLARI, MENU, ROLLER, aksiyon_ek_izinleri, izin_var, sayfa_izni_var
+from client.main_window import IZIN_KODLARI, ROLLER, aksiyon_ek_izinleri, izin_var, sayfa_izni_var
+# İzin bağları sekme sekme hesaplanır: Bakım ve Kalibrasyon sayfasının sekmeleri (Yapılacaklar, Bakım Geçmişi, Kalibrasyon Geçmişi) ayrı öğedir.
+from client.main_window import IZIN_MENUSU as MENU
 
 OGELER = {o["ad"]: o for _, og in MENU for o in og}
-CIHAZ_SAYFALARI = ["Cihaz Envanteri", "Cihaz Rezervasyonu", "Bakım Kayıtları", "Bakım Planları", "Kalibrasyon", "Arıza Kayıtları", "Cihaz Raporları"]
+BAKIM_SEKMESI = "Bakım ve Kalibrasyon › Bakım Geçmişi"
+KALIBRASYON_SEKMESI = "Bakım ve Kalibrasyon › Kalibrasyon Geçmişi"
+CIHAZ_SAYFALARI = ["Cihaz Envanteri", "Cihaz Rezervasyonu", BAKIM_SEKMESI, "Bakım ve Kalibrasyon › Yapılacaklar", KALIBRASYON_SEKMESI,
+                   "Arıza Kayıtları", "Cihaz Raporları"]
 
 
 @pytest.fixture
@@ -50,8 +55,8 @@ def test_cihaz_envanteri_cihaz_listesi_izni_ister(dinamik_rol):
     assert sayfa_izni_var(dinamik_rol("CIHAZ_ENVANTER_YONET", "CIHAZ_UYGUNLUK_GORUNTULE"), oge)
 
 
-@pytest.mark.parametrize("sayfa,kapi", [("Bakım Kayıtları", "BAKIM_KAYITLARI_GORUNTULE"), ("Arıza Kayıtları", "ARIZA_KAYITLARI_YONET"),
-                                         ("Kalibrasyon", "KALIBRASYON_KAYITLARI_GORUNTULE"), ("Cihaz Rezervasyonu", "CIHAZ_REZERVASYON")])
+@pytest.mark.parametrize("sayfa,kapi", [(BAKIM_SEKMESI, "BAKIM_KAYITLARI_GORUNTULE"), ("Arıza Kayıtları", "ARIZA_KAYITLARI_YONET"),
+                                         (KALIBRASYON_SEKMESI, "KALIBRASYON_KAYITLARI_GORUNTULE"), ("Cihaz Rezervasyonu", "CIHAZ_REZERVASYON")])
 def test_kayit_sayfalari_cihaz_izni_olmadan_da_acilir_ama_dugme_gizlenir(dinamik_rol, sayfa, kapi):
     """Cihaz listesi bu sayfalarda yalnızca 'yeni kayıt' penceresinde istenir: sayfa görünür kalır, ek izin yoksa yalnız düğme not düşer."""
     oge = OGELER[sayfa]

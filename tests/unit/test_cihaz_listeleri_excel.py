@@ -103,7 +103,8 @@ def test_bakim_ve_kalibrasyon_rozet_metinleri_yazilir(tmp_path):
     kitap, istekler = _aktar(e, tmp_path)
     satirlar = _tablo_satirlari(kitap)
     assert satirlar[0][:4] == ["Envanter Kodu", "Cihaz Adı", "Yapan Kişi", "Yapılan İşlem"]
-    assert satirlar[1][:4] == ["DENEME-006", "Ultrason", "Ece", "Prob"] and satirlar[1][7]                 # bildirim rozeti metni boş değil
+    assert satirlar[0][-1] == "Sonraki Bakım" and "Bildirim" not in satirlar[0]                           # hatırlatma ayrı sütun değil
+    assert satirlar[1][:4] == ["DENEME-006", "Ultrason", "Ece", "Prob"] and "gün" in satirlar[1][6]          # sonraki bakım rozeti metni
     _denetim(istekler, "BAKIM", 1)
     e.close()
 
@@ -112,7 +113,7 @@ def test_bakim_ve_kalibrasyon_rozet_metinleri_yazilir(tmp_path):
     e = _ac(kalib_modulu, "KalibrasyonYonetimEkrani", kalib)
     kitap, istekler = _aktar(e, tmp_path)
     satirlar = _tablo_satirlari(kitap)
-    assert satirlar[1][:5] == ["E-5", "Defibrilatör", "Kurum", "C-1", satirlar[1][4]] and satirlar[1][5]
+    assert satirlar[1][:5] == ["E-5", "Defibrilatör", "Kurum", "C-1", satirlar[1][4]] and "gün" in satirlar[1][5]      # geçerlilik rozeti metni
     _denetim(istekler, "KALIBRASYON", 1)
     e.close()
 

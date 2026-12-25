@@ -10,7 +10,7 @@ Bu kılavuz **Memur** rolü içindir (cihaz, öğrenci, faaliyet ve danışma ma
 | **Genel Bakış** | Ana Kontrol Paneli, Oda Kullanımı |
 | **Klinik Operasyon** | Randevu Yönetimi (yalnızca görüntüleme), Randevu Raporları |
 | **Öğrenci & Faaliyet Yönetimi** | Öğrenciler, Faaliyet Kayıtları, Puan Raporu, Öğrenci Raporu, Faaliyet Raporu, Danışma Masası Yönetimi, Danışma Masası Raporları, Oda Etkinlikleri |
-| **Cihaz Yaşam Döngüsü** | Cihaz Uygunluğu, Cihaz Envanteri, Cihaz Rezervasyonu, Bakım Kayıtları, Bakım Planları, Kalibrasyon, Arıza Kayıtları, Cihaz Raporları |
+| **Cihaz Yaşam Döngüsü** | Cihaz Uygunluğu, Cihaz Envanteri, Cihaz Rezervasyonu, Bakım ve Kalibrasyon, Arıza Kayıtları, Cihaz Raporları |
 | **Yönetim & Denetim** | Oda Yönetimi |
 
 Randevu oluşturma/düzenleme sizin yetkinizde **değildir**; randevu sayfasını yalnızca izlersiniz.
@@ -47,34 +47,45 @@ Sistem rezervasyonu **reddeder** ve nedenini yazar: bitiş başlangıçtan sonra
 aynı cihaz ya da oda o saatlerde doluysa (çakışma mesajı hangi kayıtla çakıştığını söyler) ya da oda bu iş için uygun değilse.
 **Düzenleme ve iptal:** Rezervasyonun ayrıntısını çift tıklayarak açın. **✎ Rezervasyonu düzenle** ile saat, oda, bölüm ve proje bilgisini değiştirebilirsiniz (**cihaz değişmez**; başka cihaz için yeni rezervasyon açın). Saat ya da oda değişirse çakışmalar yeniden denetlenir; rezervasyonun kendisi çakışma sayılmaz. **Başlamış** rezervasyonda başlangıç saati ve oda değiştirilemez; yalnızca bitiş saati, bölüm ve proje bilgileri düzenlenir. Biten ve iptal edilmiş rezervasyonlar düzenlenemez.
 **İptal** için ayrıntı penceresinde iptal düğmesine basın; kayıt silinmez, iptal edildi olarak kalır. Bir rezervasyonu **yalnızca oluşturan kişi ya da cihaz yöneticisi** (Memur, Müdür, Admin) düzenleyebilir ya da iptal edebilir; başkasının rezervasyonunda düğmeler görünmez. Biten (süresi dolmuş) rezervasyon iptal edilemez.
-**Dışa Aktar:** Ekranda görünen rezervasyonları aktarır (Envanter Kodu, Cihaz Adı, Bölüm, Oda, Proje, Tarih ve Saat, Rezerve Eden, Durum); aktarım denetim kaydına yazılır. Aynı düğme **Bakım Kayıtları, Kalibrasyon, Arıza Kayıtları ve Bakım Planları** sayfalarında da vardır.
+**Dışa Aktar:** Ekranda görünen rezervasyonları aktarır (Envanter Kodu, Cihaz Adı, Bölüm, Oda, Proje, Tarih ve Saat, Rezerve Eden, Durum); aktarım denetim kaydına yazılır. Aynı düğme **Bakım ve Kalibrasyon** (her sekmede) ve **Arıza Kayıtları** sayfalarında da vardır.
 
-## 1.4 Bakım Kayıtları
-Cihaza yapılan bakımın kaydı.
+## 1.4 Bakım ve Kalibrasyon
+Bakım planları, bakım kayıtları ve kalibrasyon kayıtları **tek sayfadadır**. Sayfanın üstünde üç sekme vardır:
+**Yapılacaklar**, **Bakım Geçmişi** ve **Kalibrasyon Geçmişi**. Sağ üstteki ekleme düğmesi açık sekmeye göre değişir
+(*＋ Yeni Plan*, *＋ Bakım Kaydı*, *＋ Kalibrasyon Kaydı*). Zildeki ya da Ana Kontrol Paneli'ndeki bakım/kalibrasyon uyarısına tıklayınca
+bu sayfa ilgili sekmesiyle açılır. Her sekmede **Dışa Aktar** düğmesi vardır.
+
+### Yapılacaklar sekmesi
+Cihazlar için **tekrarlayan** bakım/kalibrasyon planları. **En acil iş en üsttedir**: gecikmişler en üstte, ardından yaklaşanlar; pasif planlar en altta.
+Sistem sonraki tarihe yaklaşınca ve tarih geçince sizi uyarır.
+- **✔ Yapıldı** (aktif planın satırındaki yeşil düğme): İş yapıldığında buna basın. Planın cihazı ve planın kendisi seçili olarak yeni bakım
+  (ya da *Kalibrasyon* planıysa kalibrasyon) kaydı formu açılır; **Yapılan işlem** alanına plan türü yazılır, siz kişiyi ve ayrıntıları tamamlarsınız.
+  Kaydedince plan, **sonraki tarihe kendiliğinden ilerler**. Düğme, ilgili kaydı yönetme izniniz (bakım kayıtları / kalibrasyon kayıtları) varsa görünür.
+- **＋ Yeni Plan:** **Cihaz \***, **Plan türü \*** (örneğin *Periyodik bakım, Yıllık bakım, 6 aylık bakım, Kalibrasyon, Temizlik ve kontrol* ya da kendi adınız),
+  **Tekrar aralığı \*** (*Haftalık 7 gün, Aylık 30 gün, 3 aylık 90 gün, 6 aylık 180 gün, Yıllık 365 gün ya da Özel*), **Uyarı süresi** (kaç gün önceden uyarılsın), **Sonraki tarih** ve **Aktif** kutusu.
+- Liste sütunları: **Cihaz, Plan, Tekrar, Uyarı, Sonraki Tarih, Durum, İşlem.** **Durum** rozeti: *Planlı, Yaklaşıyor, Gecikmiş* ve pasif planlar için *Pasif*; yanında "5 gün kaldı" ya da "5 gün gecikti" yazar.
+- Satıra çift tıklayarak planı düzenleyebilir, satır sonundaki düğmelerle düzenleyip silebilirsiniz.
+- Filtre: *Aktif planlar, Tüm planlar, Pasif planlar.*
+
+### Bakım Geçmişi sekmesi
+Cihaza yapılmış bakımların listesi.
 - **＋ Bakım Kaydı:** **Cihaz \***, **Bakım Yapan Kişi \***, **Yapılan İşlem \***, **Maliyet (₺)**, **Başlangıç Tarihi \*** ve **Bitiş Tarihi \*** girilir. Bitiş tarihi başlangıçtan önce olamaz ve bir bakım **en fazla bir yıl** sürebilir. **Sonraki bakım tarihi bitiş tarihinden sonra** olmalıdır. Ayrı bir "bakım tarihi" girilmez; her zaman başlangıç tarihidir. **Sonraki bakım** için **3 ay / 6 ay / 1 yıl / Tarih seç** düğmelerinden biri ve **Bildirim ne zaman** (tarihe kaç gün kala uyarı çıksın) seçilir; form kaydetmeden önce bu tarih kurallarını denetler ve sorun varsa nedenini yazar.
+- **Sonraki Bakım** sütunu yalnızca cihazın **en son bakımında** tarih gösterir (yaklaşıyor / gecikti rozeti). Aynı cihazın eski bakımlarında gri **Yenisi yapıldı** yazar; bu kayıtlar yaklaşan ya da gecikmiş sayılmaz. Hatırlatma süresi, rozetin üzerine fareyle gelince görünür.
 - Mevcut bir kaydı düzenlerken **cihaz değiştirilemez**; diğer alanlar düzeltilebilir.
 - Bakım kaydı cihazın Envanter'deki durumunu **kendiliğinden değiştirmez**; ancak kaydın tarih aralığında cihaz **Cihaz Uygunluğu**'nda uygun değil görünür ve **Ana Kontrol Paneli**'nde "bakımda" sayılır.
 
-## 1.5 Kalibrasyon
+### Kalibrasyon Geçmişi sekmesi
 - **＋ Kalibrasyon Kaydı:** **Cihaz \***, **Yapan Kurum \***, **Sertifika No \***, **Başlangıç Tarihi \*** ve **Bitiş Tarihi \*** girilir; **Geçerlilik** (sertifikanın geçerli olduğu son tarih; **3 ay / 6 ay / 1 yıl / Tarih seç** düğmeleriyle) ve **Bildirim ne zaman** seçilir. **Geçerlilik tarihi kalibrasyon bitiş tarihinden önce olamaz.**
+- **Geçerlilik** sütunu yalnızca cihazın **güncel sertifikasında** (geçerliliği en ileri olan) tarih gösterir; eski sertifikalarda **Yenisi yapıldı** yazar.
 - Bakım kaydı gibi, kalibrasyon aralığı boyunca cihaz uygunluk takviminde "kalibrasyonda" görünür.
 
-## 1.6 Arıza Kayıtları
+## 1.5 Arıza Kayıtları
 - **＋ Arıza Kaydı:** **Arızalı Cihaz \***, **Aciliyet Seviyesi \*** (*Düşük, Orta, Yüksek, Kritik*), **Sorun Başlığı \*** ve **Açıklama \*** girilir.
   Arıza bildirimi oluşturulunca **cihazın durumu otomatik olarak Arızalı** olur ve arıza çözülene kadar öyle kalır (cihaz rezerve edilemez). **Bakımda ya da kalibrasyondaki** cihaza da arıza bildirilebilir: cihaz arıza çözülene kadar yine **Arızalı** görünür, çözülünce bakım/kalibrasyon durumu geçerli olmaya devam eder. Zaten arızalı cihaza ikinci bir arıza da eklenebilir. Yalnızca *Kullanım Dışı* cihaza arıza açılmaz.
 - Arızayı düzeltirken **Mevcut Durum** alanında **Açık (devam ediyor)** ya da **Çözüldü (cihaz kullanıma açılır)** seçersiniz; *Çözüldü* cihazı yeniden kullanıma açar.
 - **Çözüldü** seçince **Çözüm Notu \*** zorunlu olur: ne yapılarak çözüldüğünü kısaca yazın (en fazla 500 karakter). Not, **Cihaz geçmişi**'nde görünür; Excel aktarımında da yer alır. **◷ Cihaz geçmişini aç** (satırdaki mavi düğme; cihaz envanteri yönetme izni olanlara görünür): arızanın cihazının bakım, kalibrasyon, arıza ve rezervasyon geçmişini tek zaman çizgisinde açar. Çözülmüş bir arızanın satırındaki **↺** düğmesiyle (ya da çift tıklayarak) arızayı **yeniden açabilirsiniz** (yanlışlıkla çözüldü işaretlendiyse): çözüm notu ve çözüm tarihi silinir, cihaz tekrar *Arızalı* görünür.
 
-## 1.7 Bakım Planları
-Cihazlar için **tekrarlayan** bakım/kalibrasyon planları. Sistem sonraki tarihe yaklaşınca ve tarih geçince sizi uyarır.
-- **＋ Yeni Plan:** **Cihaz \***, **Plan türü \*** (örneğin *Periyodik bakım, Yıllık bakım, 6 aylık bakım, Kalibrasyon, Temizlik ve kontrol* ya da kendi adınız),
-  **Tekrar aralığı \*** (*Haftalık 7 gün, Aylık 30 gün, 3 aylık 90 gün, 6 aylık 180 gün, Yıllık 365 gün ya da Özel*), **Uyarı süresi** (kaç gün önceden uyarılsın), **Sonraki tarih** ve **Aktif** kutusu.
-- Liste sütunları: **Cihaz, Plan, Tekrar, Uyarı, Sonraki Tarih, Durum, İşlem.** **Durum** rozeti: *Planlı, Yaklaşıyor, Gecikmiş* ve pasif planlar için *Pasif*; yanında "5 gün kaldı" ya da "5 gün gecikti" yazar.
-- Satıra çift tıklayarak planı düzenleyebilir, satır sonundaki düğmelerle düzenleyip silebilirsiniz.
-- **▶ Bakım kaydı aç / Kalibrasyon kaydı aç** (aktif planın satırındaki mavi düğme): Planın cihazı ve planın kendisi seçili olarak yeni bakım (ya da *Kalibrasyon* planıysa kalibrasyon) kaydı formunu açar; **Yapılan işlem** alanına plan türü yazılır, siz kişiyi ve ayrıntıları tamamlarsınız. Kaydedince plan, sonraki tarihe kendiliğinden ilerler. Düğme, ilgili kaydı yönetme izniniz (bakım kayıtları / kalibrasyon kayıtları) varsa görünür.
-- Filtre: *Aktif planlar, Tüm planlar, Pasif planlar.*
-
-## 1.8 Cihaz raporları
+## 1.6 Cihaz raporları
 **Cihaz Raporları** sayfasında beş sekme vardır: **Bakım Geçmişi**, **Kalibrasyon**, **Arızalar**, **Cihaz Rezervasyonu** (cihaz, proje türü ve bölüm bazlı kullanım) ve **Geciken Bakım Planları** (geciken/yaklaşan planlar ve planı olmayan cihazlar). Her sekmenin kendi süzgeçleri vardır ve **Dışa Aktar** içerir. Ayrıntılar: [Raporlama Rehberi](../../docs/Raporlama_Rehberi.md).
 
 ---
@@ -144,6 +155,6 @@ Dönem seçerek görev sürelerini ve öğrenci bazlı özetleri görürsünüz;
 # 5. İpuçları
 
 - Cihaz arızası bildirirken **Aciliyet**'i doğru seçin; **Kritik** arıza hemen takip edilmelidir.
-- Günün sonunda **Bakım Planları**'ndaki **Gecikmiş** satırlara bakın.
+- Günün sonunda **Bakım ve Kalibrasyon → Yapılacaklar** sekmesindeki **Gecikmiş** satırlara bakın.
 - Bir cihazı rezerve etmeden önce **Cihaz Uygunluğu**'na bakın.
 - Excel dosyalarında **öğrenci adı ve telefonu** bulunur; dosyayı yalnızca gerekli kişilerle paylaşın.

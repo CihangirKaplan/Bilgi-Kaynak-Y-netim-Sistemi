@@ -325,12 +325,42 @@ def test_zil_satirina_tiklaninca_hedef_sayfa_acilir():
 def test_bildirimden_sayfaya_git_dogru_sayfayi_acar_ve_menuyu_isaretler():
     import client.main_window as mw
     ana = MagicMock()
-    ana.sayfa_bilgi = [("Ana Kontrol Paneli", ""), ("Bakım Kayıtları", ""), ("Kalibrasyon", "")]
-    ana.nav_btnler = {"Kalibrasyon": MagicMock(), "Bakım Kayıtları": MagicMock()}
-    mw.AnaPencere._bildirimden_sayfaya_git(ana, "Kalibrasyon")
-    ana.sayfa_ac.assert_called_once_with(2)
-    ana.nav_btnler["Kalibrasyon"].setChecked.assert_called_once_with(True)
-    ana.nav_btnler["Bakım Kayıtları"].setChecked.assert_not_called()
+    ana.sayfa_bilgi = [("Ana Kontrol Paneli", ""), ("Arıza Kayıtları", ""), ("Bakım ve Kalibrasyon", "")]
+    ana.nav_btnler = {"Arıza Kayıtları": MagicMock(), "Bakım ve Kalibrasyon": MagicMock()}
+    ana._sayfa_izinli_mi = lambda sayfa: True
+    ana._bildirimden_sayfaya_git = lambda ad: mw.AnaPencere._bildirimden_sayfaya_git(ana, ad)
+    mw.AnaPencere._bildirimden_sayfaya_git(ana, "Arıza Kayıtları")
+    ana.sayfa_ac.assert_called_once_with(1)
+    ana.nav_btnler["Arıza Kayıtları"].setChecked.assert_called_once_with(True)
+    ana.nav_btnler["Bakım ve Kalibrasyon"].setChecked.assert_not_called()
     ana.sayfa_ac.reset_mock()
     mw.AnaPencere._bildirimden_sayfaya_git(ana, "Olmayan Sayfa")           # bilinmeyen hedefte sessizce çıkar
     ana.sayfa_ac.assert_not_called()
+
+
+@pytest.mark.parametrize("hedef,sekme", [("Kalibrasyon", "Kalibrasyon Geçmişi"), ("Bakım Kayıtları", "Bakım Geçmişi"),
+                                          ("Bakım Planları", "Yapılacaklar")])
+def test_eski_bakim_sayfa_adi_bakim_ve_kalibrasyon_sayfasinin_sekmesini_acar(hedef, sekme):
+    """Bildirim, ana panel kartı ve Cihaz Uygunluğu eski sayfa adıyla gelir: tek sayfa açılır ve ilgili sekme öne gelir."""
+    import client.main_window as mw
+    ana = MagicMock()
+    ana.sayfa_bilgi = [("Ana Kontrol Paneli", ""), ("Bakım ve Kalibrasyon", "")]
+    ana.nav_btnler = {"Bakım ve Kalibrasyon": MagicMock()}
+    ana._sayfa_izinli_mi = lambda sayfa: True
+    ana._bildirimden_sayfaya_git = lambda ad: mw.AnaPencere._bildirimden_sayfaya_git(ana, ad)
+    mw.AnaPencere._bildirimden_sayfaya_git(ana, hedef)
+    ana.sayfa_ac.assert_called_once_with(1)
+    ana.nav_btnler["Bakım ve Kalibrasyon"].setChecked.assert_called_once_with(True)
+    ana.bakim_kalibrasyon_sayfasi.sekmeyi_ac.assert_called_once_with(sekme)
+
+
+def test_eski_bakim_sayfa_adi_sekme_izni_yoksa_hicbir_sey_acmaz():
+    import client.main_window as mw
+    ana = MagicMock()
+    ana.sayfa_bilgi = [("Ana Kontrol Paneli", ""), ("Bakım ve Kalibrasyon", "")]
+    ana.nav_btnler = {"Bakım ve Kalibrasyon": MagicMock()}
+    ana._sayfa_izinli_mi = lambda sayfa: sayfa == "Bakım ve Kalibrasyon"             # sayfa var, Kalibrasyon Geçmişi sekmesine izin yok
+    ana._bildirimden_sayfaya_git = lambda ad: mw.AnaPencere._bildirimden_sayfaya_git(ana, ad)
+    mw.AnaPencere._bildirimden_sayfaya_git(ana, "Kalibrasyon")
+    ana.sayfa_ac.assert_not_called()
+    ana.bakim_kalibrasyon_sayfasi.sekmeyi_ac.assert_not_called()

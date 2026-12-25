@@ -159,7 +159,7 @@ def test_randevu_rapor_izinleri_aciklama_notu_alir_ve_bagimsiz_sayilir():
 
 
 def test_cihaz_raporu_izni_baska_izne_bagli_degil():
-    tablo = ib.tamamlama_tablosu(mw.MENU, mw.IZIN_KODLARI)
+    tablo = ib.tamamlama_tablosu(mw.IZIN_MENUSU, mw.IZIN_KODLARI)
     assert ib.eksik_izinler("CIHAZ_RAPORLARI_GORUNTULE", set(), tablo) == set()          # tek başına yeter: "bağlı izinler de verilsin mi?" sorusu çıkmaz
 
 

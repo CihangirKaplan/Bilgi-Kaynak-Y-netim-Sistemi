@@ -136,7 +136,7 @@ def bagimlilik_notlari(menu, izin_kodlari, etiketler=None):
     """Her izin kodu için, o izin başka izinlere bağlıysa sade bir açıklama üretir.
 
     Metin üç kısımdan oluşur: (1) bu izin ne açar, (2) madde madde "Birlikte verilmesi gerekenler" ve her birinin nedeni,
-    (3) tek başına bir sayfa açan izinler için, başka bir sayfa için gereken ek uyarı. menu: main_window.MENU;
+    (3) tek başına bir sayfa açan izinler için, başka bir sayfa için gereken ek uyarı. menu: main_window.IZIN_MENUSU;
     izin_kodlari: main_window.IZIN_KODLARI. etiketler: {izin kodu: matriste görünen ad}; verilirse notlardaki izin adları
     matristekiyle aynı olur. Dönüş: {izin kodu: not metni}. Başka izne bağlı olmayan izinler için not yoktur.
     """
@@ -284,7 +284,7 @@ def etiketler_matristen(matris_verisi):
 def izin_notlari(matris_verisi=None):
     """Uygulamanın gerçek menüsünden üretilmiş notlar; izin adları matristekiyle aynıdır."""
     import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
-    return bagimlilik_notlari(main_window.MENU, main_window.IZIN_KODLARI, etiketler_matristen(matris_verisi))
+    return bagimlilik_notlari(main_window.IZIN_MENUSU, main_window.IZIN_KODLARI, etiketler_matristen(matris_verisi))
 
 
 def not_getir(izin_kodu, matris_verisi=None):
@@ -295,7 +295,7 @@ def not_getir(izin_kodu, matris_verisi=None):
 def onkosullari_getir():
     """Uygulamanın gerçek menüsünden üretilmiş ön koşul tablosu."""
     import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
-    return onkosullar(main_window.MENU, main_window.IZIN_KODLARI)
+    return onkosullar(main_window.IZIN_MENUSU, main_window.IZIN_KODLARI)
 
 
 # ---------------------------------------------------------------- otomatik tamamlama (İzin Düzenle ve rol denetimi)
@@ -354,7 +354,7 @@ def eksik_izinler(izin_kodu, rolun_izin_kodlari, tablo, tanimli=None):
 def tamamlama_tablosunu_getir():
     """Uygulamanın gerçek menüsünden üretilmiş tamamlama tablosu."""
     import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
-    return tamamlama_tablosu(main_window.MENU, main_window.IZIN_KODLARI)
+    return tamamlama_tablosu(main_window.IZIN_MENUSU, main_window.IZIN_KODLARI)
 
 
 def rol_eksikleri(rolun_izin_kodlari, tablo, tanimli=None):
@@ -450,7 +450,7 @@ def izin_gruplari(kodlar, menu, izin_kodlari, tablo=None):
 def izin_gruplarini_getir(kodlar):
     """Uygulamanın gerçek menüsüne göre matristeki izinlerin grupları: [(kod, grup_no | None)] yeni sırayla."""
     import client.main_window as main_window                                    # tembel içe aktarma: dairesel bağımlılığı önler
-    return izin_gruplari(kodlar, main_window.MENU, main_window.IZIN_KODLARI)
+    return izin_gruplari(kodlar, main_window.IZIN_MENUSU, main_window.IZIN_KODLARI)
 
 
 # Yalnızca belirli role anlamlı izinler: izin kodu -> ({izinli rol adları (sunucudaki teknik ad)}, o rolün görünen adı).

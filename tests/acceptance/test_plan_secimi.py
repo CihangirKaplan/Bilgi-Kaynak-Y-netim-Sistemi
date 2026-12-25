@@ -115,7 +115,7 @@ def test_cihaz_degisince_o_cihazin_planlari_gelir(qt_app):
 
 def test_plani_olmayan_cihazda_yonlendirici_ipucu_gorunur(qt_app):
     f = bakim_formu(qt_app, {})
-    assert secenekler(f) == [PLAN_YOK] and "Bakım Planları" in f.plan_secimi.lbl_ipucu.text()
+    assert secenekler(f) == [PLAN_YOK] and "Yapılacaklar sekmesini" in f.plan_secimi.lbl_ipucu.text()
 
 
 def test_plan_listesi_alinamazsa_form_plansiz_calismaya_devam_eder(qt_app):

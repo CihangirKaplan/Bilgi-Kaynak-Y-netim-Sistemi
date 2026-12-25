@@ -270,9 +270,9 @@ def test_hicbir_sayfaya_yetki_yoksa_tablo_bos_mesajini_gosterir(qt_app):
 def test_tablo_satirlari_tiklanabilir_gorunur_ve_ipucu_tasir(qt_app):
     pano = tablo_pano(qt_app, sayfa_ac=lambda s: None)
     assert pano.tablo_islem.viewport().cursor().shape() == Qt.PointingHandCursor
-    assert pano.tablo_islem.item(0, 0).toolTip() == "Kalibrasyon sayfasına git"
-    assert pano.tablo_islem.item(1, 2).toolTip() == "Bakım Kayıtları sayfasına git"
-    assert pano.tablo_islem.cellWidget(1, 3).toolTip() == "Bakım Kayıtları sayfasına git"
+    assert pano.tablo_islem.item(0, 0).toolTip() == "Bakım ve Kalibrasyon › Kalibrasyon Geçmişi sayfasına git"
+    assert pano.tablo_islem.item(1, 2).toolTip() == "Bakım ve Kalibrasyon › Bakım Geçmişi sayfasına git"
+    assert pano.tablo_islem.cellWidget(1, 3).toolTip() == "Bakım ve Kalibrasyon › Bakım Geçmişi sayfasına git"
     kapat(pano)
 
 

@@ -48,6 +48,12 @@ PLAN_FORM_STIL = FORM_STIL + """
     QPushButton#vazgec:hover { background: #F1F5F9; }
 """
 
+# Satırdaki "yapıldı" düğmesi: planın cihazı seçili olarak bakım / kalibrasyon kaydı formunu açar; kayıt girilince plan bir sonraki tarihe ilerler.
+YAPILDI_SIMGESI = "✔"
+YAPILDI_RENGI = ("#15803D", "#DCFCE7", "#BBF7D0")
+YAPILDI_IPUCU_BAKIM = "Yapıldı: bakım kaydını gir"
+YAPILDI_IPUCU_KALIBRASYON = "Yapıldı: kalibrasyon kaydını gir"
+
 DURUM_RENKLERI = {
     "Planlı": ("#166534", "#DCFCE7"),
     "Yaklaşıyor": ("#854D0E", "#FEF3C7"),
@@ -383,14 +389,14 @@ class BakimPlanlariEkrani(QWidget):
         self.cip_gecmis = sayi_cipi("0 gecikmiş", "#991B1B", "#FEE2E2")
 
         layout.addWidget(sayfa_basligi(
-            "Bakım ve Kalibrasyon Planları",
-            "Cihazların tekrar aralığı, uyarı süresi ve sonraki bakım/kalibrasyon tarihi",
+            "Yapılacak Bakım ve Kalibrasyonlar",
+            "En acil iş en üstte. İş yapılınca satırdaki ✔ ile kaydedin; sonraki tarih kendiliğinden ilerler.",
             self.arama, yenile_butonu_olustur(self.verileri_yukle),
             [self.cip_toplam, self.cip_yaklasan, self.cip_gecmis],
             ek_butonlar=[excel_dugmesi_olustur(self.excele_aktar)]))
 
         self.tablo = tablo_olustur(["CİHAZ", "PLAN", "TEKRAR", "UYARI", "SONRAKİ TARİH", "DURUM", "İŞLEM"], ortali=True)
-        tablo_dolgusunu_daralt(self.tablo, 14)                                 # ▶ ✎ 🗑 üç düğme: cihaz adına yer kalsın
+        tablo_dolgusunu_daralt(self.tablo, 14)                                 # ✔ ✎ 🗑 üç düğme: cihaz adına yer kalsın
         baslik = self.tablo.horizontalHeader()
         baslik.setSectionResizeMode(0, QHeaderView.Stretch)
         baslik.setSectionResizeMode(1, QHeaderView.ResizeToContents)
@@ -464,6 +470,8 @@ class BakimPlanlariEkrani(QWidget):
             self.tablo.hide()
             return
 
+        # Sunucu sonraki tarihe göre sıralar (gecikmiş en üstte); pasif planlar yapılacak iş olmadığı için en alta iner.
+        kayitlar = sorted(kayitlar, key=lambda plan: plan.get("durum") == "Pasif")
         yaklasan = gecmis = 0
         self.tablo.setRowCount(len(kayitlar))
         for i, p in enumerate(kayitlar):
@@ -485,8 +493,8 @@ class BakimPlanlariEkrani(QWidget):
             dugmeler = []
             if self.kayit_acilabilir_mi(p):
                 kalibrasyon = kalibrasyon_plani_mi(p["gorev_turu"])
-                dugmeler.append((lambda _=False, pid=p["plan_id"]: self.kayit_ac(pid), "▶",
-                                 "Kalibrasyon kaydı aç" if kalibrasyon else "Bakım kaydı aç"))
+                dugmeler.append((lambda _=False, pid=p["plan_id"]: self.kayit_ac(pid), YAPILDI_SIMGESI,
+                                 YAPILDI_IPUCU_KALIBRASYON if kalibrasyon else YAPILDI_IPUCU_BAKIM, *YAPILDI_RENGI))
             if self.yetkili_mi:
                 dugmeler += [(lambda _=False, pid=p["plan_id"]: self.plan_duzenle(pid), "✎", "Düzenle", "#B45309", "#FEF3C7", "#FDE68A"),
                              (lambda _=False, pid=p["plan_id"]: self.plan_sil(pid), "🗑", "Sil", "#B91C1C", "#FEE2E2", "#FECACA")]
@@ -504,7 +512,7 @@ class BakimPlanlariEkrani(QWidget):
              else "Henüz bakım/kalibrasyon planı yok.")
             if aktiflik is not False else "Pasif plan yok.")
         hap_sutununu_sigdir(self.tablo, 5, en_az=150)            # "Gecikmiş · 120 gün gecikti" rozeti kesilmesin
-        hap_sutununu_sigdir(self.tablo, 6, en_az=60)             # ▶ / ✎ / 🗑 düğmeleri sağdan kırpılmasın
+        hap_sutununu_sigdir(self.tablo, 6, en_az=60)             # ✔ / ✎ / 🗑 düğmeleri sağdan kırpılmasın
         self.bos_mesaj.setVisible(not kayitlar)
         self.tablo.setVisible(bool(kayitlar))
         self.filtrele(self.arama.text())
@@ -519,7 +527,7 @@ class BakimPlanlariEkrani(QWidget):
 
     # ----------------------------------------------------------------- eylemler
     def kayit_acilabilir_mi(self, plan):
-        """Plan aktifse ve kullanıcı o türde (bakım / kalibrasyon) kayıt yönetebiliyorsa ▶ kısayolu gösterilir."""
+        """Plan aktifse ve kullanıcı o türde (bakım / kalibrasyon) kayıt yönetebiliyorsa ✔ (yapıldı) düğmesi gösterilir."""
         if not plan.get("aktif_mi", True):
             return False
         return self.kalibrasyon_kaydi_yetkili_mi if kalibrasyon_plani_mi(plan["gorev_turu"]) else self.bakim_kaydi_yetkili_mi
