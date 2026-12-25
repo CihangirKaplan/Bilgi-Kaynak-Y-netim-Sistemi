@@ -288,6 +288,6 @@ def test_planli_randevu_nedeniyle_reddedilince_sunucu_mesaji_gosterilir_liste_ye
 
 
 # ------------------------------------------------------------------ üst çubuk ve ipucu
-def test_stil_ipucu_kutusunu_koyu_ve_okunakli_yapar():
+def test_stil_ipucu_kutusunu_acik_ve_okunakli_yapar():
     kural = mw.STIL.split("QToolTip {")[1].split("}")[0]
-    assert "background-color: #0A1F5C" in kural and "color: white" in kural
+    assert "background-color: #FFFFFF" in kural and "color: #0F2552" in kural

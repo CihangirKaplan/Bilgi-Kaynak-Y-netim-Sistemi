@@ -203,3 +203,25 @@ def test_liste_gorunumunde_ipucu_olayi_hata_vermez(uygulama):
     QTest.qWaitForWindowExposed(liste)
     nokta = QPoint(10, 10)
     QApplication.sendEvent(liste.viewport(), QHelpEvent(QEvent.ToolTip, nokta, liste.viewport().mapToGlobal(nokta)))
+
+
+def test_bosluksuz_uzun_ad_satir_kaydirmali_tabloda_da_kesik_sayilir(uygulama):
+    """Yetki Raporu'ndaki kullanıcı adı: kalın hücre, satır kaydırma açık, boşluk yok; yana taşar ve "…" olur."""
+    from PySide6.QtWidgets import QTableWidget, QTableWidgetItem
+
+    from client.tablo_tam_metin import kesilmis_metin
+
+    tablo = QTableWidget(1, 1)
+    tablo.setStyleSheet("QTableWidget { font-size: 16px; } QTableWidget::item { padding: 3px 8px; }")
+    hucre = QTableWidgetItem("danışma.ogrencisi")
+    yazi = hucre.font()
+    yazi.setBold(True)
+    hucre.setFont(yazi)
+    tablo.setItem(0, 0, hucre)
+    tablo.show()
+    uygulama.processEvents()
+    assert tablo.wordWrap()
+    tablo.setColumnWidth(0, 120)
+    assert kesilmis_metin(tablo, tablo.model().index(0, 0)) == "danışma.ogrencisi"
+    tablo.setColumnWidth(0, 320)
+    assert kesilmis_metin(tablo, tablo.model().index(0, 0)) is None
