@@ -29,9 +29,9 @@ def _yanit(veri, durum=200):
 def test_kisayollar_kurulur_ve_tuslari_dogru(pencere_ac):
     ana = pencere_ac(["TAKVIM_GORUNTULE"])
     tuslar = sorted(k.key().toString() for k in ana._kisayollar)
-    assert tuslar == sorted(["Ctrl+N", "Ctrl+F", "F5", "F1"])
+    assert tuslar == sorted(["Ctrl+N", "Ctrl+F", "F5", "F1", "Ctrl+K"])
     ana.kisayollari_kur()                                                  # ikinci çağrı tekrar kurmaz
-    assert len(ana._kisayollar) == 4
+    assert len(ana._kisayollar) == 5
 
 
 def test_ctrl_n_sayfadaki_yeni_dugmesine_basar(pencere_ac):

@@ -828,6 +828,10 @@ class AnaPencere(QMainWindow):
 
         self.gezinme_cubugu.addWidget(bosluk)
 
+        from client.sayfa_arama import SayfaArama
+        self.sayfa_arama = SayfaArama(lambda: list(getattr(self, "nav_btnler", {})), lambda ad: self._bildirimden_sayfaya_git(ad))
+        self.act_sayfa_arama = self.gezinme_cubugu.addWidget(self.sayfa_arama)
+
         self.btn_yenile = QPushButton("")                    # her sayfada: açık sayfayı ve zili hemen yeniler (F5 ile aynı)
         self.btn_yenile.setObjectName("ustYenile")
         self.btn_yenile.setToolTip("Sayfayı yenile (F5)")
@@ -2364,8 +2368,14 @@ QLabel {
         self._kisayollar = [
             QShortcut(QKeySequence(tus), self, activated=islev, context=Qt.WindowShortcut)
             for tus, islev in (("Ctrl+N", self.kisayol_yeni), ("Ctrl+F", self.kisayol_ara),
-                               ("F5", self.kisayol_yenile), ("F1", self.yardim_ac))
+                               ("F5", self.kisayol_yenile), ("F1", self.yardim_ac),
+                               ("Ctrl+K", self.kisayol_sayfa_ara))
         ]
+
+    def kisayol_sayfa_ara(self):
+        if self.sayfa_arama.isVisible():
+            self.sayfa_arama.setFocus()
+            self.sayfa_arama.selectAll()
 
     def _aktif_sayfa(self):
         idx = self.stack.currentIndex()

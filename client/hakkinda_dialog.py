@@ -23,6 +23,7 @@ from client.surum import SURUM, UYGULAMA_ADI
 KISAYOLLAR = [
     ("Ctrl + N", "Açık sayfadaki ilk \"＋ Yeni ...\" işlemini başlatır (örn. Yeni Randevu, Öğrenci Ekle, Cihaz Ekle)"),
     ("Ctrl + F", "Açık sayfadaki arama kutusuna gider"),
+    ("Ctrl + K", "Üst çubuktaki sayfa aramasına gider (menüdeki sayfayı adıyla açar)"),
     ("F5", "Açık sayfayı yeniler (güncel veriyi sunucudan alır)"),
     ("F1", "Bu Hakkında / Yardım penceresini açar"),
     ("Esc", "Açık pencere ya da formu kapatır"),
