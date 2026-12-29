@@ -3041,6 +3041,8 @@ QLabel {
                 "ID", "Öğrenci Adı", "Öğrenci No", "Faaliyet", "Miktar", "Toplam Puan", "Tarih"
             ])
             self.tablo_faaliyetler.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+            self.tablo_faaliyetler.setWordWrap(False)     # uzun öğrenci adı ilk sözcükten "…" ile kesilmesin
+            self.tablo_faaliyetler.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)     # ID dar, yer ada kalsın
             self.tablo_faaliyetler.setEditTriggers(QAbstractItemView.NoEditTriggers)
             self.tablo_faaliyetler.setSelectionBehavior(QAbstractItemView.SelectRows)
 
