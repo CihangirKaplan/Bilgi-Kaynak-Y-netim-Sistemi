@@ -821,16 +821,16 @@ class AnaPencere(QMainWindow):
 
         self.gezinme_cubugu.addWidget(bosluk)
 
+        from client.sayfa_arama import SayfaArama
+        self.sayfa_arama = SayfaArama(lambda: list(getattr(self, "nav_btnler", {})), lambda ad: self._bildirimden_sayfaya_git(ad))
+        self.act_sayfa_arama = self.gezinme_cubugu.addWidget(self.sayfa_arama)
+
         self.btn_yenile = QPushButton("")                    # her sayfada: açık sayfayı ve zili hemen yeniler (F5 ile aynı)
         self.btn_yenile.setObjectName("ustYenile")
         self.btn_yenile.setToolTip("Sayfayı yenile (F5)")
         self.btn_yenile.setCursor(Qt.PointingHandCursor)
         self.btn_yenile.clicked.connect(lambda *_: self.kisayol_yenile())
         self.act_yenile = self.gezinme_cubugu.addWidget(self.btn_yenile)      # araç çubuğundaki bileşenin görünürlüğü eylemiyle yönetilir
-
-        from client.sayfa_arama import SayfaArama
-        self.sayfa_arama = SayfaArama(lambda: list(getattr(self, "nav_btnler", {})), lambda ad: self._bildirimden_sayfaya_git(ad))
-        self.act_sayfa_arama = self.gezinme_cubugu.addWidget(self.sayfa_arama)
 
         self.btn_bildirim = QPushButton("")
         self.btn_bildirim.setToolTip("Tüm Bildirimler")
