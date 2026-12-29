@@ -1,5 +1,6 @@
 from client.diyalog_tabani import KaydirmaliDiyalog
 import logging
+import math
 from client.api_yoneticisi import istek_hatasi_metni, hata_detayi_metni
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QPushButton, QLabel, QHeaderView,
@@ -58,6 +59,30 @@ def tarihleri_denetle(ust, baslangic, bitis, sonraki):
     return True
 
 
+
+MALIYET_UYARISI = "Maliyet anlaşılamadı. Yalnızca rakam girin; örnek: 1250 ya da 1.250,50 (boş bırakılırsa 0 TL)."
+
+
+def maliyet_coz(metin):
+    """Maliyet kutusundaki yazıyı sayıya çevirir: 10.000,50 / 10000 / 10,50 / 1250.5 anlaşılır; boş = 0.
+    Anlaşılamayan, eksi ya da sonsuz değerde None döner (eskiden sessizce 0 TL kaydediliyordu)."""
+    metin = (metin or "").strip().replace(" ", "").replace("₺", "").replace("TL", "").replace("tl", "")
+    if not metin:
+        return 0.0
+    if '.' in metin and ',' in metin:
+        metin = metin.replace('.', '').replace(',', '.')
+    elif '.' in metin and len(metin.split('.')[-1]) == 3:
+        metin = metin.replace('.', '')
+    else:
+        metin = metin.replace(',', '.')
+    try:
+        maliyet = float(metin)
+    except ValueError:
+        return None
+    if not math.isfinite(maliyet) or maliyet < 0:
+        return None
+    return maliyet
+
 class YeniBakimFormu(KaydirmaliDiyalog):
     def __init__(self, api_url, token, parent=None, cihaz_id=None, plan_id=None, islem_metni=None):
         """cihaz_id / plan_id verilirse (plandan "kayıt aç" kısayolu) cihaz ve bağlı plan seçili açılır; islem_metni boş alanı doldurur."""
@@ -81,7 +106,7 @@ class YeniBakimFormu(KaydirmaliDiyalog):
         self.txt_kisi.setMaxLength(100)
         self.txt_islem = QTextEdit()
         self.txt_islem.setMaximumHeight(80)
-        self.txt_maliyet = QLineEdit("0.0")
+        self.txt_maliyet = QLineEdit("0")
 
         # Başlangıç ve bitiş tarihleri
         self.dt_baslangic = QDateEdit(QDate.currentDate())
@@ -188,19 +213,10 @@ class YeniBakimFormu(KaydirmaliDiyalog):
 
 
     def kaydet(self):
-        # TL Formatı Düzeltici: 10.000,50 veya 10000 veya 10,50'yi anlar
-        metin = self.txt_maliyet.text().strip()
-        if '.' in metin and ',' in metin:
-            metin = metin.replace('.', '').replace(',', '.')
-        elif '.' in metin and len(metin.split('.')[-1]) == 3:
-            metin = metin.replace('.', '')
-        else:
-            metin = metin.replace(',', '.')
-
-        try:
-            maliyet = float(metin)
-        except ValueError:
-            maliyet = 0.0
+        maliyet = maliyet_coz(self.txt_maliyet.text())
+        if maliyet is None:
+            QMessageBox.warning(self, "Uyarı", MALIYET_UYARISI)
+            return
 
         veri = {
             "cihaz_id": self.cmb_cihaz.currentData(),
@@ -307,19 +323,10 @@ class BakimDuzenleFormu(KaydirmaliDiyalog):
             self.accept()
 
     def kaydet(self):
-        # TL Formatı Düzeltici
-        metin = self.txt_maliyet.text().strip()
-        if '.' in metin and ',' in metin:
-            metin = metin.replace('.', '').replace(',', '.')
-        elif '.' in metin and len(metin.split('.')[-1]) == 3:
-            metin = metin.replace('.', '')
-        else:
-            metin = metin.replace(',', '.')
-
-        try:
-            maliyet = float(metin)
-        except ValueError:
-            maliyet = 0.0
+        maliyet = maliyet_coz(self.txt_maliyet.text())
+        if maliyet is None:
+            QMessageBox.warning(self, "Uyarı", MALIYET_UYARISI)
+            return
 
         veri = {
             "bakim_yapan_kisi": self.txt_kisi.text().strip(),

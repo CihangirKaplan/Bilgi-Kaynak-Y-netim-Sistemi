@@ -10,6 +10,12 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Ekran incelemesi düzeltmeleri (bütün roller ve sayfalar tek tek açılıp bakıldı):
+  - Zil: uzun bildirim satırları sağdan kesiliyordu (ör. "Bakım (5 gün gecikt"); artık alt satıra geçer (en fazla 3 satır), sondaki → hep görünür, tam metin ipucunda da durur. Kişisel satır düzgün cümle oldu: "Randevunuz: yarın 1" yerine "Yarın 1 randevunuz var" (cihaz rezervasyonu da aynı).
+  - Yetki Raporu (ve Yönetim Raporları › Yetkiler, grafik, Excel): roller kod olarak değil Türkçe adıyla görünür ("DANISMA_OGRENCISI" yerine "Danışma Öğrencisi"). `/api/yetki-raporu` yanıtına `gorunen_ad` eklendi; eski sunucuyla istemci kodu göstermeye devam eder.
+  - Yeni Oda Ekle ve Yeni Randevu pencerelerinin başlığındaki iç kodlar ("ROOM-001", "APT-002") kaldırıldı.
+  - Bakım ve Kalibrasyon sayfasında sekmelerin altındaki boydan boya ince gri çizgi kaldırıldı.
+  - Bakım kaydında maliyet kutusuna anlaşılmayan bir şey yazılınca (ör. "bin lira") kayıt sessizce 0 TL ile yapılıyordu; artık uyarı çıkar ve kayıt yapılmaz. "1.250,50", "1250", "1 250 TL" gibi yazımlar anlaşılır; boş bırakılırsa 0 TL. Veritabanı değişmedi; migration gerekmez.
 - Kaydedilmemiş değişiklik uyarısı: formlarda bir alana yazıp ya da seçim yapıp Vazgeç, Esc veya pencereyi kapatma (X) ile çıkılırsa "Yaptığınız değişiklikler kaydedilmedi" sorusu çıkar ("Düzenlemeye Dön" / "Değişiklikleri At ve Kapat"). Kaydet sormaz; hiçbir şey değişmediyse de sormaz. Küçük onay/seçim pencereleri (iptal nedeni, parola talebi, rol seçimi, oda seçimi) etkilenmez. Oturum sona erince açık formlar soru sorulmadan kapanır.
 - Kullanıcı & Personel: "Aktiflik Düzenle" düğmesi "Kullanıcı Düzenle" oldu. Açılan pencerede yanlış yazılan kullanıcı adı düzeltilebilir ve hesap aktif/pasif yapılabilir. Ad kuralları ve benzersizlik hesap oluşturmadaki gibidir; parola, rol ve geçmiş kayıtlar değişmez. Kendi hesap, ADMIN ve üst roldeki hesap değiştirilemez; değişiklik denetim kaydına yazılır (adlar kişisel veri olduğu için kayda yazılmaz). Yeni uç: `PATCH /api/kullanicilar/{id}/kullanici-adi`.
 - "Hesabı Sil" düğmesi menüde en sağa alındı. Sunucu bu işlemi bilmiyorsa (sunucu güncel değilse) artık yanlışlıkla "hesap zaten silinmiş" denmez; sunucunun güncellenmesi gerektiği söylenir.

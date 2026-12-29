@@ -45,6 +45,9 @@ def grafik_verisi(rapor, veriler):
     kategoriler = [str(k.get(ad) or "Belirtilmemiş") for k in satirlar]
     sayilar = [max(0, float(k.get(sayi) or 0)) for k in satirlar]
 
+    if rapor == "Yetkiler":                                     # rol kodu (DANISMA_OGRENCISI) yerine Türkçe adı
+        kategoriler = [str(k.get("gorunen_ad") or k.get("rol_adi") or "Belirtilmemiş") for k in satirlar]
+
     if rapor == "Cihaz Kullanımı":
         kategoriler = [
             (

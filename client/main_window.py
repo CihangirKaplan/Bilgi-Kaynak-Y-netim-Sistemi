@@ -59,6 +59,13 @@ ROL_BILGI = {
 }
 
 
+def gunluk_bildirim_metni(ad, bugun, yarin):
+    """Zildeki kişisel satır: "Bugün 2, yarın 1 randevunuz var" / "Yarın 1 cihaz rezervasyonunuz var" (ad: "randevunuz" gibi)."""
+    parcalar = ([f"bugün {bugun}"] if bugun else []) + ([f"yarın {yarin}"] if yarin else [])
+    metin = f"{', '.join(parcalar)} {ad} var"
+    return metin[:1].upper() + metin[1:]
+
+
 def dinamik_rol_tanimla(rol_kodu, rol_adi):
     """Sunucudan doğrulanmış, yeni bir rolü arayüze tanıtır.
 
@@ -1296,9 +1303,8 @@ QLabel {
                 bugun = sum(1 for k in kayitlar if k.get("gun") == "bugun")
                 yarin = sum(1 for k in kayitlar if k.get("gun") == "yarin")
                 if bugun or yarin:
-                    parcalar = ([f"bugün {bugun}"] if bugun else []) + ([f"yarın {yarin}"] if yarin else [])
                     self._bildirimler.append((
-                        "Günlük", f"{ad.capitalize()}: {', '.join(parcalar)}", "Ana Kontrol Paneli"
+                        "Günlük", gunluk_bildirim_metni(ad, bugun, yarin), "Ana Kontrol Paneli"
                     ))
                     self._bildirim_sayisi += 1
 

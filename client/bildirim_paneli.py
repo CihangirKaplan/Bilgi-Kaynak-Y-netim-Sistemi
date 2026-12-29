@@ -5,7 +5,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QFrame, QWidget, QLabel, QPushButton,
     QVBoxLayout, QHBoxLayout, QScrollArea,
-    QGraphicsDropShadowEffect, QLayout
+    QGraphicsDropShadowEffect, QLayout, QSizePolicy
 )
 
 from client.bildirim_ikonlari import (
@@ -29,6 +29,64 @@ def _ikonlu_baslik(ikon, renk, metin, stil):
     satir.addWidget(yazi)
     satir.addStretch()
     return kap
+
+
+def satirlara_bol(metin, sigar_mi, en_fazla_satir=3):
+    """Metni kelime sınırından satırlara böler; her satır sigar_mi(satir) True dönecek kadar kısadır.
+    Satır sayısı sınırı aşılırsa son satır '…' ile biter. Tek başına sığmayan uzun kelime de '…' ile kısaltılır."""
+    satirlar, simdiki = [], ""
+    for kelime in metin.split():
+        aday = f"{simdiki} {kelime}" if simdiki else kelime
+        if sigar_mi(aday) or not simdiki:
+            simdiki = aday
+        else:
+            satirlar.append(simdiki)
+            simdiki = kelime
+    if simdiki:
+        satirlar.append(simdiki)
+    if len(satirlar) > en_fazla_satir:
+        satirlar = satirlar[:en_fazla_satir]
+        satirlar[-1] += " …"
+    for i, satir in enumerate(satirlar):
+        while not sigar_mi(satir) and len(satir) > 1:
+            satir = satir[:-2].rstrip() + "…"
+        satirlar[i] = satir
+    return satirlar
+
+
+class BildirimSatiri(QPushButton):
+    """Zildeki tıklanabilir satır. Uzun metin sağdan kesilmez, alt satıra geçer (en fazla 3 satır); "→" hep görünür.
+    Tam metin ipucunda (tooltip) da durur. Satırın genişliği panelden bilinir: metni_sigdir(genislik) bir kez çağrılır."""
+
+    OK = "   →"
+    YATAY_PAY = 12 * 2 + 2 + 16 + 10            # stildeki padding (12+12) + kenarlık + ikon (16) + ikon boşluğu ve güvenlik payı
+
+    def __init__(self, metin, parent=None):
+        super().__init__(metin + self.OK, parent)
+        self._tam_metin = metin
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)     # genişliği panel belirler, metnin uzunluğu değil
+
+    def metni_sigdir(self, satir_genisligi):
+        """Metni verilen satır genişliğine göre alt satırlara böler (yazı tipi stil uygulandıktan sonra ölçülür)."""
+        self.ensurePolished()
+        genislik = satir_genisligi - self.YATAY_PAY
+        if genislik <= 40:
+            return
+        olcu = self.fontMetrics()
+        ok_payi = olcu.horizontalAdvance(self.OK)
+        satirlar = satirlara_bol(self._tam_metin, lambda s: olcu.horizontalAdvance(s) + ok_payi <= genislik)
+        self.setText("\n".join(satirlar) + self.OK)
+        self.updateGeometry()
+
+    def sizeHint(self):
+        """Satır sayısı arttıkça düğme uzar (yazı üstten/alttan kırpılmaz); en az 45 px."""
+        oneri = super().sizeHint()
+        satir_sayisi = self.text().count("\n") + 1
+        gereken = satir_sayisi * self.fontMetrics().lineSpacing() + 12 * 2 + 2 + 6        # padding + kenarlık + pay
+        return QSize(oneri.width(), max(oneri.height(), gereken, 45))
+
+    def minimumSizeHint(self):
+        return QSize(0, self.sizeHint().height())
 
 
 class BildirimPaneli(QFrame):
@@ -181,11 +239,11 @@ class BildirimPaneli(QFrame):
 
             for metin, hedef, ek in satirlar:
                 temiz, ikon_adi, ikon_rengi = bildirim_ikonu(grup, metin)
-                buton = QPushButton(f"{temiz}   →")
+                buton = BildirimSatiri(temiz)
                 buton.setIcon(cizgi_ikonu(ikon_adi, ikon_rengi))
                 buton.setIconSize(ikon_boyutu())
                 buton.setObjectName("bildirimSatiri")
-                buton.setMinimumHeight(45)
+                # en az 45 px yükseklik BildirimSatiri.sizeHint içinde (açık minimumHeight, alt satıra geçen yazının boyunu ezerdi)
                 buton.setToolTip(metin)
                 buton.setCursor(Qt.PointingHandCursor)
 
@@ -238,19 +296,32 @@ class BildirimPaneli(QFrame):
 
         kaydirma.setWidget(icerik)
 
-        liste.activate()
-        icerik.adjustSize()
-
-        icerik_yuksekligi = icerik.sizeHint().height()
-
-        # Az bildirimde kompakt, çok bildirimde kaydırılabilir.
-        kaydirma.setFixedHeight(
-            min(340, max(50, icerik_yuksekligi + 6))
-        )
-
+        self._kaydirma, self._icerik, self._liste, self._dis = kaydirma, icerik, liste, dis
         ana.addWidget(kaydirma)
+        self._satirlari_sigdir()
+        self._yuksekligi_ayarla()
 
-        dis.activate()
+    def _satirlari_sigdir(self):
+        """Panel genişliği sabit (440): her satırın genişliği önceden bilinir; uzun yazı bu genişliğe göre alt satıra geçer.
+        Kaydırma çubuğunun yeri her zaman ayrılır (çok bildirimde çubuk çıkınca satır daralmasın)."""
+        cubuk = max(self._kaydirma.verticalScrollBar().sizeHint().width(), 12)
+        govde = self.width() - 2 * 12 - 2 - 2 * 16 - 4 - cubuk            # dış boşluk, kart kenarlığı, kart iç boşluğu, liste sağ boşluğu
+        for satir in self._icerik.findChildren(BildirimSatiri):
+            genislik = govde
+            kardes = satir.parentWidget().findChild(QPushButton, "duyuruOkunduDugmesi") if satir.parentWidget() is not self._icerik else None
+            if kardes is not None:
+                kardes.ensurePolished()
+                genislik -= kardes.sizeHint().width() + 6                   # yanındaki "Okudum" düğmesi ve aradaki boşluk
+            satir.metni_sigdir(genislik)
+
+    def _yuksekligi_ayarla(self):
+        """Az bildirimde kompakt, çok bildirimde kaydırılabilir (alt satıra geçen bildirimlerin boyu da hesaba katılır)."""
+        self._liste.invalidate()                                # satırların yeni yüksekliği (sizeHint) okunsun
+        self._liste.activate()
+        self._icerik.adjustSize()
+        icerik_yuksekligi = self._icerik.sizeHint().height()
+        self._kaydirma.setFixedHeight(min(340, max(50, icerik_yuksekligi + 6)))
+        self._dis.activate()
         self.adjustSize()
 
     @staticmethod

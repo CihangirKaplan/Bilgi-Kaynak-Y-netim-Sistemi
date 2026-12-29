@@ -30,7 +30,7 @@ class OdaFormu(QWidget):
         self.eski_veriler = eski_veriler
         
         baslik = "Yeni Oda Ekle" if not self.oda_id else f"Oda Düzenle (ID: {self.oda_id})"
-        self.setWindowTitle(f"ROOM-001 - {baslik}")
+        self.setWindowTitle(baslik)
         self.resize(450, 300)
         self.setStyleSheet("background-color: #E8EDF2;") # main_window arka planına uyumlu gri/mavi ton
         

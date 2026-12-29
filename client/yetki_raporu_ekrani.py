@@ -8,6 +8,11 @@ from client.rapor_sayfasi_taban import RaporSayfasiTaban
 from PySide6.QtWidgets import QComboBox, QLabel
 
 
+def rol_gorunen_adi(kayit):
+    """Rolün ekranda görünen Türkçe adı (örn. "Danışma Öğrencisi"); eski sunucu göndermezse rol kodu (DANISMA_OGRENCISI)."""
+    return kayit.get("gorunen_ad") or kayit.get("rol_adi") or ""
+
+
 class YetkiRaporuEkrani(RaporSayfasiTaban):
     NESNE_ADI = "yetkiRaporu"
     BASLIK = "Yetki raporu"
@@ -71,7 +76,7 @@ class YetkiRaporuEkrani(RaporSayfasiTaban):
         if not self._rol_listesi_dolu:
             self.rol_sec.blockSignals(True)
             for rol in veri.get("roller", []):
-                self.rol_sec.addItem(str(rol["rol_adi"]), rol["rol_id"])
+                self.rol_sec.addItem(rol_gorunen_adi(rol), rol["rol_id"])
             self.rol_sec.blockSignals(False)
             self._rol_listesi_dolu = True
         ozet = veri.get("ozet", {})
@@ -80,16 +85,17 @@ class YetkiRaporuEkrani(RaporSayfasiTaban):
         self.kart_yaz("giris_yok", ozet.get("hic_giris_yapmamis", 0), "Aktif ama hiç giriş kaydı yok")
         self.kart_yaz("basarisiz", ozet.get("son_30_gun_basarisiz_giris", 0), f"{ozet.get('rol_sayisi', 0)} rol · {ozet.get('izin_sayisi', 0)} izin tanımlı")
         self.doldur("kullanici", [
-            [k["kullanici_adi"], k["rol_adi"], "Aktif" if k["aktif_mi"] else "Pasif", tarih_saat_metni(k["son_giris"]), self._uyari(k)]
+            [k["kullanici_adi"], rol_gorunen_adi(k), "Aktif" if k["aktif_mi"] else "Pasif", tarih_saat_metni(k["son_giris"]), self._uyari(k)]
             for k in veri.get("kullanicilar", [])
         ])
-        self.doldur("rol", [[r["rol_adi"], f"{r['aktif_kullanici_sayisi']} / {r['kullanici_sayisi']}", r["izin_sayisi"]] for r in veri.get("roller", [])])
+        self.doldur("rol", [[rol_gorunen_adi(r), f"{r['aktif_kullanici_sayisi']} / {r['kullanici_sayisi']}", r["izin_sayisi"]] for r in veri.get("roller", [])])
         self.durum_etiketi.setText("Parola bilgisi raporda yer almaz. Kullanıcı sütunu: aktif / toplam. Rol-izin tablosu Excel dosyasındadır.")
 
     def excel_yaz(self, veri, filtre, dosya_yolu):
         ozet = veri.get("ozet", {})
         matris = veri.get("matris", {"roller": [], "izinler": []})
         roller = matris["roller"]
+        rol_adlari = {r["rol_adi"]: rol_gorunen_adi(r) for r in veri.get("roller", [])}       # matris sütun başlıkları Türkçe ad
         excel_olustur(
             dosya_yolu, "YETKİ RAPORU",
             "Kullanıcıları, rollerini ve rollerin izinlerini gösterir. Parola bilgisi raporda yer almaz.",
@@ -106,14 +112,14 @@ class YetkiRaporuEkrani(RaporSayfasiTaban):
             [
                 ("Kullanıcılar", [("Kullanıcı Adı", None), ("Rol", None), ("Durum", None), ("Personel Kodu", None), ("Son Giriş", TARIH_SAAT_BICIMI),
                                   ("Hatalı Giriş Sayısı", None), ("Kilitli", None), ("Geçici Parola", None)],
-                 [[k["kullanici_adi"], k["rol_adi"], "Aktif" if k["aktif_mi"] else "Pasif", k["personel_kodu"], _tarih_degeri(k["son_giris"]),
+                 [[k["kullanici_adi"], rol_gorunen_adi(k), "Aktif" if k["aktif_mi"] else "Pasif", k["personel_kodu"], _tarih_degeri(k["son_giris"]),
                    k["basarisiz_giris_sayisi"], "Evet" if k["kilitli_mi"] else "Hayır", "Evet" if k["gecici_parola_mi"] else "Hayır"]
                   for k in veri.get("kullanicilar", [])],
                  "Kullanıcıların rolü, durumu ve son girişi."),
                 ("Roller", [("Rol", None), ("Kullanıcı", None), ("Aktif Kullanıcı", None), ("İzin Sayısı", None)],
-                 [[r["rol_adi"], r["kullanici_sayisi"], r["aktif_kullanici_sayisi"], r["izin_sayisi"]] for r in veri.get("roller", [])],
+                 [[rol_gorunen_adi(r), r["kullanici_sayisi"], r["aktif_kullanici_sayisi"], r["izin_sayisi"]] for r in veri.get("roller", [])],
                  "Her rolün kullanıcı ve izin sayısı."),
-                ("Rol-İzin Matrisi", [("İzin", None), ("Açıklama", None)] + [(r, None) for r in roller],
+                ("Rol-İzin Matrisi", [("İzin", None), ("Açıklama", None)] + [(rol_adlari.get(r, r), None) for r in roller],
                  [[i["izin_adi"], i["aciklama"]] + ["Evet" if i["roller"].get(r) else "—" for r in roller] for i in matris["izinler"]],
                  "Hangi rolün hangi izne sahip olduğu."),
             ],

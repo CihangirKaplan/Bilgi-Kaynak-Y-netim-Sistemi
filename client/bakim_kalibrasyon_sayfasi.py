@@ -105,6 +105,7 @@ class BakimKalibrasyonSayfasi(QWidget):
         for ad, ekran in self.ekranlar.items():
             self.sekmeler.addTab(ekran, ad)
         self.sekmeler.tabBar().setVisible(len(self.ekranlar) > 1)          # tek sekme kalırsa sekme çubuğu gereksiz
+        self.sekmeler.tabBar().setDrawBase(False)                          # sekmelerin altında boydan boya ince gri çizgi çizilmez
         self.sekmeler.currentChanged.connect(self._sekme_degisti)
         lay.addWidget(self.sekmeler, 1)
 
