@@ -23,6 +23,7 @@ def test_excel_dokumu_bilgileri_faaliyetleri_ve_gorevleri_icerir(tmp_path):
     assert kitap.sheetnames == ["Özet", "Faaliyetler", "Görev Kayıtları"]
     metin = [str(h.value) for satir in kitap["Özet"].iter_rows() for h in satir]
     assert "Ayşe Kaya" in metin and "2310001" in metin and "15.01.2024" in metin
+    assert metin.count("Ayşe Kaya") == 1 and "Onaylanan görev süresi (saat)" in metin
     assert kitap["Faaliyetler"].max_row == 2 and kitap["Görev Kayıtları"].cell(2, 3).value == 2.5
 
 

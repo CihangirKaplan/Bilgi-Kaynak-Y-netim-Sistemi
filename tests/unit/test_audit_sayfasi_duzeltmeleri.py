@@ -138,7 +138,7 @@ def test_ayrinti_alanlari_turkce_etiketle_gosterilir():
         "silinen_erteleme_kaydi_sayisi": 1,
     }))
     assert satirlar["Değişen alanlar"] == "Etkinlik adı, Günler"
-    assert satirlar["Gün sayısı"] == "2" and satirlar["Tür"] == "GONULLU"
+    assert satirlar["Gün sayısı"] == "2" and satirlar["Tür"] == "Gönüllü Öğrenci"
     assert satirlar["Liste"] == "Denetim Kayıtları" and satirlar["Satır sayısı"] == "5"
     assert "Silinen erteleme kaydı" in satirlar
 

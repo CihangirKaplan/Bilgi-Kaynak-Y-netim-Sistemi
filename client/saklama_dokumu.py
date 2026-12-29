@@ -41,6 +41,7 @@ def dokum_yaz(veri, dosya_yolu, bicim):
         ("Toplam puan", sum(f["puan"] for f in faaliyetler), ""),
         ("Görev kaydı", len(gorevler), ""),
         ("Toplam görev süresi (saat)", round(sum(sureler), 2), ""),
+        ("Onaylanan görev süresi (saat)", round(sum(s for g, s in zip(gorevler, sureler) if g["onaylandi"]), 2), ""),
     ]
     sayfalar = [
         ("Faaliyetler", [("Tarih", TARIH), ("Faaliyet", None), ("Miktar", None), ("Birim", None), ("Puan", None), ("Açıklama", None)],
@@ -54,7 +55,7 @@ def dokum_yaz(veri, dosya_yolu, bicim):
     with cikti_dosyasi(dosya_yolu, bicim) as xlsx_yolu:
         excel_olustur(xlsx_yolu, "ÖĞRENCİ KAYIT DÖKÜMÜ",
                       "Saklama süresi dolan öğrencinin silinmeden önce alınan kayıtları. Kişisel veri içerir; yetkisiz kişilerle paylaşmayın.",
-                      [("Öğrenci", o["ad_soyad"])], bilgiler, sayfalar)
+                      [], bilgiler, sayfalar)
 
 
 def kayitlari_indirme_penceresi(ust, veri, stil=""):
