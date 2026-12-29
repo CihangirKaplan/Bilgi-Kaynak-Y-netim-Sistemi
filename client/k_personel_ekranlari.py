@@ -1464,6 +1464,7 @@ class KullaniciOlusturFormu(KaydirmaliDiyalog):
                     "rol_id": rol_id,
                 }
                 self.btn_iptal.setText("Kapat")
+                self.degisiklik_sifirla()                  # kayıt yapıldı
                 self.btn_kaydet.hide()
                 self.lbl_sonuc.setText(
                     "✔ Kullanıcı ve personel başarıyla oluşturuldu.\n\n"

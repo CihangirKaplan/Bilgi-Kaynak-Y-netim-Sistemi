@@ -1394,17 +1394,14 @@ class OdaEtkinlikleriEkrani(QWidget):
         dialog = OdaEtkinlikFormu(
             self.odalar, self.personeller, parent=self
         )
-        if dialog.exec() != QDialog.Accepted:
-            return
-        try:
-            sonuc = self.istek(
-                "POST", "/api/oda-etkinlikleri",
-                json=dialog.veri(),
-            )
-            if sonuc is not None:
-                self.yenile()
-        except (requests.RequestException, ValueError) as hata:
-            QMessageBox.warning(self, "Etkinlik Eklenemedi", istek_hatasi_metni(hata))
+        while dialog.exec() == QDialog.Accepted:       # sunucu kabul etmezse form yazılanlarla yeniden açılır
+            try:
+                sonuc = self.istek("POST", "/api/oda-etkinlikleri", json=dialog.veri())
+                if sonuc is not None:
+                    self.yenile()
+                return
+            except (requests.RequestException, ValueError) as hata:
+                QMessageBox.warning(self, "Etkinlik Eklenemedi", istek_hatasi_metni(hata))
 
     def duzenle(self):
         kayit = self.secili()
@@ -1426,20 +1423,14 @@ class OdaEtkinlikleriEkrani(QWidget):
         dialog = OdaEtkinlikFormu(
             self.odalar, self.personeller, kayit, self
         )
-        if dialog.exec() != QDialog.Accepted:
-            return
-        try:
-            sonuc = self.istek(
-                "PATCH",
-                f"/api/oda-etkinlikleri/{kayit['etkinlik_id']}",
-                json=dialog.veri(),
-            )
-            if sonuc is not None:
-                self.yenile()
-        except (requests.RequestException, ValueError) as hata:
-            QMessageBox.warning(
-                self, "Etkinlik Güncellenemedi", istek_hatasi_metni(hata)
-            )
+        while dialog.exec() == QDialog.Accepted:       # sunucu kabul etmezse form yazılanlarla yeniden açılır
+            try:
+                sonuc = self.istek("PATCH", f"/api/oda-etkinlikleri/{kayit['etkinlik_id']}", json=dialog.veri())
+                if sonuc is not None:
+                    self.yenile()
+                return
+            except (requests.RequestException, ValueError) as hata:
+                QMessageBox.warning(self, "Etkinlik Güncellenemedi", istek_hatasi_metni(hata))
 
     def iptal(self):
         kayit = self.secili()
