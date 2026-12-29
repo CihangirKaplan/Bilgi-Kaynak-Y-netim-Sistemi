@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Query
 
+from server.bildirim_ozeti_api import OGRENCI_SAKLAMA_SQL
 from server.denetim import ayrintili_kayit_yaz
 from server.modeller import DuyuruModeli
 from server.ortak_sabitler import ETKIN_CIHAZ_DURUMU_SQL
@@ -200,7 +201,8 @@ def dashboard_bugunku_etkinlikler(kullanici_id: int | None = None,
 
 # "Benim günüm"e rol bazlı "bekleyen işlerim" satırları: yalnızca kişinin KENDİ izinleri olan konularda, mevcut kayıtlardan hesaplanır (yeni veri tutulmaz).
 # Hiçbir şey beklemiyorsa satır eklenmez. Bu bölüm hata verirse randevu/rezervasyon listesi yine de döner (isler boş gelir).
-ISLER_IZINLERI = ("DANISMA_OTURUMU_YONET", "DANISMA_OTURUMU_YONETIM", "ARIZA_KAYITLARI_YONET")
+ISLER_IZINLERI = ("DANISMA_OTURUMU_YONET", "DANISMA_OTURUMU_YONETIM", "ARIZA_KAYITLARI_YONET",
+                 "FAALIYET_KAYITLARI_DUZENLE")
 
 
 def _benim_islerim(cursor, kullanici_id):
@@ -237,6 +239,11 @@ def _benim_islerim(cursor, kullanici_id):
                 isler.append({"metin": f"{bekleyen} danışma masası oturumu onayınızı bekliyor.", "hedef": "Danışma Masası Yönetimi", "onem": "uyari"})
             if aktif:
                 isler.append({"metin": f"{aktif} öğrenci şu an danışma masasında görevde.", "hedef": "Danışma Masası Yönetimi", "onem": "bilgi"})
+        if "FAALIYET_KAYITLARI_DUZENLE" in izinler:                           # zil bildirimiyle aynı izin ve aynı sorgu
+            cursor.execute(OGRENCI_SAKLAMA_SQL)
+            dolan = cursor.fetchone()[0]
+            if dolan:
+                isler.append({"metin": f"{dolan} eski öğrenci kaydı silinmeyi bekliyor.", "hedef": "Öğrenciler", "onem": "uyari"})
         if "ARIZA_KAYITLARI_YONET" in izinler:
             cursor.execute("SELECT COUNT(*) FROM cihaz_arizalari WHERE COALESCE(cozuldu_mu, FALSE) = FALSE;")
             acik = cursor.fetchone()[0]
