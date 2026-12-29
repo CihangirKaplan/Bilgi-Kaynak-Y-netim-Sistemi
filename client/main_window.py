@@ -1885,7 +1885,7 @@ QLabel {
                     continue
 
                 if isinstance(pencere, QDialog):
-                    pencere.reject()
+                    getattr(pencere, "sorusuz_kapat", pencere.reject)()           # oturum bitti: değişiklik sorusu sorulmaz
                 else:
                     pencere.close()
 

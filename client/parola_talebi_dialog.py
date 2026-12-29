@@ -35,6 +35,8 @@ ZAMAN_ASIMI_SANIYE = 8
 
 
 class ParolaTalebiDialog(KaydirmaliDiyalog):
+
+    DEGISIKLIK_UYARISI = False          # giriş ekranındaki tek alanlı küçük talep penceresi
     def __init__(self, api_url, kullanici_adi="", parent=None):
         super().__init__(parent)
         self.api_url = api_url

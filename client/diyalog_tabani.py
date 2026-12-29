@@ -12,10 +12,17 @@ Kullanım (bir diyalogun `arayuzu_kur` yönteminde):
         ... alanları `layout`a ekleyin (kenar boşluğu/aralık ayarları aynen çalışır) ...
         alt_yerlesim.addLayout(butonlar)                    # düğme satırı `layout` yerine buraya
 `adjustSize()` çağıran eski kodlar da aynen çalışır (içerik değişince pencere gerekirse büyür).
+
+Kaydedilmemiş değişiklik uyarısı: kullanıcı bir alana yazar/seçim yaparsa form "değişti" sayılır; Vazgeç, Esc ya da pencereyi kapatma (X)
+bu durumda önce "Kaydedilmemiş değişiklikler var" diye sorar. Kaydet (accept) sorusuzdur. Program içinden kapatma (oturum bitti, başka sayfaya
+geçiş) `sorusuz_kapat()` ile yapılır. Küçük onay/seçim pencereleri `DEGISIKLIK_UYARISI = False` ile uyarıyı kapatır.
 """
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QDialog, QFrame, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton, QAbstractSpinBox, QComboBox, QDialog, QFrame, QLineEdit, QListWidget, QMessageBox, QPlainTextEdit, QScrollArea,
+    QTextEdit, QVBoxLayout, QWidget,
+)
 
 # Pencerenin ekranın kullanılabilir yüksekliğinden alabileceği en büyük oran ve başlık çubuğu/kenarlık için ayrılan pay (piksel).
 EN_COK_EKRAN_ORANI = 0.90
@@ -47,12 +54,89 @@ class _YerlesimDinleyici(QObject):
         try:
             if self._diyalog.isVisible():
                 self._diyalog.boyutu_ayarla(yalniz_buyut=True)
+                self._diyalog._giris_alanlarini_dinle()                 # sonradan eklenen alanlar da değişiklik sayılır
         except RuntimeError:                # Qt nesnesi silinmiş
             pass
 
 
+_DINLENDI = "_degisiklik_dinlendi"
+
+
+def kapatma_sorusu(diyalog):
+    """Kaydedilmemiş değişiklik varken kapatma sorusu. True: değişiklikleri at ve kapat; False: düzenlemeye dön.
+    (Otomatik testler bu işlevi değiştirir; gerçek pencere sorusu kimseyi beklemesin diye.)"""
+    kutu = QMessageBox(diyalog)
+    kutu.setIcon(QMessageBox.Question)
+    kutu.setWindowTitle("Kaydedilmemiş Değişiklikler")
+    kutu.setText("Yaptığınız değişiklikler kaydedilmedi.")
+    kutu.setInformativeText("Pencereyi kapatırsanız bu değişiklikler kaybolur.")
+    geri = kutu.addButton("Düzenlemeye Dön", QMessageBox.AcceptRole)
+    kutu.addButton("Değişiklikleri At ve Kapat", QMessageBox.DestructiveRole)
+    kutu.setDefaultButton(geri)
+    kutu.exec()
+    return kutu.clickedButton() is not geri and kutu.clickedButton() is not None
+
+
 class KaydirmaliDiyalog(QDialog):
     """Bkz. modül açıklaması. `kaydirmali_kur()` bir kez, `arayuzu_kur` içinde çağrılır."""
+
+    DEGISIKLIK_UYARISI = True          # küçük onay/seçim pencereleri False yapar
+
+    # ------------------------------------------------------------------ kaydedilmemiş değişiklik
+    def degisti_mi(self):
+        return bool(getattr(self, "_degisti", False))
+
+    def degisiklik_isaretle(self, *_):
+        self._degisti = True
+
+    def degisiklik_sifirla(self):
+        """Form baştan doldurulduysa (ör. kayıt sonrası) 'değişti' bilgisi temizlenir."""
+        self._degisti = False
+
+    def _kullanici_degisikligi(self, widget):
+        """Program içi doldurmayı (setText, liste yükleme) saymamak için: yalnızca kullanıcı o alandayken olan değişiklik sayılır."""
+        def isaretle(*_):
+            if widget.hasFocus() or widget.underMouse():
+                self._degisti = True
+        return isaretle
+
+    def _giris_alanlarini_dinle(self):
+        """Gösterilmiş ve sonradan eklenen giriş alanlarını bir kez bağlar (her alan yalnızca bir kez)."""
+        for w in self.findChildren(QWidget):
+            if w.property(_DINLENDI):
+                continue
+            if isinstance(w, QLineEdit):
+                w.textEdited.connect(self.degisiklik_isaretle)                 # yalnızca kullanıcı yazınca
+            elif isinstance(w, QComboBox):
+                w.activated.connect(self.degisiklik_isaretle)                  # yalnızca kullanıcı seçince
+            elif isinstance(w, QAbstractButton) and w.isCheckable():
+                w.clicked.connect(self.degisiklik_isaretle)
+            elif isinstance(w, (QTextEdit, QPlainTextEdit)):
+                w.textChanged.connect(self._kullanici_degisikligi(w))
+            elif isinstance(w, QAbstractSpinBox):
+                for ad in ("dateChanged", "timeChanged", "dateTimeChanged", "valueChanged"):
+                    sinyal = getattr(w, ad, None)
+                    if sinyal is not None:
+                        sinyal.connect(self._kullanici_degisikligi(w))
+                        break
+            elif isinstance(w, QListWidget):
+                w.itemChanged.connect(self._kullanici_degisikligi(w.viewport()))
+            else:
+                continue
+            w.setProperty(_DINLENDI, True)
+
+    def sorusuz_kapat(self):
+        """Program içinden kapatma (oturum sona erdi, sayfa değişti): değişiklik sorusu sorulmaz."""
+        self._degisti = False
+        QDialog.reject(self)
+
+    def reject(self):
+        """Vazgeç / Esc / X. Değişiklik varsa kullanıcıya sorulur; 'Düzenlemeye Dön' pencereyi açık bırakır."""
+        if self.DEGISIKLIK_UYARISI and self.degisti_mi() and self.isVisible():
+            if not kapatma_sorusu(self):
+                return
+        self._degisti = False
+        QDialog.reject(self)
 
     def kaydirmali_kur(self, alt_kenar=(20, 12, 20, 16), tercih_boyut=None):
         """(içerik yerleşimi, alt çubuk yerleşimi) döndürür.
@@ -121,4 +205,5 @@ class KaydirmaliDiyalog(QDialog):
         if getattr(self, "_ilk_gosterim", False):
             self._ilk_gosterim = False
             self.boyutu_ayarla()
+        self._giris_alanlarini_dinle()
         super().showEvent(olay)

@@ -193,7 +193,7 @@ class OgrenciEkleDialog(KaydirmaliDiyalog):
     def _kullanici_sayfasina_git(self):
         """Pencereyi kapatır; sayfayı pencereyi açan ekran açar (sayfa_istendi işaretine bakarak)."""
         self.sayfa_istendi = True
-        self.reject()
+        self.sorusuz_kapat()
 
     def kaydet_tiklandi(self):
         ad_soyad = self.le_ad_soyad.text().strip()
