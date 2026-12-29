@@ -93,11 +93,11 @@ def test_onceki_yeni_degerler_okunur_etiket_ve_ic_ice_deger_olarak_gosterilir():
     satirlar = dict(ayrinti_satirlari({
         "onceki": {"rol": "PSIKOLOG", "personel_kodu": "PSK-001"}, "yeni": {"rol": "MEMUR", "personel_kodu": "MEM-004"},
         "eklenen_roller": ["MUDUR"], "kaldirilan_roller": [], "pasife_alinan_danisan": 3}))
-    assert satirlar["Önceki değer"] == "Rol: PSIKOLOG, Personel kodu: PSK-001"
-    assert satirlar["Yeni değer"] == "Rol: MEMUR, Personel kodu: MEM-004"
-    assert satirlar["Rolü eklenenler"] == "MUDUR" and satirlar["Rolü kaldırılanlar"] == "—" and satirlar["Pasife alınan danışan"] == "3"
+    assert satirlar["Önceki değer"] == "Rol: Psikolog, Personel kodu: PSK-001"
+    assert satirlar["Yeni değer"] == "Rol: Memur, Personel kodu: MEM-004"
+    assert satirlar["Rolü eklenenler"] == "Müdür" and satirlar["Rolü kaldırılanlar"] == "—" and satirlar["Pasife alınan danışan"] == "3"
 
 
 def test_bool_ve_bos_degerler_okunur_gosterilir():
     satirlar = dict(ayrinti_satirlari({"onceki": {"aktif_mi": True}, "yeni": {"aktif_mi": False}, "neden": None}))
-    assert satirlar["Önceki değer"] == "Aktif mi: Evet" and satirlar["Yeni değer"] == "Aktif mi: Hayır" and satirlar["Neden"] == "—"
+    assert satirlar["Önceki değer"] == "Aktiflik: Aktif" and satirlar["Yeni değer"] == "Aktiflik: Pasif" and satirlar["Neden"] == "—"

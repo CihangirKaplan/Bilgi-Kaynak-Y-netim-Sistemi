@@ -41,13 +41,13 @@ def test_ekranda_silme_olayi_ve_tablo_adlari_var():
 
 def test_ayrinti_satirlari_silinen_veriyi_duzlestirir():
     satirlar = dict(ayrinti_satirlari({"silinen": {"yapilan_islem": "Filtre", "maliyet": None, "aktif_mi": True}}))
-    assert satirlar == {"Yapilan islem": "Filtre", "Maliyet": "—", "Aktif mi": "Evet"}
+    assert satirlar == {"Yapılan işlem": "Filtre", "Maliyet": "—", "Aktiflik": "Aktif"}
 
 
 def test_ayrinti_satirlari_oda_listesi_ve_maske():
     satirlar = dict(ayrinti_satirlari({"onceki_oda_idleri": [1, 2], "yeni_oda_idleri": [], "maskelenen_alanlar": ["telefon"]}))
-    assert satirlar["Onceki oda idleri"] == "1, 2" and satirlar["Yeni oda idleri"] == "—"
-    assert "telefon" in satirlar["Kişisel veri olduğu için kaydedilmeyen alanlar"]
+    assert satirlar["Önceki odalar (kayıt no)"] == "1, 2" and satirlar["Yeni odalar (kayıt no)"] == "—"
+    assert "telefon" in satirlar["Gizlilik için kaydedilmeyen bilgiler"]
 
 
 @pytest.mark.parametrize("girdi", [None, "x", 5, []])

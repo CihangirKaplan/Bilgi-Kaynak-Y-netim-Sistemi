@@ -108,21 +108,53 @@ AYRINTI_ETIKETLERI = {
     "bicim": "Biçim",
     "onceki": "Önceki değer", "yeni": "Yeni değer", "neden": "Neden", "izin": "İzin", "rol": "Rol",
     "eklenen_roller": "Rolü eklenenler", "kaldirilan_roller": "Rolü kaldırılanlar", "verilen_roller": "Verilen roller",
-    "gorunen_ad": "Görünen ad", "aktif_mi": "Aktif mi", "personel_kodu": "Personel kodu", "yas_grubu": "Yaş grubu",
+    "gorunen_ad": "Görünen ad", "aktif_mi": "Aktiflik", "personel_kodu": "Personel kodu", "yas_grubu": "Yaş grubu",
     "danisan_kod_id": "Danışan kodu", "iptal_nedeni": "İptal nedeni", "etkilenen_danisan": "Etkilenen danışan",
     "pasife_alinan_danisan": "Pasife alınan danışan", "aktif_edilen_danisan": "Aktif edilen danışan",
     "girisi_engellenen_kullanici": "Girişi engellenen kullanıcı", "psikolog_kullanici_id": "Psikolog (kullanıcı no)",
     "izin_adi": "İzin adı", "rol_adi": "Rol adı", "kullanici_adi": "Kullanıcı adı",
     "faaliyet_adi": "Faaliyet adı", "puan": "Puan", "faaliyet_puani": "Faaliyet puanı", "kayit_puani": "Kayıt puanı",
     "gecmis_kayitlara_uygulandi": "Geçmiş kayıtlara uygulandı", "guncellenen_gecmis_kayit": "Güncellenen geçmiş kayıt",
-    "etkilenen_kayit": "Etkilenen kayıt", "faaliyet_id": "Faaliyet türü no", "ogrenci_id": "Öğrenci no",
+    "etkilenen_kayit": "Etkilenen kayıt", "faaliyet_id": "Faaliyet türü no", "ogrenci_id": "Öğrenci sistem kayıt no",
     "birim_id": "Birim no", "adet": "Miktar", "baslangic_zamani": "Başlangıç", "bitis_zamani": "Bitiş",
     "degisen_alanlar": "Değişen alanlar", "gun_sayisi": "Gün sayısı", "tur": "Tür", "onaylandi_mi": "Onaylandı mı",
     "oda_id": "Oda no", "organize_eden_personel_id": "Düzenleyen personel no", "katilimci_sayisi": "Katılımcı sayısı",
     "etkinlik_adi": "Etkinlik adı", "gunler": "Günler", "silinen_faaliyet_kaydi_sayisi": "Silinen faaliyet kaydı",
     "silinen_erteleme_kaydi_sayisi": "Silinen erteleme kaydı", "liste": "Liste", "satir_sayisi": "Satır sayısı",
     "ne": "Açıklama", "yeni_uyari_tarihi": "Yeni uyarı tarihi",
+    "kullanici_id": "Hesap sistem kayıt no", "rol_id": "Rol kayıt no", "olusturulma_tarihi": "Oluşturulma tarihi",
+    "silinen_gorev_kaydi_sayisi": "Silinen görev kaydı", "onceki_oda_idleri": "Önceki odalar (kayıt no)",
+    "yeni_oda_idleri": "Yeni odalar (kayıt no)", "oda_idleri": "Odalar (kayıt no)", "cihaz_id": "Cihaz kayıt no",
+    "bakim_id": "Bakım kayıt no", "kalibrasyon_id": "Kalibrasyon kayıt no", "plan_id": "Plan kayıt no",
+    "takip_id": "Faaliyet kayıt no", "yapilan_islem": "Yapılan işlem", "aciklama": "Açıklama",
+    "faaliyet_tarihi": "Faaliyet tarihi", "bakim_baslangic_tarihi": "Bakım başlangıcı", "bakim_bitis_tarihi": "Bakım bitişi",
+    "kalibrasyon_baslangic_tarihi": "Kalibrasyon başlangıcı", "kalibrasyon_bitis_tarihi": "Kalibrasyon bitişi",
+    "uyari_suresi_gun": "Uyarı süresi (gün)", "periyot_gun": "Periyot (gün)", "oda_adi": "Oda adı", "kapasite": "Kapasite",
 }
+
+# Veritabanı kodlarının ekrandaki okunur karşılıkları.
+DEGER_ADLARI = {
+    "DANISMA_MASASI": "Danışma Masası Öğrencisi", "DANISMA_OGRENCISI": "Danışma Öğrencisi", "GONULLU": "Gönüllü Öğrenci",
+    "ASISTAN": "Asistan Öğrenci", "PROJE_ASISTANI": "Proje Asistanı", "PSIKOLOG": "Psikolog", "MUDUR": "Müdür",
+    "MEMUR": "Memur", "ADMIN": "Sistem Yöneticisi",
+}
+
+# Gizlilik için denetim kaydına yazılmayan alanların okunur adları (aynı ada düşenler bir kez gösterilir).
+MASKE_BASLIGI = "Gizlilik için kaydedilmeyen bilgiler"
+MASKE_ADLARI = {
+    "ad_soyad": "ad soyad", "ogrenci_numarasi": "öğrenci numarası", "telefon": "telefon", "bolum": "bölüm", "sinif": "sınıf",
+    "pasife_alinma_tarihi": "pasife alınma tarihi", "kullanici_id": "bağlı hesap", "kullanici_adi": "kullanıcı adı",
+    "parola_hash": "parola bilgisi", "gecici_parola_bitis": "parola bilgisi", "personel_id": "personel bilgisi",
+    "personel_kodu": "personel bilgisi", "personel_kaydi_tarihi": "personel bilgisi",
+    "ilk_giris_mi": "giriş ve oturum bilgileri", "basarisiz_giris_sayisi": "giriş ve oturum bilgileri",
+    "kilit_bitis_zamani": "giriş ve oturum bilgileri", "token_surumu": "giriş ve oturum bilgileri",
+}
+
+
+def alan_degeri(anahtar, deger):
+    if anahtar == "aktif_mi" and isinstance(deger, bool):
+        return "Aktif" if deger else "Pasif"
+    return biçimle(deger)
 
 
 def alan_adi(anahtar):
@@ -130,7 +162,7 @@ def alan_adi(anahtar):
 
 
 _ISO_TARIH = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$")
-ALAN_SIRASI = ("etkinlik_adi", "oda_id", "baslangic_zamani", "bitis_zamani", "katilimci_sayisi", "organize_eden_personel_id")
+ALAN_SIRASI = ("etkinlik_adi", "oda_id", "baslangic_zamani", "bitis_zamani", "katilimci_sayisi", "organize_eden_personel_id", "tur", "rol", "aktif_mi")
 
 
 def tarih_guzelle(metin):
@@ -156,8 +188,8 @@ def biçimle(deger):
     if isinstance(deger, (list, tuple)):
         return ", ".join(biçimle(d) for d in deger) if deger else "—"
     if isinstance(deger, dict):                                         # önceki/yeni gibi iç içe değerler: "Alan: değer, Alan: değer"
-        return ", ".join(f"{alan_adi(a)}: {biçimle(deger[a])}" for a in alanlari_sirala(deger)) if deger else "—"
-    return tarih_guzelle(str(deger))
+        return ", ".join(f"{alan_adi(a)}: {alan_degeri(a, deger[a])}" for a in alanlari_sirala(deger)) if deger else "—"
+    return DEGER_ADLARI.get(str(deger)) or tarih_guzelle(str(deger))
 
 
 def hedef_metni(kayit):
@@ -169,7 +201,7 @@ def hedef_metni(kayit):
         return "—"
     if tablo == "kullanicilar" and kayit_no is not None:
         return f"{ad}: {kayit.get('hedef_kullanici_adi') or 'bulunamadı (kayıt silinmiş olabilir)'}"
-    return f"{ad} (no {kayit_no})" if kayit_no is not None else ad
+    return f"{ad} (kayıt no {kayit_no})" if kayit_no is not None else ad
 
 
 def olay_cumlesi(kayit):
@@ -205,6 +237,8 @@ def olay_cumlesi(kayit):
     if olay == "CANCEL":
         return f"{kim}, “{etiket}” kaydını iptal etti."
     if olay == "DELETE":
+        if tablo == "kullanicilar" and hedef_kullanici:
+            return f"{kim}, “{hedef_kullanici}” kullanıcı hesabını sildi."
         return f"{kim}, “{etiket}” kaydını sildi."
     if olay == "EXPORT":
         liste = LISTE_ADLARI.get(ayrinti.get("liste"), ayrinti.get("liste"))
@@ -232,11 +266,14 @@ def ayrinti_satirlari(ayrinti):
         elif anahtar == "degisen_alanlar" and isinstance(deger, (list, tuple)):
             satirlar.append((alan_adi(anahtar), biçimle([alan_adi(a) for a in deger])))
         elif anahtar == "yeni" and "onceki" not in ayrinti and isinstance(deger, dict):   # oluşturma kaydı: alanlar tek tek satır
-            satirlar.extend((alan_adi(a), biçimle(deger[a])) for a in alanlari_sirala(deger))
+            satirlar.extend((alan_adi(a), alan_degeri(a, deger[a])) for a in alanlari_sirala(deger))
         elif anahtar == "silinen" and isinstance(deger, dict):
-            satirlar.extend((alan_adi(a), biçimle(d)) for a, d in deger.items())
+            satirlar.extend((alan_adi(a), alan_degeri(a, deger[a])) for a in alanlari_sirala(deger)
+                            if not (a == "rol_id" and "rol" in deger))
         elif anahtar == "maskelenen_alanlar":
-            satirlar.append(("Kişisel veri olduğu için kaydedilmeyen alanlar", biçimle(deger)))
+            adlar = dict.fromkeys(MASKE_ADLARI.get(a, alan_adi(a)) for a in sorted(
+                [a for a in deger if a != "kullanici_adi"], key=lambda a: list(MASKE_ADLARI).index(a) if a in MASKE_ADLARI else len(MASKE_ADLARI)))
+            satirlar.append((MASKE_BASLIGI, ", ".join(adlar)))
         else:
             satirlar.append((alan_adi(anahtar), biçimle(deger)))
     return satirlar
@@ -629,7 +666,7 @@ class AuditKayitlariEkrani(QWidget):
             ("İşlem Türü", OLAY_ADLARI.get(olay, olay)),
             ("İşlem Yapılan", hedef_metni(kayit)),
             ("İstemci Adresi", kayit.get("istemci_adresi")),
-            ("Kayıt No", kayit.get("denetim_id")),
+            ("Denetim Kayıt No", kayit.get("denetim_id")),
         ]
         bilgi_karti = QFrame()
         bilgi_karti.setObjectName("oturumSatiri")
@@ -645,6 +682,8 @@ class AuditKayitlariEkrani(QWidget):
         kalan = ayrinti_satirlari(
             {k: v for k, v in ayrinti.items() if k not in ("onceki", "yeni")} if onceki_yeni else ayrinti
         )
+        gizlenen = [deger for alan, deger in kalan if alan == MASKE_BASLIGI]
+        kalan = [(alan, deger) for alan, deger in kalan if alan != MASKE_BASLIGI]
         if onceki_yeni or kalan:
             alt_baslik = QLabel(
                 {"DELETE": "Silinen Veri", "EXPORT": "Aktarım Ayrıntısı", "CREATE": "Kaydedilen Bilgiler"}.get(
@@ -664,6 +703,21 @@ class AuditKayitlariEkrani(QWidget):
                 kalan_duzen.setContentsMargins(18, 14, 18, 14)
                 kalan_duzen.addLayout(self._alan_izgarasi(kalan, 10))
                 duzen.addWidget(kalan_karti)
+
+        if gizlenen:
+            not_karti = QFrame()
+            not_karti.setObjectName("gizlilikNotu")
+            not_karti.setStyleSheet("QFrame#gizlilikNotu { background: #EAF2FF; border: 1px solid #C7D9FB; border-radius: 12px; }")
+            not_duzen = QVBoxLayout(not_karti)
+            not_duzen.setContentsMargins(18, 12, 18, 12)
+            for metin, stil in ((MASKE_BASLIGI, "font-weight: 800; color: #1D4ED8;"),
+                                (f"Şunlar denetim kaydına yazılmaz: {gizlenen[0]}.", "color: #33476E;")):
+                yazi = QLabel(metin)
+                yazi.setTextFormat(Qt.PlainText)
+                yazi.setWordWrap(True)
+                yazi.setStyleSheet(f"background: transparent; border: none; {stil}")
+                not_duzen.addWidget(yazi)
+            duzen.addWidget(not_karti)
 
         kapat = QPushButton("Kapat")
         kapat.setObjectName("birincil")
@@ -720,7 +774,7 @@ class AuditKayitlariEkrani(QWidget):
             izgara.addWidget(etiket, 0, sutun)
         anahtarlar = alanlari_sirala({**onceki, **{a: None for a in yeni if a not in onceki}})
         for sira, anahtar in enumerate(anahtarlar, start=1):
-            eski_deger, yeni_deger = biçimle(onceki.get(anahtar)), biçimle(yeni.get(anahtar))
+            eski_deger, yeni_deger = alan_degeri(anahtar, onceki.get(anahtar)), alan_degeri(anahtar, yeni.get(anahtar))
             degisti = eski_deger != yeni_deger
             for sutun, (metin, adi) in enumerate(((alan_adi(anahtar), "alanAdi"), (eski_deger, ""), (yeni_deger, ""))):
                 etiket = QLabel(metin)

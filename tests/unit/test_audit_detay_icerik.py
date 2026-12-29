@@ -46,7 +46,7 @@ def test_olay_cumlesi_bilinmeyen_olay_ve_kullanici_yedegi():
 
 def test_hedef_metni():
     assert modul.hedef_metni(_kayit("VIEW")) == "—"
-    assert modul.hedef_metni(_kayit("UPDATE", hedef_tablo="randevular", hedef_kayit_id=12)) == "Randevu (no 12)"
+    assert modul.hedef_metni(_kayit("UPDATE", hedef_tablo="randevular", hedef_kayit_id=12)) == "Randevu (kayıt no 12)"
     assert modul.hedef_metni(_kayit("UPDATE", hedef_tablo="odalar")) == "Oda"
     assert modul.hedef_metni(_kayit("UPDATE", hedef_tablo="kullanicilar", hedef_kayit_id=2, hedef_kullanici_adi="ali")) == "Kullanıcı: ali"
     assert "silinmiş" in modul.hedef_metni(_kayit("DELETE", hedef_tablo="kullanicilar", hedef_kayit_id=2))
@@ -79,7 +79,7 @@ def _pencereyi_incele(qt_app, kayit):
 def test_pencere_ozet_cumlesi_ve_okunur_hedefi_gosterir(qt_app):
     sonuc = _pencereyi_incele(qt_app, _kayit("UPDATE", hedef_tablo="randevular", hedef_kayit_id=12))
     assert "admin, “Randevu” kaydını güncelledi." in sonuc["etiketler"]
-    assert "Randevu (no 12)" in sonuc["etiketler"] and "Güncelleme" in sonuc["etiketler"]
+    assert "Randevu (kayıt no 12)" in sonuc["etiketler"] and "Güncelleme" in sonuc["etiketler"]
     assert "admin (kullanıcı no 1)" in sonuc["etiketler"]
     assert "randevular" not in sonuc["etiketler"]                      # ham tablo adı gösterilmez
 

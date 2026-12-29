@@ -179,7 +179,7 @@ def test_audit_excel_silinen_veriyi_yazar_ve_formul_enjeksiyonunu_onler(tmp_path
     kitap = openpyxl.load_workbook(yol)
     assert kitap.sheetnames == ["Özet", "Denetim Kayıtları", "Silmeler"]
     satir = [h.value for h in kitap["Denetim Kayıtları"][2]]
-    assert satir[3] == "Silme" and satir[4] == "Cihaz Bakımı" and "Yapilan islem: Filtre" in satir[7] and "Maliyet: 150.5" in satir[7]
+    assert satir[3] == "Silme" and satir[4] == "Cihaz Bakımı" and "Yapılan işlem: Filtre" in satir[7] and "Maliyet: 150.5" in satir[7]
     assert kitap["Denetim Kayıtları"]["C2"].quotePrefix is True
     assert kitap["Silmeler"].max_row == 2                                       # başlık + yalnızca silme kaydı
     assert ayrinti_metni(None) is None
