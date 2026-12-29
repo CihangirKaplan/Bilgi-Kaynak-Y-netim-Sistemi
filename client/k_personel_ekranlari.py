@@ -1628,6 +1628,8 @@ class AktiflestirmeOdaFormu(OdaYetkileriFormu):
 
     Seçim burada kaydedilmez; çağıran, seçilen odaları durum değiştirme isteğiyle sunucuya gönderir."""
 
+    DEGISIKLIK_UYARISI = False          # oda seçip onaylama penceresi
+
     def __init__(self, api_url, token, kullanici_id, kullanici_adi, ebeveyn=None):
         super().__init__(api_url, token, kullanici_id, kullanici_adi, ebeveyn)
         self.setWindowTitle("Aktifleştirme: Oda Seçimi")
@@ -1741,6 +1743,8 @@ class KullaniciDuzenleFormu(KaydirmaliDiyalog):
 
 
 class RolDegistirFormu(KaydirmaliDiyalog):
+
+    DEGISIKLIK_UYARISI = False          # tek seçimlik küçük pencere
     def __init__(self, api_url, token, kullanici_id, kullanici_adi, mevcut_rol, ebeveyn=None, mevcut_rol_gorunen=None):
         super().__init__(ebeveyn)
         self.api_url = api_url

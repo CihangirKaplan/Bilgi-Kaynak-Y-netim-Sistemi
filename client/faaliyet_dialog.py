@@ -372,7 +372,7 @@ class FaaliyetEkleDialog(KaydirmaliDiyalog):
             )
             return
 
-        self.reject()
+        self.sorusuz_kapat()
 
         QTimer.singleShot(
             0,

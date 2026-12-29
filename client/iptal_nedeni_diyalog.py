@@ -30,6 +30,8 @@ def iptal_girdisi_gecerli_mi(neden, notu):
 
 
 class IptalNedeniDialog(KaydirmaliDiyalog):
+
+    DEGISIKLIK_UYARISI = False          # tek gerekçe alanı; kapatınca neden istenmez
     def __init__(self, ebeveyn=None, randevu_kodu=None):
         super().__init__(ebeveyn)
         self.setWindowTitle("Randevu İptali")

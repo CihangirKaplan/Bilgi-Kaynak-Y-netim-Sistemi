@@ -221,7 +221,7 @@ class RolOlusturDialog(QDialog):
             QMessageBox.critical(self, "Bağlantı Hatası", BAGLANTI_HATASI_METNI)
             return
         if oturum_hatasi_mi(res):                 # oturum sona erdi: ana pencere giriş ekranına döner
-            self.reject()
+            self.sorusuz_kapat()
             return
         if res.status_code in (200, 201):
             basari_bildirimi(self, f"'{rol_adi}' rolü başarıyla oluşturuldu.")
@@ -502,7 +502,7 @@ class RolDuzenleDialog(KaydirmaliDiyalog):
             QMessageBox.critical(self, "Bağlantı Hatası", BAGLANTI_HATASI_METNI)
             return
         if oturum_hatasi_mi(yanit):
-            self.reject()
+            self.sorusuz_kapat()
             return
         if yanit.status_code == 200:
             self.accept()
@@ -847,7 +847,7 @@ class IzinDuzenleDialog(KaydirmaliDiyalog):
             QMessageBox.critical(self, "Bağlantı Hatası", BAGLANTI_HATASI_METNI)
             return
         if oturum_hatasi_mi(yanit):
-            self.reject()
+            self.sorusuz_kapat()
             return
         if yanit.status_code == 200:
             basari_bildirimi(self, "İzin yetkileri başarıyla güncellendi.")

@@ -243,3 +243,19 @@ def dis_aktar_bicim_secimi_testte_excel(request, monkeypatch):
     if modul is None or request.module.__name__.split(".")[-1] in BICIM_SECIMI_GERCEK_TEST_MODULLERI:
         return
     monkeypatch.setattr(modul, "bicim_sec", lambda pencere=None, baslik="Dışa Aktar": "xlsx")
+
+
+@pytest.fixture(autouse=True)
+def _kapatma_sorusu_otomatik(monkeypatch, request):
+    """Formlardaki 'kaydedilmemiş değişiklik' sorusu gerçek bir pencere açar ve bekler; testler takılmasın diye varsayılan cevap 'at ve kapat'.
+    Uyarının kendisini sınayan test dosyası bunu kapatır (gerçek soruyu kullanır)."""
+    if request.module.__name__.endswith("test_degisiklik_uyarisi"):
+        yield
+        return
+    try:
+        import client.diyalog_tabani as taban
+    except ImportError:                      # PySide6 olmayan ortam: istemci testi de yoktur
+        yield
+        return
+    monkeypatch.setattr(taban, "kapatma_sorusu", lambda diyalog: True)
+    yield
