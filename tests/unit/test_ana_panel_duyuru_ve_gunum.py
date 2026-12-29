@@ -110,7 +110,7 @@ def test_isler_danisma_ogrencisi_acik_gorevini_gorur_yonetici_bekleyen_onayi_gor
 
 def test_isler_saklama_suresi_dolan_ogrenciyi_gosterir_ertelenmisi_saymaz():
     isler, _ = _isler(["FAALIYET_KAYITLARI_DUZENLE"], (2, 5))
-    assert [(i["metin"], i["hedef"]) for i in isler] == [("2 öğrencinin saklama süresi doldu.", "Öğrenciler")]
+    assert [(i["metin"], i["hedef"]) for i in isler] == [("2 eski öğrenci kaydı silinmeyi bekliyor.", "Öğrenciler")]
     assert _isler(["FAALIYET_KAYITLARI_DUZENLE"], (0, 5))[0] == []
 
 

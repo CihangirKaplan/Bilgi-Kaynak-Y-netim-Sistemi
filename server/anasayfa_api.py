@@ -243,7 +243,7 @@ def _benim_islerim(cursor, kullanici_id):
             cursor.execute(OGRENCI_SAKLAMA_SQL)
             dolan = cursor.fetchone()[0]
             if dolan:
-                isler.append({"metin": f"{dolan} öğrencinin saklama süresi doldu.", "hedef": "Öğrenciler", "onem": "uyari"})
+                isler.append({"metin": f"{dolan} eski öğrenci kaydı silinmeyi bekliyor.", "hedef": "Öğrenciler", "onem": "uyari"})
         if "ARIZA_KAYITLARI_YONET" in izinler:
             cursor.execute("SELECT COUNT(*) FROM cihaz_arizalari WHERE COALESCE(cozuldu_mu, FALSE) = FALSE;")
             acik = cursor.fetchone()[0]
