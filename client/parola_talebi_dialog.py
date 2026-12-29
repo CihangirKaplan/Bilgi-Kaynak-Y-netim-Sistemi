@@ -135,6 +135,7 @@ class ParolaTalebiDialog(KaydirmaliDiyalog):
         self.lbl_baslik.setText("Talebiniz iletildi")
         self.lbl_alt.setText("Yöneticiniz talebi gördüğünde geçici şifrenizi size verecek.")
         self.btn_vazgec.setText("Kapat")
+        self.degisiklik_sifirla()                  # talep gönderildi
         self.btn_vazgec.setDefault(True)
         self.adjustSize()                 # gizlenen alanların boşluğu kalmasın
 
