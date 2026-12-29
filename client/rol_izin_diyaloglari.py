@@ -221,7 +221,7 @@ class RolOlusturDialog(QDialog):
             QMessageBox.critical(self, "Bağlantı Hatası", BAGLANTI_HATASI_METNI)
             return
         if oturum_hatasi_mi(res):                 # oturum sona erdi: ana pencere giriş ekranına döner
-            self.sorusuz_kapat()
+            self.reject()
             return
         if res.status_code in (200, 201):
             basari_bildirimi(self, f"'{rol_adi}' rolü başarıyla oluşturuldu.")

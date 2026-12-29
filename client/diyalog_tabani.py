@@ -16,12 +16,13 @@ Kullanım (bir diyalogun `arayuzu_kur` yönteminde):
 Kaydedilmemiş değişiklik uyarısı: kullanıcı bir alana yazar/seçim yaparsa form "değişti" sayılır; Vazgeç, Esc ya da pencereyi kapatma (X)
 bu durumda önce "Kaydedilmemiş değişiklikler var" diye sorar. Kaydet (accept) sorusuzdur. Program içinden kapatma (oturum bitti, başka sayfaya
 geçiş) `sorusuz_kapat()` ile yapılır. Küçük onay/seçim pencereleri `DEGISIKLIK_UYARISI = False` ile uyarıyı kapatır.
+QDialog olmayan formlar (randevu, oda) aynı uyarıyı `UyariliPencere` ile alır: `class Formum(UyariliPencere, QWidget)`.
 """
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
-    QAbstractButton, QAbstractSpinBox, QComboBox, QDialog, QFrame, QLineEdit, QListWidget, QMessageBox, QPlainTextEdit, QScrollArea,
-    QTextEdit, QVBoxLayout, QWidget,
+    QAbstractButton, QAbstractSpinBox, QComboBox, QDateTimeEdit, QDialog, QFrame, QLineEdit, QListWidget, QMessageBox, QPlainTextEdit,
+    QScrollArea, QTextEdit, QVBoxLayout, QWidget,
 )
 
 # Pencerenin ekranın kullanılabilir yüksekliğinden alabileceği en büyük oran ve başlık çubuğu/kenarlık için ayrılan pay (piksel).
@@ -77,12 +78,19 @@ def kapatma_sorusu(diyalog):
     return kutu.clickedButton() is not geri and kutu.clickedButton() is not None
 
 
-class KaydirmaliDiyalog(QDialog):
-    """Bkz. modül açıklaması. `kaydirmali_kur()` bir kez, `arayuzu_kur` içinde çağrılır."""
+def _takvimi_acik_mi(widget):
+    """Tarih kutusunun açılır takvimi şu an ekranda mı? (Takvimden gün seçilirken odak kutuda değil takvimdedir.)"""
+    if not (isinstance(widget, QDateTimeEdit) and widget.calendarPopup()):
+        return False
+    takvim = widget.calendarWidget()
+    return takvim is not None and takvim.isVisible()
+
+
+class DegisiklikIzleyici:
+    """Formdaki giriş alanlarını dinler; kullanıcı bir şey yazar ya da seçerse form "değişti" sayılır."""
 
     DEGISIKLIK_UYARISI = True          # küçük onay/seçim pencereleri False yapar
 
-    # ------------------------------------------------------------------ kaydedilmemiş değişiklik
     def degisti_mi(self):
         return bool(getattr(self, "_degisti", False))
 
@@ -96,7 +104,7 @@ class KaydirmaliDiyalog(QDialog):
     def _kullanici_degisikligi(self, widget):
         """Program içi doldurmayı (setText, liste yükleme) saymamak için: yalnızca kullanıcı o alandayken olan değişiklik sayılır."""
         def isaretle(*_):
-            if widget.hasFocus() or widget.underMouse():
+            if widget.hasFocus() or widget.underMouse() or _takvimi_acik_mi(widget):
                 self._degisti = True
         return isaretle
 
@@ -125,6 +133,34 @@ class KaydirmaliDiyalog(QDialog):
                 continue
             w.setProperty(_DINLENDI, True)
 
+    def _kapatilabilir_mi(self):
+        """Değişiklik yoksa True; varsa kullanıcıya sorar ('Düzenlemeye Dön' False döndürür)."""
+        return not (self.DEGISIKLIK_UYARISI and self.degisti_mi() and self.isVisible()) or kapatma_sorusu(self)
+
+
+class UyariliPencere(DegisiklikIzleyici):
+    """QDialog olmayan (QWidget) formlar için aynı uyarı: İptal ve pencereyi kapatma (X) `close()` üzerinden sorar.
+    Kayıt başarılı olunca `close()` değil `sorusuz_kapat()` çağrılır."""
+
+    def sorusuz_kapat(self):
+        self._degisti = False
+        self.close()
+
+    def closeEvent(self, olay):
+        if not self._kapatilabilir_mi():
+            olay.ignore()
+            return
+        self._degisti = False
+        super().closeEvent(olay)
+
+    def showEvent(self, olay):
+        self._giris_alanlarini_dinle()
+        super().showEvent(olay)
+
+
+class KaydirmaliDiyalog(DegisiklikIzleyici, QDialog):
+    """Bkz. modül açıklaması. `kaydirmali_kur()` bir kez, `arayuzu_kur` içinde çağrılır."""
+
     def sorusuz_kapat(self):
         """Program içinden kapatma (oturum sona erdi, sayfa değişti): değişiklik sorusu sorulmaz."""
         self._degisti = False
@@ -132,9 +168,8 @@ class KaydirmaliDiyalog(QDialog):
 
     def reject(self):
         """Vazgeç / Esc / X. Değişiklik varsa kullanıcıya sorulur; 'Düzenlemeye Dön' pencereyi açık bırakır."""
-        if self.DEGISIKLIK_UYARISI and self.degisti_mi() and self.isVisible():
-            if not kapatma_sorusu(self):
-                return
+        if not self._kapatilabilir_mi():
+            return
         self._degisti = False
         QDialog.reject(self)
 
