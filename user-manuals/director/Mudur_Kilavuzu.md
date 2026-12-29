@@ -12,7 +12,7 @@ Randevuyu **siz oluşturmazsınız** (randevu sayfasını izlersiniz); psikolog 
 |---|---|
 | **Genel Bakış** | Ana Kontrol Paneli, Oda Kullanımı, **Oda Kullanım Raporu** |
 | **Klinik Operasyon** | Randevu Yönetimi (görüntüleme), Randevu Raporları |
-| **Öğrenci & Faaliyet Yönetimi** | Öğrenciler, Faaliyet Kayıtları, Puan Raporu, Öğrenci Raporu, Faaliyet Raporu, Danışma Masası Raporları, Oda Etkinlikleri |
+| **Öğrenci & Faaliyet Yönetimi** | Öğrenciler, Faaliyet Kayıtları, Oda Etkinlikleri, **Öğrenci & Faaliyet Raporları** (sekmeler: Öğrenci, Faaliyet, Puan, Danışma Masası) |
 | **Cihaz Yaşam Döngüsü** | Cihaz Uygunluğu, Cihaz Envanteri, Bakım ve Kalibrasyon, Arıza Kayıtları, Cihaz Raporları |
 | **Yönetim & Denetim** | **Yönetim Raporları ve İstatistikler**, **Kullanıcı & Personel**, **Denetim Kayıtları**, **Yetki Raporu**, **Sistem Durumu**, Oda Yönetimi |
 

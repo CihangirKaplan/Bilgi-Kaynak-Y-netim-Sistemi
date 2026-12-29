@@ -89,7 +89,7 @@ Randevu listesinde **dönem seçici** (*Tüm tarihler, Bugün, Bu hafta, Bu ay, 
 | **Oda Kullanımı** | Odaların doluluk durumu |
 | **Öğrenciler** | Öğrenci listesi ve bilgileri |
 | **Faaliyet Kayıtları** | Öğrenci faaliyetlerini ekleme, düzenleme, silme; faaliyet türlerini yönetme |
-| **Puan Raporu, Öğrenci Raporu, Faaliyet Raporu** | Öğrenci puanları ve faaliyet raporları |
+| **Öğrenci & Faaliyet Raporları** (Öğrenci, Faaliyet, Puan sekmeleri) | Öğrenci puanları ve faaliyet raporları |
 | **Cihaz Uygunluğu** | Cihazların uygun olmadığı zamanları görme |
 | **Cihaz Rezervasyonu** | Cihaz rezervasyonu yapma |
 | **Oda Etkinlikleri** | Odalardaki etkinlikleri görme; etkinlik ekleme, düzenleme ve iptal etme |

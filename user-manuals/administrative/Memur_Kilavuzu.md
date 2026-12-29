@@ -9,7 +9,7 @@ Bu kılavuz **Memur** rolü içindir (cihaz, öğrenci, faaliyet ve danışma ma
 |---|---|
 | **Genel Bakış** | Ana Kontrol Paneli, Oda Kullanımı |
 | **Klinik Operasyon** | Randevu Yönetimi (yalnızca görüntüleme), Randevu Raporları |
-| **Öğrenci & Faaliyet Yönetimi** | Öğrenciler, Faaliyet Kayıtları, Puan Raporu, Öğrenci Raporu, Faaliyet Raporu, Danışma Masası Yönetimi, Danışma Masası Raporları, Oda Etkinlikleri |
+| **Öğrenci & Faaliyet Yönetimi** | Öğrenciler, Faaliyet Kayıtları, Danışma Masası Yönetimi, Oda Etkinlikleri, **Öğrenci & Faaliyet Raporları** (sekmeler: Öğrenci, Faaliyet, Puan, Danışma Masası) |
 | **Cihaz Yaşam Döngüsü** | Cihaz Uygunluğu, Cihaz Envanteri, Cihaz Rezervasyonu, Bakım ve Kalibrasyon, Arıza Kayıtları, Cihaz Raporları |
 | **Yönetim & Denetim** | Oda Yönetimi |
 

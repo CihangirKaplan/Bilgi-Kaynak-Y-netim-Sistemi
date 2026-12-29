@@ -673,27 +673,31 @@ def test_excel_yazma_hatasinda_anlasilir_uyari(qt_app, tmp_path):
 # ================================================================ menü ve ana pencere bağlantısı
 def test_menude_puan_raporu_sayfasi_var_ve_mevcut_izne_baglidir():
     sayfalar = {oge["ad"]: oge for _, ogeler in main_window.MENU for oge in ogeler}
-    oge = sayfalar["Puan Raporu"]
+    assert "Puan Raporu" not in sayfalar                      # artık "Öğrenci & Faaliyet Raporları" sayfasının sekmesi
+    oge = sayfalar["Öğrenci & Faaliyet Raporları"]
     assert oge["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" and oge["aksiyon"] == []
     assert oge["izin"] in main_window.IZIN_KODLARI and main_window.IZIN_KODLARI[oge["izin"]] == ("OGRENCI_FAALIYET_RAPORLARI",)
+    puan_sekmesi = next(o for _, ogeler in main_window.IZIN_MENUSU for o in ogeler if o["ad"] == "Öğrenci & Faaliyet Raporları › Puan")
+    assert puan_sekmesi["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme"
 
 
 def test_puan_raporu_ayri_rapor_izniyle_acilir_varsayilan_rolleri_ogrenciler_sayfasiyla_ayni():
     """Rapor görme izni kayıt düzenleme izninden ayrıdır; varsayılan olarak aynı roller (Memur, Müdür, Proje Asistanı, Admin) görür."""
     sayfalar = {oge["ad"]: oge for _, ogeler in main_window.MENU for oge in ogeler}
-    assert sayfalar["Puan Raporu"]["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" != sayfalar["Öğrenciler"]["izin"]
-    assert main_window.IZIN[sayfalar["Puan Raporu"]["izin"]][1] == main_window.IZIN[sayfalar["Öğrenciler"]["izin"]][1]
+    rapor = sayfalar["Öğrenci & Faaliyet Raporları"]
+    assert rapor["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" != sayfalar["Öğrenciler"]["izin"]
+    assert main_window.IZIN[rapor["izin"]][1] == main_window.IZIN[sayfalar["Öğrenciler"]["izin"]][1]
 
 
 def test_sayfa_acilinca_yenilenir_ve_kenar_cubugunda_ikonu_vardir():
-    assert main_window.AnaPencere.SAYFA_YENILEME["Puan Raporu"] == ("puan_raporu_ekrani", "yenile")
-    assert tkys_sidebar_refined.PAGE_ICONS["Puan Raporu"] in tkys_sidebar_refined.PATHS
+    assert main_window.AnaPencere.SAYFA_YENILEME["Öğrenci & Faaliyet Raporları"] == ("ogrenci_faaliyet_raporlari_sayfasi", "yenile")
+    assert tkys_sidebar_refined.PAGE_ICONS["Öğrenci & Faaliyet Raporları"] in tkys_sidebar_refined.PATHS
     assert callable(ekran_modulu.PuanRaporuEkrani.yenile)
 
 
 def test_ana_pencere_puan_raporu_ekranini_olusturur():
     kaynak = Path(main_window.__file__).read_text(encoding="utf-8")
-    assert 'elif oge["ad"] == "Puan Raporu":' in kaynak and "PuanRaporuEkrani(" in kaynak and "self.puan_raporu_ekrani" in kaynak
+    assert "PuanRaporuEkrani(" in kaynak and "self.puan_raporu_ekrani" in kaynak and "OgrenciFaaliyetRaporlariSayfasi(" in kaynak
 
 
 # ================================================================ kaçan mutantları kapatan testler

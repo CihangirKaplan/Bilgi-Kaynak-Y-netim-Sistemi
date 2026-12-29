@@ -86,9 +86,9 @@ def test_faaliyet_raporu_sayfasi_kartlar_tablolar_ve_excel(tmp_path):
 
 def test_yeni_sayfalar_menude_ve_izinleri_tanimli():
     adlar = {o["ad"]: o for _, grup in ana.MENU for o in grup}
-    for ad in ("Öğrenci Raporu", "Faaliyet Raporu"):
-        assert adlar[ad]["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" and adlar[ad]["izin"] in ana.IZIN_KODLARI
-        assert ad in ana.AnaPencere.SAYFA_YENILEME
+    ad = "Öğrenci & Faaliyet Raporları"                                    # Öğrenci ve Faaliyet raporları bu sayfanın sekmeleri
+    assert adlar[ad]["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme" and adlar[ad]["izin"] in ana.IZIN_KODLARI
+    assert ad in ana.AnaPencere.SAYFA_YENILEME and "Öğrenci Raporu" not in adlar and "Faaliyet Raporu" not in adlar
 
 
 @pytest.mark.parametrize("gorunum,veri,kart_sayisi,tablo_sayisi", [(ogrenci_mevcut_gorunumu, OGRENCI, 4, 5), (faaliyet_gorunumu, FAALIYET, 4, 5)])
