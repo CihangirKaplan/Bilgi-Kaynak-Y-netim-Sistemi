@@ -108,6 +108,12 @@ def test_isler_danisma_ogrencisi_acik_gorevini_gorur_yonetici_bekleyen_onayi_gor
     assert [i["metin"] for i in isler] == ["4 danışma masası oturumu onayınızı bekliyor.", "2 öğrenci şu an danışma masasında görevde."]
 
 
+def test_isler_saklama_suresi_dolan_ogrenciyi_gosterir_ertelenmisi_saymaz():
+    isler, _ = _isler(["FAALIYET_KAYITLARI_DUZENLE"], (2, 5))
+    assert [(i["metin"], i["hedef"]) for i in isler] == [("2 öğrencinin saklama süresi doldu.", "Öğrenciler")]
+    assert _isler(["FAALIYET_KAYITLARI_DUZENLE"], (0, 5))[0] == []
+
+
 def test_isler_hatasi_gunumu_bozmaz():
     import server.sunucu as sunucu
     imlec = MagicMock()
