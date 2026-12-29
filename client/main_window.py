@@ -1876,9 +1876,10 @@ QLabel {
             "liste_formu",
         )
 
-        for ad in bagimsiz_formlar:
-            pencere = getattr(self, ad, None)
+        adaylar = [getattr(self, ad, None) for ad in bagimsiz_formlar]
+        adaylar.append(getattr(getattr(self, "randevu_ana_ekrani", None), "duzenle_formu", None))   # Randevu Düzenle formu
 
+        for pencere in adaylar:
             if isinstance(pencere, QWidget):
                 pencereler.append(pencere)
 
@@ -1894,10 +1895,8 @@ QLabel {
                 if not pencere.isVisible():
                     continue
 
-                if isinstance(pencere, QDialog):
-                    getattr(pencere, "sorusuz_kapat", pencere.reject)()           # oturum bitti: değişiklik sorusu sorulmaz
-                else:
-                    pencere.close()
+                kapat = pencere.reject if isinstance(pencere, QDialog) else pencere.close
+                getattr(pencere, "sorusuz_kapat", kapat)()                        # oturum bitti: değişiklik sorusu sorulmaz
 
             except RuntimeError:
                 # Qt tarafindan daha once silinmis pencere
@@ -2112,12 +2111,9 @@ QLabel {
 
         orijinal_close = self.oda_ekle_penceresi.closeEvent
         def kapanma_yakala(event):
-            if not self._oturum_kapatiliyor:
+            orijinal_close(event)
+            if event.isAccepted() and not self._oturum_kapatiliyor:          # "Düzenlemeye Dön" denirse pencere açık kalır
                 self.odalari_getir()
-            if orijinal_close:
-                orijinal_close(event)
-            else:
-                event.accept()
 
         self.oda_ekle_penceresi.closeEvent = kapanma_yakala
         self.oda_ekle_penceresi.show()
@@ -2152,12 +2148,9 @@ QLabel {
 
         orijinal_close = self.oda_duzenle_penceresi.closeEvent
         def kapanma_yakala(event):
-            if not self._oturum_kapatiliyor:
+            orijinal_close(event)
+            if event.isAccepted() and not self._oturum_kapatiliyor:          # "Düzenlemeye Dön" denirse pencere açık kalır
                 self.odalari_getir()
-            if orijinal_close:
-                orijinal_close(event)
-            else:
-                event.accept()
 
         self.oda_duzenle_penceresi.closeEvent = kapanma_yakala
         self.oda_duzenle_penceresi.show()
@@ -3106,14 +3099,14 @@ QLabel {
 
         orijinal_close = self.randevu_formu.closeEvent
         def kapanma_yakala(event):
+            orijinal_close(event)
             if (
-                not self._oturum_kapatiliyor
+                event.isAccepted()                                           # "Düzenlemeye Dön" denirse pencere açık kalır
+                and not self._oturum_kapatiliyor
                 and hasattr(self, 'randevu_ana_ekrani')
             ):
                 self.randevu_ana_ekrani.verileri_cek()
-            if orijinal_close: orijinal_close(event)
-            else: event.accept()
-            
+
         self.randevu_formu.closeEvent = kapanma_yakala
         self.randevu_formu.show()
     

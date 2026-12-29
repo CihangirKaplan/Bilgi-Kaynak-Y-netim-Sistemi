@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor, QTextCharFormat, QPixmap, QPainter, QIcon
 from PySide6.QtWidgets import QStyledItemDelegate, QMenu
 from PySide6.QtWidgets import QCheckBox
 from client.bildirim_toast import basari_bildirimi
+from client.diyalog_tabani import UyariliPencere
 from client.donem_tarihleri import donem_listesine_tarih_ekle
 from datetime import datetime, timedelta
 
@@ -299,7 +300,7 @@ class DolulukGosterimi:
         return self.cmb_saat.itemData(index)
 
 
-class RandevuOlusturFormu(DolulukGosterimi, QWidget):
+class RandevuOlusturFormu(DolulukGosterimi, UyariliPencere, QWidget):
     veriler_degisti = Signal()
     def __init__(self, api_url, token, mevcut_psikolog_id):
         super().__init__()
@@ -579,7 +580,7 @@ class RandevuOlusturFormu(DolulukGosterimi, QWidget):
             if cevap.status_code in (200, 201):
                 basari_bildirimi(self, "Randevu başarıyla oluşturuldu!")
                 self.veriler_degisti.emit()
-                self.close()
+                self.sorusuz_kapat()
             elif cevap.status_code == 409:
                 QMessageBox.warning(self, "Çakışma", "Seçilen psikolog veya oda bu saatlerde dolu!")
             else:
@@ -590,7 +591,7 @@ class RandevuOlusturFormu(DolulukGosterimi, QWidget):
 # ======================================================================
 #  APT-003 & APT-004: MEVCUT RANDEVUYU DÜZENLEME VE İPTAL FORMU
 # ======================================================================
-class RandevuDuzenleFormu(DolulukGosterimi, QWidget):
+class RandevuDuzenleFormu(DolulukGosterimi, UyariliPencere, QWidget):
     veriler_degisti = Signal()
 
     def __init__(self, api_url, token, mevcut_psikolog_id, randevu_id, eski_veriler):
@@ -842,7 +843,7 @@ class RandevuDuzenleFormu(DolulukGosterimi, QWidget):
             if cevap.status_code == 200:
                 basari_bildirimi(self, "Randevu başarıyla güncellendi!")
                 self.veriler_degisti.emit()
-                self.close()
+                self.sorusuz_kapat()
             elif cevap.status_code == 409:
                 QMessageBox.warning(self, "Çakışma", "Seçilen saatte oda veya psikolog dolu!")
             else:

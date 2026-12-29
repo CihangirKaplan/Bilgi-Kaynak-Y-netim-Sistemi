@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 from client.bildirim_toast import basari_bildirimi
+from client.diyalog_tabani import UyariliPencere
 from client.ui_components import StandartButon, StandartGirdi
 
 # ======================================================================
@@ -21,7 +22,7 @@ def _409_mesaji(cevap):
     return detay if isinstance(detay, str) and detay else "Bu isimde bir oda zaten mevcut!"
 
 
-class OdaFormu(QWidget):
+class OdaFormu(UyariliPencere, QWidget):
     def __init__(self, api_url, token, oda_id=None, eski_veriler=None):
         super().__init__()
         self.api_url = api_url
@@ -201,7 +202,7 @@ class OdaFormu(QWidget):
 
             if cevap.status_code in [200, 201]:
                 basari_bildirimi(self, "Oda bilgileri başarıyla kaydedildi!")
-                self.close()
+                self.sorusuz_kapat()
             elif cevap.status_code == 409:
                 QMessageBox.warning(self, "Çakışma", _409_mesaji(cevap))
             else:
