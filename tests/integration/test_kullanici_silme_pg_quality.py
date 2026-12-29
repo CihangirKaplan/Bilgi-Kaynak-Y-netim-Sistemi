@@ -101,3 +101,51 @@ def test_danisma_ogrencisi_hesabi_ogrenci_kaydiyla_birlikte_silinir(ortam):
     assert yanit.status_code == 200
     c.execute("SELECT 1 FROM ogrenciler WHERE kullanici_id = %s", (hedef,))
     assert c.fetchone() is None and not _var_mi(c, hedef)
+
+
+# ---- kullanıcı adı düzeltme (PATCH /api/kullanicilar/{id}/kullanici-adi) ----
+def _ad(c, kullanici_id):
+    c.execute("SELECT kullanici_adi FROM kullanicilar WHERE kullanici_id = %s", (kullanici_id,))
+    return c.fetchone()[0]
+
+
+def test_kullanici_adi_duzeltilir_parola_ve_kimlik_ayni_kalir_denetime_adlar_yazilmaz(ortam):
+    c, admin, etiket, olusturulan, istemci = ortam
+    hedef = _kullanici(c, f"ks_e_{etiket}", "MEMUR")
+    olusturulan.append(hedef)
+    yeni = f"Düzeltilmiş Ad {etiket}"
+    yanit = istemci.patch(f"/api/kullanicilar/{hedef}/kullanici-adi", json={"kullanici_adi": f"  {yeni} "})
+    assert yanit.status_code == 200 and yanit.json()["degisti"] is True and _ad(c, hedef) == yeni
+    c.execute("SELECT parola_hash FROM kullanicilar WHERE kullanici_id = %s", (hedef,))
+    assert c.fetchone()[0] == "x"
+    c.execute("SELECT ayrinti::text FROM denetim_kayitlari WHERE olay_turu = 'UPDATE' AND hedef_tablo = 'kullanicilar' AND hedef_kayit_id = %s", (hedef,))
+    ayrinti = c.fetchone()[0]
+    assert "kullanici_adi_degisti" in ayrinti and etiket not in ayrinti
+    # aynı ad tekrar gönderilirse değişiklik yok
+    assert istemci.patch(f"/api/kullanicilar/{hedef}/kullanici-adi", json={"kullanici_adi": yeni}).json()["degisti"] is False
+
+
+def test_baska_hesapla_ayni_iskelete_sahip_ad_reddedilir_kendi_harf_duzeltmesi_serbest(ortam):
+    c, admin, etiket, olusturulan, istemci = ortam
+    a = _kullanici(c, f"ks_x_{etiket}", "MEMUR")
+    b = _kullanici(c, f"ks_y_{etiket}", "MEMUR")
+    olusturulan += [a, b]
+    yanit = istemci.patch(f"/api/kullanicilar/{b}/kullanici-adi", json={"kullanici_adi": f"KS_X_{etiket}".upper()})
+    assert yanit.status_code == 409 and _ad(c, b) == f"ks_y_{etiket}"
+    # kendi adının harf biçimini düzeltmek çakışma sayılmaz
+    assert istemci.patch(f"/api/kullanicilar/{b}/kullanici-adi", json={"kullanici_adi": f"KS_Y_{etiket}"}).status_code == 200
+    assert _ad(c, b) == f"KS_Y_{etiket}"
+
+
+def test_gecersiz_ad_admin_ve_kendi_hesabi_ad_degistirilemez(ortam):
+    c, admin, etiket, olusturulan, istemci = ortam
+    hedef = _kullanici(c, f"ks_z_{etiket}", "MEMUR")
+    olusturulan.append(hedef)
+    for kotu in ("ab", " ", "a  b", "ад мин"):
+        assert istemci.patch(f"/api/kullanicilar/{hedef}/kullanici-adi", json={"kullanici_adi": kotu}).status_code == 422
+    baska_admin = _kullanici(c, f"ks_w_{etiket}", "ADMIN")
+    olusturulan.append(baska_admin)
+    assert istemci.patch(f"/api/kullanicilar/{baska_admin}/kullanici-adi", json={"kullanici_adi": "yenisim"}).status_code == 403
+    assert istemci.patch(f"/api/kullanicilar/{admin}/kullanici-adi", json={"kullanici_adi": "yenisim"}).status_code == 403
+    assert istemci.patch("/api/kullanicilar/999999999/kullanici-adi", json={"kullanici_adi": "yenisim"}).status_code == 404
+    assert _ad(c, hedef) == f"ks_z_{etiket}"

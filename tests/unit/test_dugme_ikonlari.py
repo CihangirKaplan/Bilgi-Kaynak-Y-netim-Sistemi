@@ -22,6 +22,7 @@ from client.tkys_sidebar_refined import PATHS
     ("🗑  Odayı Sil", "🗑", "Odayı Sil", "trash"),
     ("✕  Randevu İptal Et", "✕", "Randevu İptal Et", "close"),
     ("⏸  Aktiflik Düzenle", "⏸", "Aktiflik Düzenle", "pause"),
+    ("✎  Kullanıcı Düzenle", "✎", "Kullanıcı Düzenle", "pencil"),
     ("🔁  Rol Ata / Değiştir", "🔁", "Rol Ata / Değiştir", "repeat"),
     ("🏠  Oda Yetkileri", "🏠", "Oda Yetkileri", "door"),                 # aynı simge, yazıya göre uygun ikon
     ("🏠  Ana Sayfa", "🏠", "Ana Sayfa", "home"),

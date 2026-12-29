@@ -42,6 +42,7 @@ UC_MODULLERI = [
         ("PATCH", "/api/kullanicilar/{kullanici_id}/rol", ATAMA, "200"),
         ("POST", "/api/kullanicilar/{kullanici_id}/parola-sifirla", PAROLA, "200"),
         ("PATCH", "/api/kullanicilar/{kullanici_id}/durum-degistir", PASIFLESTIR, "200"),
+        ("PATCH", "/api/kullanicilar/{kullanici_id}/kullanici-adi", PASIFLESTIR, "200"),
         ("DELETE", "/api/kullanicilar/{kullanici_id}", PASIFLESTIR, "200"),
     ]),
     (oda_api, [

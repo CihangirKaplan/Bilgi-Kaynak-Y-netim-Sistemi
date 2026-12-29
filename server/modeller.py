@@ -223,6 +223,22 @@ class GirisModeli(BaseModel):
         return kullanici_adini_normallestir(deger) if isinstance(deger, str) else deger
 
 
+class KullaniciAdiDegistirModeli(BaseModel):
+    """Var olan hesabın kullanıcı adını düzeltir (yanlış yazılmışsa). Kural, hesap oluşturmadaki ile aynıdır."""
+    model_config = ConfigDict(extra="forbid")
+    kullanici_adi: str = Field(min_length=3, max_length=100, pattern=KULLANICI_ADI_DESENI)
+
+    @field_validator("kullanici_adi", mode="before")
+    @classmethod
+    def kullanici_adini_kirp(cls, deger):
+        if not isinstance(deger, str):
+            return deger
+        deger = kullanici_adini_normallestir(deger)
+        if not kullanici_adi_uygun_mu(deger):
+            raise ValueError(KULLANICI_ADI_MESAJI)
+        return deger
+
+
 class ParolaSifirlamaTalebiModeli(BaseModel):
     """Giriş yapmadan gönderilen parola sıfırlama talebi: yalnızca kullanıcı adı."""
     model_config = ConfigDict(extra="forbid")

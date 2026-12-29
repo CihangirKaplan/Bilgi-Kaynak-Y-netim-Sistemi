@@ -81,9 +81,10 @@ Sistemi kullanan kişilerin hesaplarını yönetirsiniz. Liste sütunları: **Pe
 Başlığa tıklayarak sıralayabilir, arama ile süzebilirsiniz. Sayfanın sağ üstündeki düğmeler:
 
 - **＋ Kullanıcı Oluştur**
-- **⏸ Aktiflik Düzenle**
+- **✎ Kullanıcı Düzenle**
 - **🔁 Rol Ata / Değiştir**
 - **🏠 Oda Yetkileri**
+- **🗑 Hesabı Sil** (en sağda)
 
 (**🔑 Parola Sıfırla** varsayılan olarak yalnızca Sistem Admin'dedir.)
 
@@ -96,7 +97,8 @@ Başlığa tıklayarak sıralayabilir, arama ile süzebilirsiniz. Sayfanın sağ
 6. Kaydedin. Sistem kişiye bir **geçici parola** üretir ve **bir kez** gösterir (kopyalanabilir pencerede). **Pencere kapandıktan sonra bu parola tekrar gösterilemez**; kişiye hemen iletin. Kişi ilk girişte kendi şifresini belirler.
 
 ## 2.2 Aktiflik, rol ve oda yetkisi
-- **Aktiflik Düzenle:** Seçili kullanıcıyı **pasife** alır ya da yeniden **aktif** eder. Pasif kullanıcı sisteme giremez. Hiçbir hesap silinmez; geçmişi korunur.
+- **Kullanıcı Düzenle:** Açılan pencerede seçili kullanıcının **kullanıcı adını düzeltebilir** (yanlış yazıldıysa) ve onu **pasife** alabilir ya da yeniden **aktif** edebilirsiniz. Ad kuralları ve benzersizlik, yeni kullanıcı oluşturmadaki gibidir; parola, rol ve geçmiş kayıtlar değişmez, kişi bir sonraki girişte yeni adıyla girer. Kendi hesabınızın ve Sistem Admin hesaplarının adı/durumu değiştirilemez. Pasif kullanıcı sisteme giremez.
+- **Hesabı Sil:** Yalnızca **pasif** ve **hiçbir geçmiş kaydı olmayan** (yanlışlıkla ya da deneme için açılmış) hesabı kalıcı siler. Kaydı olan hesap silinemez; pasife almanız yeterlidir.
   Bir **psikoloğu pasife alırken** sistem bazı koşullar arar (örneğin ilerideki planlı randevuları, atanmış odaları, danışanları); bunlar çözülmeden pasife alma reddedilebilir ve nedenini yazar.
 - **Rol Ata / Değiştir:** Seçili kullanıcının rolünü değiştirir. **Kendi rolünüzü değiştiremezsiniz.** Rol listesinde yalnızca atayabileceğiniz roller görünür (Müdür ve Sistem Admin rolleri listede yoktur). Rol değişikliği **denetim kaydına** yazılır (önceki ve yeni rol, personel kodu ve etkilenen danışan sayısıyla).
 - **Oda Yetkileri:** Psikologun randevu verebileceği odaları belirler. Bir psikolog randevu açarken yalnızca kendisine atanmış odaları görür; "oda listesi boş" şikâyeti genellikle buradan çözülür. **Her psikologun en az bir odası olmalıdır.**
