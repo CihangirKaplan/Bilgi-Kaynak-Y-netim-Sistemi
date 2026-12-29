@@ -308,7 +308,7 @@ class RandevuOlusturFormu(DolulukGosterimi, QWidget):
         self.mevcut_psikolog_id = mevcut_psikolog_id
         self.tum_odalar = []
 
-        self.setWindowTitle("Yeni Randevu Oluştur (APT-002)")
+        self.setWindowTitle("Yeni Randevu Oluştur")
         self.resize(480, 360)
         self.init_ui()
 

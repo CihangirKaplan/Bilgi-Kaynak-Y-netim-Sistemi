@@ -1,4 +1,5 @@
 """Ayrıntılı rapor sayfaları (cihaz rezervasyon, oda kullanım, yetki) ve denetim Excel çıktısı: ekran, süzgeç ve Excel içeriği."""
+import copy
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -214,6 +215,31 @@ def test_panel_yetki_gorunumu_uyarili_hesaplari_listeler_parola_icermez():
     assert tablolar[2][2] == [("ali", "ADMIN", "Kilitli, Hiç giriş yok")]
     assert "parola_hash" not in str(tablolar) and "$2" not in str(tablolar)
 
+
+
+# Sunucu rolün Türkçe adını (gorunen_ad) da gönderir: ekranda, Excel'de ve yönetim panelinde rol kodu (DANISMA_OGRENCISI) değil Türkçe adı görünür.
+YETKI_TURKCE = copy.deepcopy(YETKI)
+for _kayit in YETKI_TURKCE["kullanicilar"] + YETKI_TURKCE["roller"]:
+    _kayit["gorunen_ad"] = {"ADMIN": "Sistem Admin", "MEMUR": "Memur"}[_kayit["rol_adi"]]
+
+
+def test_yetki_sayfasi_rolun_turkce_adini_gosterir_kod_yazmaz(tmp_path):
+    ekran, _ = ekran_ac(YetkiRaporuEkrani, YETKI_TURKCE)
+    assert [ekran.rol_sec.itemText(i) for i in range(1, ekran.rol_sec.count())] == ["Sistem Admin", "Memur"]
+    assert ekran.rol_sec.itemData(1) == 1                                         # süzgeç yine rol kimliğiyle çalışır
+    assert ekran.tablolar["kullanici"].item(0, 1).text() == "Sistem Admin" and ekran.tablolar["rol"].item(1, 0).text() == "Memur"
+    kitap = yaz_ve_oku(ekran, YETKI_TURKCE, tmp_path)
+    assert kitap["Kullanıcılar"]["B2"].value == "Sistem Admin" and kitap["Roller"]["A2"].value == "Sistem Admin"
+    assert [h.value for h in kitap["Rol-İzin Matrisi"][1]] == ["İzin", "Açıklama", "Sistem Admin", "Memur"]
+    assert [h.value for h in kitap["Rol-İzin Matrisi"][2]] == ["A_IZNI", "a", "Evet", "—"]
+
+
+def test_yonetim_paneli_ve_grafigi_rolun_turkce_adini_kullanir():
+    from client.yonetim_ek_rapor_grafigi import grafik_verisi
+    _, tablolar = yetki_gorunumu(YETKI_TURKCE)
+    assert tablolar[0][2][0][0] == "Sistem Admin" and tablolar[2][2] == [("ali", "Sistem Admin", "Kilitli, Hiç giriş yok")]
+    assert grafik_verisi("Yetkiler", {"yetki": YETKI_TURKCE}) == (["Sistem Admin", "Memur"], [1.0, 1.0])
+    assert grafik_verisi("Yetkiler", {"yetki": YETKI})[0] == ["ADMIN", "MEMUR"]       # eski sunucu: kod gösterilir, hata olmaz
 
 def test_panel_yeni_secenekler_ve_ek_kaynaklar():
     assert {"Oda Kullanımı", "Cihaz Kullanımı", "Yetkiler"} <= set(RAPOR_TURLERI)

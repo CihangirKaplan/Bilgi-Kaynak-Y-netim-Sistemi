@@ -22,6 +22,7 @@ from client.api_yoneticisi import (
 )
 from client.yonetim_genel_bakis import KAYNAKLAR
 from client.rapor_sayfasi_taban import sayi_metni, yuzde_metni
+from client.yetki_raporu_ekrani import rol_gorunen_adi
 from client.yonetim_bugun_merkezde import BugunMerkezdeWidget
 from client.yonetim_raporlari_pdf import pdf_olustur
 from client.yonetim_rapor_hesaplari import (
@@ -279,7 +280,7 @@ def yetki_gorunumu(veri):
         uyarilar = [ad for ad, var in (("Kilitli", k["kilitli_mi"]), ("Hiç giriş yok", k["aktif_mi"] and k["son_giris"] is None),
                                        ("Geçici parola", k["gecici_parola_mi"])) if var]
         if uyarilar:
-            uyarili.append((k["kullanici_adi"], k["rol_adi"], ", ".join(uyarilar)))
+            uyarili.append((k["kullanici_adi"], rol_gorunen_adi(k), ", ".join(uyarilar)))
     son_girisler = sorted((k for k in kullanicilar if k["son_giris"]), key=lambda k: k["son_giris"], reverse=True)[:8]
     kartlar = [
         ("Kullanıcı", ozet["kullanici_sayisi"], f"{ozet['aktif_kullanici']} aktif · {ozet['pasif_kullanici']} pasif"),
@@ -288,7 +289,7 @@ def yetki_gorunumu(veri):
         ("Başarısız Giriş (30 gün)", ozet["son_30_gun_basarisiz_giris"], f"{ozet['rol_sayisi']} rol · {ozet['izin_sayisi']} izin tanımlı"),
     ]
     tablolar = [
-        ("Roller", ["Rol", "Kullanıcı", "İzin"], [(r["rol_adi"], f"{r['aktif_kullanici_sayisi']} / {r['kullanici_sayisi']}", r["izin_sayisi"]) for r in veri["roller"]]),
+        ("Roller", ["Rol", "Kullanıcı", "İzin"], [(rol_gorunen_adi(r), f"{r['aktif_kullanici_sayisi']} / {r['kullanici_sayisi']}", r["izin_sayisi"]) for r in veri["roller"]]),
         ("Hesap Durumu", ["Gösterge", "Sayı"], [
             ("Aktif", ozet["aktif_kullanici"]), ("Pasif", ozet["pasif_kullanici"]),
             ("Kilitli", ozet["kilitli_kullanici"]), ("Geçici parolalı", ozet["gecici_parolali"]),

@@ -223,6 +223,8 @@ def test_yetki_raporu_kullanici_rol_ve_matris_parola_icermez(veri):
     assert satir["rol_adi"] == "PSIKOLOG" and satir["aktif_mi"] is True and satir["son_giris"] is None
     assert sonuc["ozet"]["kullanici_sayisi"] == len(sonuc["kullanicilar"]) and sonuc["ozet"]["hic_giris_yapmamis"] >= 1
     assert {r["rol_adi"] for r in sonuc["roller"]} >= {"ADMIN", "PSIKOLOG"}
+    turkce = {r["rol_adi"]: r["gorunen_ad"] for r in sonuc["roller"]}                 # ekranda kod değil Türkçe ad yazar
+    assert turkce["PSIKOLOG"] == "Psikolog" and satir["gorunen_ad"] == "Psikolog" and all(turkce.values())
     assert sonuc["matris"]["izinler"] and set(sonuc["matris"]["roller"]) >= {"ADMIN", "PSIKOLOG"}
     assert "parola_hash" not in str(sonuc) and "$2" not in str(sonuc)               # parola özeti sızmaz
     pasif = yetki_raporu_getir(rol_id=None, durum="pasif", detay=False, kullanici_id=0)

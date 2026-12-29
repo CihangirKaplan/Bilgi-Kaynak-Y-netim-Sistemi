@@ -263,7 +263,7 @@ def yetki_raporu(cursor, rol_id: int | None = None, durum: str | None = None, ma
                (SELECT MAX(d.olusturulma_tarihi) FROM denetim_kayitlari d
                  WHERE d.kullanici_id = k.kullanici_id AND d.olay_turu = 'LOGIN'),       -- ::text dönüşümü YOK: kısmi indeks (ix_denetim_login_kullanici_tarih) kullanılsın
                k.basarisiz_giris_sayisi, (k.kilit_bitis_zamani IS NOT NULL AND k.kilit_bitis_zamani > NOW()),
-               COALESCE(k.ilk_giris_mi, FALSE)
+               COALESCE(k.ilk_giris_mi, FALSE), COALESCE(NULLIF(r.gorunen_ad, ''), r.rol_adi)
         FROM kullanicilar k
         JOIN roller r ON r.rol_id = k.rol_id
         LEFT JOIN personel p ON p.kullanici_id = k.kullanici_id
@@ -273,7 +273,7 @@ def yetki_raporu(cursor, rol_id: int | None = None, durum: str | None = None, ma
     kullanicilar = [
         {"kullanici_id": k[0], "kullanici_adi": k[1], "rol_adi": k[2], "aktif_mi": bool(k[3]), "personel_kodu": k[4],
          "son_giris": k[5].isoformat() if k[5] else None, "basarisiz_giris_sayisi": int(k[6]),
-         "kilitli_mi": bool(k[7]), "gecici_parola_mi": bool(k[8])}
+         "kilitli_mi": bool(k[7]), "gecici_parola_mi": bool(k[8]), "gorunen_ad": k[9]}         # gorunen_ad: ekranda rolün Türkçe adı (örn. "Danışma Öğrencisi")
         for k in cursor.fetchall()
     ]
 
@@ -281,11 +281,13 @@ def yetki_raporu(cursor, rol_id: int | None = None, durum: str | None = None, ma
         SELECT r.rol_id, r.rol_adi,
                (SELECT COUNT(*) FROM kullanicilar k WHERE k.rol_id = r.rol_id),
                (SELECT COUNT(*) FROM kullanicilar k WHERE k.rol_id = r.rol_id AND k.aktif_mi),
-               (SELECT COUNT(*) FROM rol_izinleri ri WHERE ri.rol_id = r.rol_id AND ri.izin_var = 1)
+               (SELECT COUNT(*) FROM rol_izinleri ri WHERE ri.rol_id = r.rol_id AND ri.izin_var = 1),
+               COALESCE(NULLIF(r.gorunen_ad, ''), r.rol_adi)
         FROM roller r ORDER BY r.rol_adi;
     """)
     roller = [
-        {"rol_id": k[0], "rol_adi": k[1], "kullanici_sayisi": int(k[2]), "aktif_kullanici_sayisi": int(k[3]), "izin_sayisi": int(k[4])}
+        {"rol_id": k[0], "rol_adi": k[1], "kullanici_sayisi": int(k[2]), "aktif_kullanici_sayisi": int(k[3]), "izin_sayisi": int(k[4]),
+         "gorunen_ad": k[5]}
         for k in cursor.fetchall()
     ]
 

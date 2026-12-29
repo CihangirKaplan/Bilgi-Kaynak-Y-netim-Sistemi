@@ -61,6 +61,12 @@ def test_yalniz_verilen_sekmeler_eklenir_ve_tek_sekmede_sekme_cubugu_gizlenir(qt
     assert not uc.sekmeler.tabBar().isHidden() and uc.gecerli_sekme() == SEKME_YAPILACAKLAR
 
 
+
+def test_sekme_cubugunun_altinda_boydan_boya_cizgi_yok(qt_app):
+    """Sekmelerin altındaki ince gri taban çizgisi (Qt'nin varsayılanı) sayfayı ikiye bölüyordu; çizilmez."""
+    sayfa = BakimKalibrasyonSayfasi({SEKME_BAKIM: SahteEkran("verileri_yukle"), SEKME_KALIBRASYON: SahteEkran("yukle")})
+    assert sayfa.sekmeler.tabBar().drawBase() is False
+
 def test_sekmeyi_ac_eski_adla_calisir_listeyi_yeniler_ve_sinyal_verir(qt_app):
     ekranlar = {SEKME_YAPILACAKLAR: SahteEkran("verileri_yukle"), SEKME_KALIBRASYON: SahteEkran("yukle")}
     sayfa = BakimKalibrasyonSayfasi(ekranlar)
