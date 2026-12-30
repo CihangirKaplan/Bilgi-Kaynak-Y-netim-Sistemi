@@ -900,7 +900,7 @@ class AnaPencere(QMainWindow):
                 background: #082B66;
                 border: none;
                 border-bottom: 2px solid #426BA5;
-                padding: 6px 16px;
+                padding: 9px;
                 spacing: 10px;
             }
         """)

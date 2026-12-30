@@ -14,12 +14,12 @@ def sade(metin):
 
 
 def eslesen_sayfalar(sayfalar, aranan):
-    """Aranan her sözcükle başlayan bir kelimesi olan sayfalar; adı aranan metinle başlayanlar önce."""
+    """Aranan sözcüklerin hepsini içeren sayfalar. Sıra: adı aranan metinle başlayanlar, bir kelimesi öyle başlayanlar, diğerleri."""
     metin = sade(aranan)
     if not metin:
         return []
-    bulunan = [ad for ad in sayfalar if all(any(k.startswith(s) for k in sade(ad).split()) for s in metin.split())]
-    return sorted(bulunan, key=lambda ad: not sade(ad).startswith(metin))
+    bulunan = [ad for ad in sayfalar if all(s in sade(ad) for s in metin.split())]
+    return sorted(bulunan, key=lambda ad: (not sade(ad).startswith(metin), not any(k.startswith(metin) for k in sade(ad).split())))
 
 
 class SayfaArama(QLineEdit):
@@ -42,10 +42,9 @@ class SayfaArama(QLineEdit):
         self._model = QStandardItemModel(self)
         tamamlayici = QCompleter(self._model, self)
         tamamlayici.setCompletionMode(QCompleter.UnfilteredPopupCompletion)     # süzme eslesen_sayfalar ile yapılır
-        tamamlayici.setMaxVisibleItems(6)
+        tamamlayici.setMaxVisibleItems(8)
         liste = tamamlayici.popup()
         liste.setIconSize(QSize(15, 15))
-        liste.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         liste.setStyleSheet(
             "QListView { background: white; color: #0F2552; border: 1px solid #C7D9FB; padding: 4px; font-size: 12px;"
             " font-weight: 600; outline: 0; }"
@@ -59,7 +58,7 @@ class SayfaArama(QLineEdit):
 
     def _oner(self, metin):
         self._model.clear()
-        for ad in eslesen_sayfalar(self._sayfalar(), metin)[:6]:
+        for ad in eslesen_sayfalar(self._sayfalar(), metin):
             self._model.appendRow(QStandardItem(svg_icon(PAGE_ICONS.get(ad, "file"), "#2457A2"), ad))
         if self._model.rowCount():
             self.completer().complete()
