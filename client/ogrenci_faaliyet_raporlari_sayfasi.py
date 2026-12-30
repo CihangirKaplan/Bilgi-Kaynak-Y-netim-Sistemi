@@ -55,6 +55,7 @@ class OgrenciFaaliyetRaporlariSayfasi(QWidget):
         self.sekmeler.setStyleSheet(SEKME_STILI)
         for ad, ekran in self.ekranlar.items():
             self.sekmeler.addTab(ekran, ad)
+        self.sekmeler.tabBar().setDrawBase(False)                          # sekmelerin üstünde/altında boydan boya ince gri çizgi çizilmez
         self.sekmeler.tabBar().setVisible(len(self.ekranlar) > 1)          # tek sekme kalırsa sekme çubuğu gereksiz
         self.sekmeler.currentChanged.connect(self._sekme_degisti)
         lay.addWidget(self.sekmeler, 1)

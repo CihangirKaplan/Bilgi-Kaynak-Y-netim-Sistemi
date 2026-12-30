@@ -77,3 +77,7 @@ def test_izin_bagimlilik_menusu_sekmeleri_ayri_ayri_listeler():
     assert SAYFA_ADI not in adlar
     for sekme in (SEKME_OGRENCI, SEKME_FAALIYET, SEKME_PUAN, SEKME_DANISMA):
         assert f"{SAYFA_ADI} › {sekme}" in adlar
+
+
+def test_sekme_cubugu_boydan_boya_taban_cizgisi_cizmez(sayfa):
+    assert sayfa.sekmeler.tabBar().drawBase() is False
