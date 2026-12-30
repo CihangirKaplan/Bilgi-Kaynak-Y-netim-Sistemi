@@ -10,6 +10,7 @@ Mimari: PySide6 masaüstü istemci → REST (FastAPI) → PostgreSQL. Veritaban�
 
 ### Kimlik doğrulama ve oturum
 
+- Öğrenci & Faaliyet Raporları sayfasında sekmelerin üstündeki boydan boya ince gri çizgi kaldırıldı.
 - Ekran incelemesi düzeltmeleri (bütün roller ve sayfalar tek tek açılıp bakıldı):
   - Zil: uzun bildirim satırları sağdan kesiliyordu (ör. "Bakım (5 gün gecikt"); artık alt satıra geçer (en fazla 3 satır), sondaki → hep görünür, tam metin ipucunda da durur. Kişisel satır düzgün cümle oldu: "Randevunuz: yarın 1" yerine "Yarın 1 randevunuz var" (cihaz rezervasyonu da aynı).
   - Yetki Raporu (ve Yönetim Raporları › Yetkiler, grafik, Excel): roller kod olarak değil Türkçe adıyla görünür ("DANISMA_OGRENCISI" yerine "Danışma Öğrencisi"). `/api/yetki-raporu` yanıtına `gorunen_ad` eklendi; eski sunucuyla istemci kodu göstermeye devam eder.
