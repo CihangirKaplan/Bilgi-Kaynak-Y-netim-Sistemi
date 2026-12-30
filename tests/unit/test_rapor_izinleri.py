@@ -116,8 +116,9 @@ def _sayfa(ad):
 
 def test_menu_raporlari_rapor_izinleriyle_acar():
     assert _sayfa("Randevu Raporları")["izin"] == "Randevu raporlarını görüntüleme"
-    for ad in ("Puan Raporu", "Öğrenci Raporu", "Faaliyet Raporu"):
-        assert _sayfa(ad)["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme"
+    sayfa = _sayfa("Öğrenci & Faaliyet Raporları")                      # Öğrenci, Faaliyet, Puan ve Danışma Masası raporları sekme
+    assert sayfa["izin"] == "Öğrenci ve faaliyet raporlarını görüntüleme"
+    assert set(sayfa["izin_herhangi"]) == {"Öğrenci ve faaliyet raporlarını görüntüleme", "Danışma masası raporlarını görüntüleme"}
     assert mw.IZIN_KODLARI["Cihaz raporlarını görüntüleme"] == ("CIHAZ_RAPORLARI_GORUNTULE",)
     assert "ek_izin" not in _sayfa("Cihaz Raporları")                     # Cihaz uygunluğu iznine bağlı değil
 

@@ -18,11 +18,12 @@ def test_yonetim_ve_denetimde_oda_yonetimi_basta_yonetim_raporlari_en_altta():
                                     "Yönetim Raporları ve İstatistikler"])               # hiçbir öğe kaybolmadı
 
 
-def test_ogrenci_ve_faaliyet_grubunda_dort_rapor_grubun_sonunda():
+def test_ogrenci_ve_faaliyet_grubunda_dort_rapor_tek_sayfada_grubun_sonunda():
     adlar = _gruplar()["ÖĞRENCİ & FAALİYET YÖNETİMİ"]
-    assert adlar[-4:] == ["Puan Raporu", "Öğrenci Raporu", "Faaliyet Raporu", "Danışma Masası Raporları"]
+    assert adlar[-1] == "Öğrenci & Faaliyet Raporları"
     assert adlar[:5] == ["Öğrenciler", "Faaliyet Kayıtları", "Danışma Masası", "Danışma Masası Yönetimi", "Oda Etkinlikleri"]
-    assert len(adlar) == 9
+    assert len(adlar) == 6
+    assert not {"Puan Raporu", "Öğrenci Raporu", "Faaliyet Raporu", "Danışma Masası Raporları"} & set(adlar)       # artık sekme
 
 
 def test_menu_ogeleri_tekrarsiz_ve_diger_gruplar_degismedi():

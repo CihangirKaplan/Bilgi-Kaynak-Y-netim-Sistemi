@@ -11,6 +11,8 @@ sayıların nasıl hesaplandığını, hangi verinin raporlara girmediğini ve r
 
 ## 1. Genel bakış
 
+Not: Puan, Öğrenci, Faaliyet ve Danışma Masası raporları menüde tek sayfadır: **Öğrenci & Faaliyet Raporları** (4 sekme). Her kullanıcı yalnızca izni olduğu sekmeleri görür. Raporların içeriği ve çıktısı değişmemiştir.
+
 | # | Rapor | Menüde nerede | Kimler görür (varsayılan) | Dönem | Çıktı |
 |---|---|---|---|---|---|
 | 1 | Randevu Raporları | Randevu & Oda | Tümü: Admin, Müdür, Memur. Psikolog yalnızca kendi randevularını görür | Evet | Ekran + Excel |

@@ -31,6 +31,11 @@ from client.cihaz_ariza_ekranlari import ArizaYonetimEkrani
 from client.cihaz_uygunluk_ekrani import CihazUygunlukEkrani
 from client.cihaz_kalibrasyon_ekranlari import KalibrasyonYonetimEkrani
 from client.cihaz_bakim_ekranlari import BakimYonetimEkrani
+from client.ogrenci_faaliyet_raporlari_sayfasi import (
+    IZIN_DANISMA as OGR_FAAL_IZIN_DANISMA, IZIN_OGRENCI_FAALIYET as OGR_FAAL_IZIN_OGRENCI, SAYFA_ADI as OGR_FAAL_RAPORLARI_SAYFASI,
+    SAYFA_IZINLERI as OGR_FAAL_SAYFA_IZINLERI, SEKME_DANISMA, SEKME_FAALIYET, SEKME_OGRENCI, SEKME_PUAN, SEKME_IZINLERI as OGR_FAAL_SEKME_IZINLERI,
+    OgrenciFaaliyetRaporlariSayfasi,
+)
 from client.bakim_kalibrasyon_sayfasi import (
     SAYFA_ADI as BAKIM_KALIBRASYON_SAYFASI, SEKME_BAKIM, SEKME_DUGMESI, SEKME_IZINLERI, SEKME_KALIBRASYON, SEKME_YAPILACAKLAR,
     BakimKalibrasyonSayfasi, sekme_adi,
@@ -315,7 +320,11 @@ def aksiyon_ek_izinleri(oge, etiket):
 
 def sayfa_izni_var(rol, oge):
     """Menü öğesi (sayfa) bu rol için görünür mü: kapı izni ve varsa ek izinlerin hepsi."""
-    if oge["izin"] is not None and not izin_var(rol, oge["izin"]):
+    herhangi = oge.get("izin_herhangi")
+    if herhangi is not None:
+        if not any(izin_var(rol, ad) for ad in herhangi):               # sekmeli sayfa: sekmelerden birini görebilen sayfayı açar
+            return False
+    elif oge["izin"] is not None and not izin_var(rol, oge["izin"]):
         return False
     return all(izin_var(rol, ek) for ek in oge.get("ek_izin", ()))
 
@@ -329,6 +338,16 @@ BAKIM_KALIBRASYON_SEKMELERI = [
          aksiyon_ek_izin=CIHAZ_LISTESI_IZNI, aksiyon=[(SEKME_DUGMESI[SEKME_BAKIM], "Bakım kayıtlarını yönetme")]),
     dict(ikon="🎯", ad=f"{BAKIM_KALIBRASYON_SAYFASI} › {SEKME_KALIBRASYON}", izin=SEKME_IZINLERI[SEKME_KALIBRASYON],
          aksiyon_ek_izin=CIHAZ_LISTESI_IZNI, aksiyon=[(SEKME_DUGMESI[SEKME_KALIBRASYON], "Kalibrasyon kayıtlarını yönetme")]),
+]
+
+
+# Öğrenci & Faaliyet Raporları sayfasının sekmeleri: her biri eski bir rapor sayfasıdır (kendi görme iziyle). Menüde tek sayfa görünür;
+# izin bağımlılıkları ise IZIN_MENUSU üzerinden sekme sekme hesaplanır.
+OGR_FAAL_RAPOR_SEKMELERI = [
+    dict(ikon="👥", ad=f"{OGR_FAAL_RAPORLARI_SAYFASI} › {SEKME_OGRENCI}", izin=OGR_FAAL_SEKME_IZINLERI[SEKME_OGRENCI], aksiyon=[]),
+    dict(ikon="📈", ad=f"{OGR_FAAL_RAPORLARI_SAYFASI} › {SEKME_FAALIYET}", izin=OGR_FAAL_SEKME_IZINLERI[SEKME_FAALIYET], aksiyon=[]),
+    dict(ikon="🏆", ad=f"{OGR_FAAL_RAPORLARI_SAYFASI} › {SEKME_PUAN}", izin=OGR_FAAL_SEKME_IZINLERI[SEKME_PUAN], aksiyon=[]),
+    dict(ikon="📊", ad=f"{OGR_FAAL_RAPORLARI_SAYFASI} › {SEKME_DANISMA}", izin=OGR_FAAL_SEKME_IZINLERI[SEKME_DANISMA], aksiyon=[]),
 ]
 
 
@@ -394,21 +413,8 @@ MENU = [
             aciklama="Oda etkinliklerini listeleme ve yönetme",
             aksiyon=[],
         ),
-        dict(
-            ikon="🏆",
-            ad="Puan Raporu",
-            izin="Öğrenci ve faaliyet raporlarını görüntüleme",
-            aciklama="Öğrencilerin faaliyet puanlarına göre sıralaması ve Excel raporu",
-            aksiyon=[]
-        ),
-        dict(ikon="👥", ad="Öğrenci Raporu", izin="Öğrenci ve faaliyet raporlarını görüntüleme",
-             aciklama="Öğrenci mevcudu, tür/bölüm dağılımı, kayıt saklama süresi ve Excel raporu", aksiyon=[]),
-        dict(ikon="📈", ad="Faaliyet Raporu", izin="Öğrenci ve faaliyet raporlarını görüntüleme",
-             aciklama="Faaliyet türü, birim ve onay durumuna göre dönemsel rapor ve Excel", aksiyon=[]),
-        dict(ikon="📊", ad="Danışma Masası Raporları",
-             izin="Danışma masası raporlarını görüntüleme",
-             aciklama="Öğrencilerin çalışma süreleri ve görev raporları",
-             aksiyon=[]),
+        dict(ikon="📊", ad=OGR_FAAL_RAPORLARI_SAYFASI, izin=OGR_FAAL_IZIN_OGRENCI, izin_herhangi=OGR_FAAL_SAYFA_IZINLERI,
+             aciklama="Öğrenci, faaliyet, puan ve danışma masası raporları (sekmelerle) ve Excel/PDF çıktısı", aksiyon=[]),
     ]),
     ("CİHAZ YAŞAM DÖNGÜSÜ", [
         dict(ikon="🔎", ad="Cihaz Uygunluğu", izin="Cihaz uygunluğunu görüntüleme",
@@ -470,7 +476,9 @@ MENU = [
 
 # İzin bağımlılığı hesapları için menü: sekmeli sayfa yerine sekmeleri (bkz. BAKIM_KALIBRASYON_SEKMELERI).
 IZIN_MENUSU = [
-    (bolum, [s for oge in ogeler for s in (BAKIM_KALIBRASYON_SEKMELERI if oge["ad"] == BAKIM_KALIBRASYON_SAYFASI else [oge])])
+    (bolum, [s for oge in ogeler for s in (
+        BAKIM_KALIBRASYON_SEKMELERI if oge["ad"] == BAKIM_KALIBRASYON_SAYFASI
+        else OGR_FAAL_RAPOR_SEKMELERI if oge["ad"] == OGR_FAAL_RAPORLARI_SAYFASI else [oge])])
     for bolum, ogeler in MENU
 ]
 
@@ -2295,7 +2303,7 @@ QLabel {
     SAYFA_YENILEME = {
         "Yönetim Raporları ve İstatistikler": ("yonetim_raporlari_ekrani", "sayfa_gosterildi"),
         "Öğrenciler": ("ogrenciler_ekrani", "yenile"),
-        "Puan Raporu": ("puan_raporu_ekrani", "yenile"),
+        OGR_FAAL_RAPORLARI_SAYFASI: ("ogrenci_faaliyet_raporlari_sayfasi", "yenile"),       # açık sekmenin raporu
         "Cihaz Uygunluğu": ("aktif_uygunluk_ekrani", "verileri_yukle"),
         "Cihaz Envanteri": ("aktif_cihaz_ekrani", "verileri_yukle"),
         "Cihaz Rezervasyonu": ("aktif_rezervasyon_ekrani", "verileri_yukle"),
@@ -2315,8 +2323,6 @@ QLabel {
         "Oda Kullanım Raporu": ("oda_kullanim_raporu_ekrani", "yenile"),
         "Yetki Raporu": ("yetki_raporu_ekrani", "yenile"),
         "Sistem Durumu": ("sistem_durumu_ekrani", "yenile"),
-        "Öğrenci Raporu": ("ogrenci_raporu_ekrani", "yenile"),
-        "Faaliyet Raporu": ("faaliyet_raporu_ekrani", "yenile"),
     }
     # Yalnızca ELLE yenilemede (Yenile düğmesi / F5) kullanılan ek sayfalar: sayfa açılışında kendiliğinden yeniden yüklenmezler (kendi
     # yükleme düzenleri var), ama kullanıcı isterse hemen yenilenebilmeli. Sayfa adı -> (ekran özniteliği, yenileme metodu).
@@ -2325,7 +2331,6 @@ QLabel {
         "Faaliyet Kayıtları": (None, "faaliyet_tablosunu_guncelle"),
         "Danışma Masası": ("danisma_ekrani", "yenile"),
         "Danışma Masası Yönetimi": ("danisma_yonetim_ekrani", "yenile"),
-        "Danışma Masası Raporları": ("danisma_rapor_ekrani", "yenile"),
         "Denetim Kayıtları": ("audit_ekrani", "kayitlari_getir"),
         "Rol & İzin Yönetimi": ("rol_izin_sayfasi", "verileri_yukle"),
     }
@@ -2826,16 +2831,6 @@ QLabel {
 
             lay.addWidget(self.danisma_yonetim_ekrani, 1)
 
-        elif oge["ad"] == "Danışma Masası Raporları":
-            from client.danisma_masasi_raporlari import DanismaMasasiRaporlari
-
-            self.danisma_rapor_ekrani = DanismaMasasiRaporlari(
-                api_url=self.api_url,
-                token=self.token
-            )
-
-            lay.addWidget(self.danisma_rapor_ekrani, 1)
-
         elif oge["ad"] == "Cihaz Uygunluğu":
             # Takvim yalnızca görüntüleme izniyle açılır; işlem düğmeleri kullanıcının ilgili izni varsa görünür.
             self.aktif_uygunluk_ekrani = CihazUygunlukEkrani(
@@ -3001,26 +2996,9 @@ QLabel {
             )
             lay.addWidget(self.ogrenciler_ekrani, 1)
 
-        elif oge["ad"] == "Puan Raporu":
-            from client.puan_raporu_ekrani import PuanRaporuEkrani
-
-            self.puan_raporu_ekrani = PuanRaporuEkrani(
-                api_url=self.api_url,
-                token=self.token,
-            )
-            lay.addWidget(self.puan_raporu_ekrani, 1)
-
-        elif oge["ad"] == "Öğrenci Raporu":
-            from client.ogrenci_raporu_ekrani import OgrenciRaporuEkrani
-
-            self.ogrenci_raporu_ekrani = OgrenciRaporuEkrani(self.api_url, self.token)
-            lay.addWidget(self.ogrenci_raporu_ekrani, 1)
-
-        elif oge["ad"] == "Faaliyet Raporu":
-            from client.faaliyet_raporu_ekrani import FaaliyetRaporuEkrani
-
-            self.faaliyet_raporu_ekrani = FaaliyetRaporuEkrani(self.api_url, self.token)
-            lay.addWidget(self.faaliyet_raporu_ekrani, 1)
+        elif oge["ad"] == OGR_FAAL_RAPORLARI_SAYFASI:
+            self.ogrenci_faaliyet_raporlari_sayfasi = self._ogrenci_faaliyet_raporlari_sayfasi_olustur(rol)
+            lay.addWidget(self.ogrenci_faaliyet_raporlari_sayfasi, 1)
 
         elif oge["ad"] == "Faaliyet Kayıtları":
             ik = kart_olustur()
@@ -3156,6 +3134,27 @@ QLabel {
     def yeni_ariza_bildirimi_ac(self):
         if hasattr(self, 'aktif_ariza_ekrani'):
             self.aktif_ariza_ekrani.yeni_ariza_bildirimi()
+
+    def _ogrenci_faaliyet_raporlari_sayfasi_olustur(self, rol):
+        """Öğrenci & Faaliyet Raporları: izinli sekmelerin rapor ekranlarını kurar (ekranlar eski sayfalarla aynıdır)."""
+        ekranlar = {}
+        if izin_var(rol, OGR_FAAL_SEKME_IZINLERI[SEKME_OGRENCI]):
+            from client.faaliyet_raporu_ekrani import FaaliyetRaporuEkrani
+            from client.ogrenci_raporu_ekrani import OgrenciRaporuEkrani
+            from client.puan_raporu_ekrani import PuanRaporuEkrani
+
+            self.ogrenci_raporu_ekrani = OgrenciRaporuEkrani(self.api_url, self.token)
+            self.faaliyet_raporu_ekrani = FaaliyetRaporuEkrani(self.api_url, self.token)
+            self.puan_raporu_ekrani = PuanRaporuEkrani(api_url=self.api_url, token=self.token)
+            ekranlar[SEKME_OGRENCI] = self.ogrenci_raporu_ekrani
+            ekranlar[SEKME_FAALIYET] = self.faaliyet_raporu_ekrani
+            ekranlar[SEKME_PUAN] = self.puan_raporu_ekrani
+        if izin_var(rol, OGR_FAAL_SEKME_IZINLERI[SEKME_DANISMA]):
+            from client.danisma_masasi_raporlari import DanismaMasasiRaporlari
+
+            self.danisma_rapor_ekrani = DanismaMasasiRaporlari(api_url=self.api_url, token=self.token)
+            ekranlar[SEKME_DANISMA] = self.danisma_rapor_ekrani
+        return OgrenciFaaliyetRaporlariSayfasi(ekranlar)
 
     def _bakim_kalibrasyon_sayfasi_olustur(self, rol, aksiyon_dugmeleri):
         """Bakım ve Kalibrasyon sayfası: izinli sekmelerin ekranlarını kurar; üstteki ekleme düğmelerinden yalnızca açık sekmeninki görünür."""
